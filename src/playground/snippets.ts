@@ -2,7 +2,7 @@ import type { HideOption } from '@/services/itunes/schema'
 import type { ThemeName } from '@/themes'
 
 export const REPO_URL = 'https://github.com/SeungJin051/appstore-readme-stats'
-export const ACTION_REF = 'SeungJin051/appstore-readme-stats@v1'
+export const ACTION_REF = 'SeungJin051/appstore-readme-stats@main'
 
 export interface SnippetOptions {
   githubUsername: string
@@ -20,14 +20,42 @@ function escapeYamlSingleQuoted(value: string): string {
   return value.replace(/'/g, "''")
 }
 
+export function normalizeGitHubUsername(username: string): string {
+  return username.trim().replace(/^@/, '')
+}
+
 function sanitizeUsername(username: string): string {
-  const cleaned = username.trim().replace(/^@/, '')
-  return cleaned || 'YOUR_USERNAME'
+  return normalizeGitHubUsername(username) || 'YOUR_USERNAME'
 }
 
 function sanitizeBranch(branch: string): string {
   const cleaned = branch.trim()
   return cleaned || 'appstore-stats'
+}
+
+export interface GitHubQuickLinks {
+  isReady: boolean
+  username: string
+  createWorkflowUrl: string
+  actionsTabUrl: string
+  editReadmeUrl: string
+  permissionsUrl: string
+}
+
+export function buildGitHubQuickLinks(githubUsername: string): GitHubQuickLinks {
+  const username = normalizeGitHubUsername(githubUsername)
+  const isReady = /^[A-Za-z0-9-]+$/.test(username)
+  const user = isReady ? username : 'YOUR_USERNAME'
+  const repoBase = `https://github.com/${user}/${user}`
+
+  return {
+    isReady,
+    username: user,
+    createWorkflowUrl: `${repoBase}/new/main?filename=.github/workflows/appstore-stats.yml`,
+    actionsTabUrl: `${repoBase}/actions`,
+    editReadmeUrl: `${repoBase}/edit/main/README.md`,
+    permissionsUrl: `${repoBase}/settings/actions`,
+  }
 }
 
 export function generateWorkflowYaml(options: SnippetOptions): string {
@@ -115,4 +143,28 @@ export function generateReadmeMarkdownSnippet(
   const cardUrl = `https://raw.githubusercontent.com/${user}/${user}/${branch}/appstore-${selectedTheme}.svg`
   const altText = options.title?.trim() || 'App Store Developer Summary'
   return `[![${altText}](${cardUrl})](${REPO_URL})`
+}
+
+export function generateSideBySideSnippet(options: SnippetOptions): string {
+  const user = sanitizeUsername(options.githubUsername)
+  const branch = sanitizeBranch(options.targetBranch)
+  const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branch}`
+  const darkTheme: ThemeName = options.themes.includes('apple-dark') ? 'apple-dark' : 'github-dark'
+  const lightTheme: ThemeName = options.themes.includes('transparent')
+    ? 'transparent'
+    : 'apple-light'
+  const altText = (options.title?.trim() || 'App Store Developer Summary').replace(/"/g, '&quot;')
+
+  return [
+    '<p align="center">',
+    `  <a href="${REPO_URL}">`,
+    '    <picture>',
+    `      <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}/appstore-${darkTheme}.svg" />`,
+    `      <source media="(prefers-color-scheme: light)" srcset="${baseUrl}/appstore-${lightTheme}.svg" />`,
+    `      <img width="49%" valign="top" alt="${altText}" src="${baseUrl}/appstore-${lightTheme}.svg" />`,
+    '    </picture>',
+    '  </a>',
+    '  <!-- Place a second 495x195 profile card here with width="49%" valign="top" -->',
+    '</p>',
+  ].join('\n')
 }

@@ -4,11 +4,14 @@ import type { PortfolioSummary } from '@/services/itunes/aggregator'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
 import { parseAppStoreInput } from '@/shared/urlParser'
 import { THEME_NAMES, THEMES, type ThemeName } from '@/themes'
+import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
 import { lookupPortfolioInBrowser } from './liveLookup'
 import { SAMPLE_PRESETS } from './presets'
 import {
+  buildGitHubQuickLinks,
   generateReadmeMarkdownSnippet,
   generateReadmePictureSnippet,
+  generateSideBySideSnippet,
   generateWorkflowYaml,
   REPO_URL,
 } from './snippets'
@@ -23,10 +26,12 @@ const THEME_LABELS: Record<ThemeName, string> = {
 const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
 
 type BackdropMode = 'light' | 'dark'
-type ReadmeTab = 'picture' | 'markdown'
+type ReadmeTab = 'picture' | 'markdown' | 'side-by-side'
 
 export function App() {
+  const [lang, setLang] = useState<PlaygroundLang>('en')
   const [urlInput, setUrlInput] = useState('')
+  const [excludeInput, setExcludeInput] = useState('')
   const [githubUsername, setGithubUsername] = useState('')
   const [targetBranch, setTargetBranch] = useState('appstore-stats')
   const [customTitle, setCustomTitle] = useState('')
@@ -48,7 +53,10 @@ export function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
+  const t = PLAYGROUND_COPY[lang]
   const parsedInput = useMemo(() => parseAppStoreInput(urlInput), [urlInput])
+  const parsedExcluded = useMemo(() => parseAppStoreInput(excludeInput).apps, [excludeInput])
+  const quickLinks = useMemo(() => buildGitHubQuickLinks(githubUsername), [githubUsername])
 
   const effectiveCountries = useMemo(() => {
     const merged: string[] = []
@@ -121,7 +129,23 @@ export function App() {
   )
 
   const previewSummary = useMemo<PortfolioSummary>(() => {
-    const base = hasValidLiveIds && liveSummary ? liveSummary : activePreset.summary
+    const rawBase = hasValidLiveIds && liveSummary ? liveSummary : activePreset.summary
+    const excludedSet = new Set(parsedExcluded.map(Number))
+    const filteredApps =
+      excludedSet.size > 0
+        ? rawBase.apps.filter(app => !excludedSet.has(app.trackId))
+        : rawBase.apps
+
+    const base: PortfolioSummary =
+      filteredApps.length === rawBase.apps.length
+        ? rawBase
+        : {
+            ...rawBase,
+            totalApps: filteredApps.length,
+            apps: filteredApps,
+            totalRatings: filteredApps.reduce((sum, app) => sum + app.totalRatings, 0),
+          }
+
     if (!simulateColdStart) {
       return base
     }
@@ -131,7 +155,7 @@ export function App() {
       weightedRating: 0,
       apps: base.apps.map(app => ({ ...app, totalRatings: 1, weightedRating: 0 })),
     }
-  }, [hasValidLiveIds, liveSummary, activePreset.summary, simulateColdStart])
+  }, [hasValidLiveIds, liveSummary, activePreset.summary, parsedExcluded, simulateColdStart])
 
   const previewSvg = useMemo(
     () =>
@@ -155,6 +179,7 @@ export function App() {
       githubUsername,
       artistId: parsedInput.artistId,
       apps: parsedInput.apps,
+      excludeApps: parsedExcluded,
       countries: effectiveCountries,
       themes: workflowThemes,
       title: customTitle.trim() || undefined,
@@ -165,6 +190,7 @@ export function App() {
       githubUsername,
       parsedInput.artistId,
       parsedInput.apps,
+      parsedExcluded,
       effectiveCountries,
       workflowThemes,
       customTitle,
@@ -179,6 +205,10 @@ export function App() {
     () => generateReadmeMarkdownSnippet(snippetConfig, selectedTheme),
     [snippetConfig, selectedTheme]
   )
+  const readmeSideBySide = useMemo(() => generateSideBySideSnippet(snippetConfig), [snippetConfig])
+
+  const activeReadmeCode =
+    readmeTab === 'picture' ? readmeHtml : readmeTab === 'markdown' ? readmeMd : readmeSideBySide
 
   function handleSelectTheme(theme: ThemeName) {
     setSelectedTheme(theme)
@@ -205,12 +235,13 @@ export function App() {
   async function copyToClipboard(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text)
-      setToastMessage(`${label} copied`)
+      const msg = `${label} ${t.copiedSuffix}`
+      setToastMessage(msg)
       window.setTimeout(() => {
-        setToastMessage(current => (current === `${label} copied` ? null : current))
+        setToastMessage(current => (current === msg ? null : current))
       }, 4200)
     } catch {
-      setToastMessage('Copy failed — please copy manually')
+      setToastMessage(t.copyFailed)
     }
   }
 
@@ -234,10 +265,10 @@ export function App() {
           </a>
           <div className="flex items-center gap-5">
             <a href="#configure" className="text-[#cccccc] hover:text-white no-underline">
-              Configure
+              {t.navConfigure}
             </a>
             <a href="#install" className="text-[#cccccc] hover:text-white no-underline">
-              Workflow
+              {t.navSetup}
             </a>
             <a
               href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
@@ -245,16 +276,16 @@ export function App() {
               rel="noreferrer"
               className="hidden sm:inline text-[#cccccc] hover:text-white no-underline"
             >
-              Themes
+              {t.navThemes}
             </a>
-            <a
-              href={`${REPO_URL}/blob/main/README.ko.md`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#cccccc] hover:text-white no-underline"
+            <button
+              type="button"
+              id="lang-toggle"
+              onClick={() => setLang(prev => (prev === 'en' ? 'ko' : 'en'))}
+              className="cursor-pointer bg-transparent border-0 p-0 text-[12px] text-[#2997ff] font-semibold"
             >
-              한국어
-            </a>
+              {lang === 'en' ? '한국어' : 'English'}
+            </button>
           </div>
         </div>
       </nav>
@@ -263,14 +294,14 @@ export function App() {
       <header className="apple-sub-nav sticky top-0 z-20">
         <div className="mx-auto max-w-[980px] h-full px-5 flex items-center justify-between">
           <span className="font-display text-[21px] font-semibold leading-[1.19] tracking-[0.231px] text-[#1d1d1f]">
-            Developer Card
+            {t.subNavTitle}
           </span>
           <div className="flex items-center gap-5">
             <a
               href="#configure"
               className="hidden sm:inline text-[14px] font-normal tracking-[-0.224px] text-[#1d1d1f] no-underline"
             >
-              Customize
+              {t.subNavCustomize}
             </a>
             <a
               href={REPO_URL}
@@ -278,7 +309,7 @@ export function App() {
               rel="noreferrer"
               className="btn-primary-pill !py-[6px] !px-[14px] !text-[12px]"
             >
-              Star on GitHub
+              {t.starCta}
             </a>
           </div>
         </div>
@@ -289,18 +320,18 @@ export function App() {
         <section id="hero" className="bg-white py-16 sm:py-20 px-5">
           <div className="mx-auto max-w-[980px] text-center">
             <h1 className="font-display text-[36px] sm:text-[56px] font-semibold leading-[1.07] tracking-[-0.28px] text-[#1d1d1f]">
-              App Store Stats.
+              {t.heroTitle}
             </h1>
-            <p className="mt-3 text-[20px] sm:text-[26px] font-normal leading-[1.18] tracking-[0.196px] text-[#1d1d1f] max-w-[680px] mx-auto">
-              Your shipped iOS portfolio, rendered directly in your GitHub README.
+            <p className="mt-3 text-[20px] sm:text-[26px] font-normal leading-[1.18] tracking-[0.196px] text-[#1d1d1f] max-w-[700px] mx-auto">
+              {t.heroLead}
             </p>
             <p className="mt-2 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
-              Zero servers. Zero API keys. Runs in your own GitHub Actions.
+              {t.heroCaption}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a href="#configure" className="btn-primary-pill !text-[17px] !py-[11px] !px-[22px]">
-                Configure card
+                {t.ctaConfigure}
               </a>
               <a
                 href={REPO_URL}
@@ -308,7 +339,7 @@ export function App() {
                 rel="noreferrer"
                 className="btn-secondary-pill !text-[17px] !py-[11px] !px-[22px]"
               >
-                View on GitHub
+                {t.ctaGitHub}
               </a>
             </div>
 
@@ -326,7 +357,7 @@ export function App() {
                 />
               </div>
 
-              {/* Quiet preset & surface switches directly below the artifact */}
+              {/* Quiet preset & download controls directly below the artifact */}
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                 {!hasValidLiveIds &&
                   SAMPLE_PRESETS.map(preset => {
@@ -349,7 +380,7 @@ export function App() {
                   onClick={handleDownloadSvg}
                   className="btn-pearl-capsule"
                 >
-                  Download SVG
+                  {t.downloadSvg}
                 </button>
               </div>
             </div>
@@ -361,25 +392,25 @@ export function App() {
           <div className="mx-auto max-w-[980px]">
             <div className="text-center mb-12">
               <h2 className="font-display text-[32px] sm:text-[40px] font-semibold leading-[1.1] tracking-[-0.28px] text-[#1d1d1f]">
-                Make it yours.
+                {t.configTitle}
               </h2>
               <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#7a7a7a]">
-                Paste your App Store links to live-preview your card and customize every detail.
+                {t.configSubtitle}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Utility Card 1: App Store Links */}
+              {/* Utility Card 1: App Store Links + How to find ID */}
               <div className="store-utility-card flex flex-col justify-between gap-4">
                 <div>
                   <label
                     htmlFor="appstore-urls"
                     className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]"
                   >
-                    App Store URLs or IDs
+                    {t.urlsLabel}
                   </label>
                   <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
-                    Combine your developer page with individual personal, club, or company apps.
+                    {t.urlsDesc}
                   </p>
                   <textarea
                     id="appstore-urls"
@@ -391,14 +422,20 @@ export function App() {
                     }
                     className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
                   />
+
+                  {/* Compact ID finder micro-guide */}
+                  <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#7a7a7a] space-y-1">
+                    <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
+                    <div>• {t.urlsHowToApp}</div>
+                    <div>• {t.urlsHowToDev}</div>
+                  </div>
                 </div>
 
-                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#7a7a7a] min-h-[20px]">
-                  {lookupStatus === 'loading' && <span>Fetching live App Store metadata…</span>}
+                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#7a7a7a] min-h-[18px]">
+                  {lookupStatus === 'loading' && <span>{t.fetchingLive}</span>}
                   {lookupStatus === 'loaded' && liveSummary && (
                     <span className="text-[#0066cc] font-semibold">
-                      Live preview loaded ({liveSummary.totalApps}{' '}
-                      {liveSummary.totalApps === 1 ? 'app' : 'apps'})
+                      {t.liveLoaded(previewSummary.totalApps)}
                     </span>
                   )}
                   {lookupStatus === 'error' && (
@@ -406,13 +443,13 @@ export function App() {
                   )}
                   {parsedInput.unrecognized.length > 0 && (
                     <span className="block mt-1">
-                      Ignored: {parsedInput.unrecognized.slice(0, 3).join(', ')}
+                      {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Utility Card 2: GitHub Repository & Storefronts */}
+              {/* Utility Card 2: GitHub Repository, Storefronts & Optional Overrides */}
               <div className="store-utility-card space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -420,23 +457,26 @@ export function App() {
                       htmlFor="github-username"
                       className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
                     >
-                      GitHub Username
+                      {t.usernameLabel}
                     </label>
                     <input
                       id="github-username"
                       type="text"
                       value={githubUsername}
                       onChange={e => setGithubUsername(e.target.value)}
-                      placeholder="your-username"
+                      placeholder="SeungJin051"
                       className="apple-input rounded-full px-4 py-2"
                     />
+                    <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#7a7a7a]">
+                      {t.usernameHint}
+                    </p>
                   </div>
                   <div>
                     <label
                       htmlFor="target-branch"
                       className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
                     >
-                      Output Branch
+                      {t.branchLabel}
                     </label>
                     <input
                       id="target-branch"
@@ -451,7 +491,7 @@ export function App() {
 
                 <div>
                   <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    Storefronts (up to 5)
+                    {t.storefrontsLabel}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {POPULAR_COUNTRIES.map(code => {
@@ -471,22 +511,42 @@ export function App() {
                   </div>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="custom-title"
-                    className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
-                  >
-                    Custom Title <span className="font-normal text-[#7a7a7a]">(optional)</span>
-                  </label>
-                  <input
-                    id="custom-title"
-                    type="text"
-                    maxLength={80}
-                    value={customTitle}
-                    onChange={e => setCustomTitle(e.target.value)}
-                    placeholder="SeungJin"
-                    className="apple-input rounded-full px-4 py-2"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="custom-title"
+                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                    >
+                      {t.customTitleLabel}{' '}
+                      <span className="font-normal text-[#7a7a7a]">{t.optionalTag}</span>
+                    </label>
+                    <input
+                      id="custom-title"
+                      type="text"
+                      maxLength={80}
+                      value={customTitle}
+                      onChange={e => setCustomTitle(e.target.value)}
+                      placeholder="SeungJin"
+                      className="apple-input rounded-full px-4 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="exclude-apps"
+                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                    >
+                      {t.excludeLabel}{' '}
+                      <span className="font-normal text-[#7a7a7a]">{t.optionalTag}</span>
+                    </label>
+                    <input
+                      id="exclude-apps"
+                      type="text"
+                      value={excludeInput}
+                      onChange={e => setExcludeInput(e.target.value)}
+                      placeholder={t.excludePlaceholder}
+                      className="apple-input rounded-full px-4 py-2 font-mono text-[13px]"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -494,7 +554,7 @@ export function App() {
               <div className="store-utility-card space-y-5">
                 <div>
                   <span className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f] mb-3">
-                    Appearance
+                    {t.appearanceTitle}
                   </span>
                   <div className="flex flex-wrap gap-2.5">
                     {THEME_NAMES.map(name => {
@@ -526,7 +586,7 @@ export function App() {
 
                 <div>
                   <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    Preview Surface
+                    {t.previewSurfaceLabel}
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -535,7 +595,7 @@ export function App() {
                       onClick={() => setBackdrop('light')}
                       className={`option-chip px-4 py-1.5 ${backdrop === 'light' ? 'option-chip-selected' : ''}`}
                     >
-                      Light README
+                      {t.surfaceLight}
                     </button>
                     <button
                       type="button"
@@ -543,7 +603,7 @@ export function App() {
                       onClick={() => setBackdrop('dark')}
                       className={`option-chip px-4 py-1.5 ${backdrop === 'dark' ? 'option-chip-selected' : ''}`}
                     >
-                      Dark README
+                      {t.surfaceDark}
                     </button>
                   </div>
                 </div>
@@ -554,11 +614,10 @@ export function App() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <span className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
-                      Cold-Start Defense
+                      {t.coldStartTitle}
                     </span>
                     <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
-                      Simulate an early app with fewer than 5 reviews to preview engineering
-                      metrics.
+                      {t.coldStartDesc}
                     </p>
                   </div>
                   <button
@@ -575,7 +634,7 @@ export function App() {
 
                 <div>
                   <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    Hide Fields
+                    {t.hideFieldsLabel}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {HIDE_OPTIONS.map(opt => {
@@ -599,52 +658,107 @@ export function App() {
           </div>
         </section>
 
-        {/* Tile 3: Near-Black Full-Bleed Tile (#272729) — 2-Step Zero-Server Setup */}
+        {/* Tile 3: Near-Black Full-Bleed Tile (#272729) — 3-Step Guided Setup & FAQ */}
         <section id="install" className="bg-[#272729] text-white py-16 sm:py-20 px-5">
           <div className="mx-auto max-w-[980px]">
             <div className="text-center mb-12">
               <h2 className="font-display text-[32px] sm:text-[40px] font-semibold leading-[1.1] tracking-[-0.28px] text-white">
-                Two steps. Zero servers.
+                {t.installTitle}
               </h2>
-              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#cccccc]">
-                GitHub Actions updates your SVG automatically every day on a dedicated branch.
+              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#cccccc] max-w-[680px] mx-auto">
+                {t.installSubtitle}
               </p>
+              {!quickLinks.isReady && (
+                <p className="mt-3 text-[14px] font-normal tracking-[-0.224px] text-[#2997ff]">
+                  {t.usernameReminder}
+                </p>
+              )}
             </div>
 
             <div className="space-y-6">
-              {/* Step 1 Code Frame */}
+              {/* Step 1: Create Workflow YAML */}
               <div className="rounded-[18px] bg-[#252527] border border-white/10 overflow-hidden">
-                <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
-                  <div>
+                <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+                  <div className="max-w-[640px]">
                     <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
-                      1. .github/workflows/appstore-stats.yml
+                      {t.step1Title}
                     </h3>
-                    <p className="mt-0.5 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
-                      Commit to your profile repo, then click Run workflow once in the Actions tab.
+                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
+                      {t.step1Desc}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    id="copy-workflow"
-                    onClick={() => copyToClipboard(workflowYaml, 'Workflow YAML')}
-                    className="btn-primary-pill"
-                  >
-                    Copy YAML
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {quickLinks.isReady && (
+                      <a
+                        href={quickLinks.createWorkflowUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[14px] font-normal tracking-[-0.224px] text-[#2997ff] no-underline hover:underline"
+                      >
+                        {t.step1Link}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      id="copy-workflow"
+                      onClick={() => copyToClipboard(workflowYaml, 'Workflow YAML')}
+                      className="btn-primary-pill"
+                    >
+                      {t.copyYaml}
+                    </button>
+                  </div>
                 </div>
                 <pre className="m-0 p-6 text-[13px] leading-relaxed text-[#f5f5f7] overflow-x-auto font-mono">
                   <code>{workflowYaml}</code>
                 </pre>
               </div>
 
-              {/* Step 2 Code Frame */}
+              {/* Step 2: Run Workflow Once (Explicit Callout) */}
+              <div className="rounded-[18px] bg-[#2a2a2c] border border-white/10 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="max-w-[650px]">
+                  <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
+                    {t.step2Title}
+                  </h3>
+                  <p className="mt-1.5 text-[14px] font-normal leading-relaxed tracking-[-0.224px] text-[#cccccc] m-0">
+                    {t.step2Desc}
+                  </p>
+                  <p className="mt-2 text-[12px] font-normal tracking-[-0.12px] text-[#cccccc]/80 m-0">
+                    {t.step2Note}
+                  </p>
+                </div>
+                {quickLinks.isReady && (
+                  <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
+                    <a
+                      href={quickLinks.actionsTabUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary-pill"
+                    >
+                      {t.step2ActionsLink}
+                    </a>
+                    <a
+                      href={quickLinks.permissionsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[12px] font-normal tracking-[-0.12px] text-[#2997ff] no-underline hover:underline"
+                    >
+                      {t.step2PermsLink}
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Step 3: Embed in README */}
               <div className="rounded-[18px] bg-[#252527] border border-white/10 overflow-hidden">
-                <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
-                  <div className="flex flex-wrap items-center gap-4">
+                <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+                  <div>
                     <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
-                      2. README.md
+                      {t.step3Title}
                     </h3>
-                    <div className="flex items-center gap-2 text-[14px]">
+                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
+                      {t.step3Desc}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
                       <button
                         type="button"
                         id="tab-picture"
@@ -655,7 +769,7 @@ export function App() {
                             : 'text-[#cccccc] font-normal'
                         }`}
                       >
-                        Auto Dark/Light HTML
+                        {t.tabPicture}
                       </button>
                       <span className="text-white/25">·</span>
                       <button
@@ -668,27 +782,78 @@ export function App() {
                             : 'text-[#cccccc] font-normal'
                         }`}
                       >
-                        Markdown
+                        {t.tabMarkdown}
+                      </button>
+                      <span className="text-white/25">·</span>
+                      <button
+                        type="button"
+                        id="tab-side-by-side"
+                        onClick={() => setReadmeTab('side-by-side')}
+                        className={`cursor-pointer bg-transparent border-0 p-0 ${
+                          readmeTab === 'side-by-side'
+                            ? 'text-[#2997ff] font-semibold'
+                            : 'text-[#cccccc] font-normal'
+                        }`}
+                      >
+                        {t.tabSideBySide}
                       </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    id="copy-readme"
-                    onClick={() =>
-                      copyToClipboard(
-                        readmeTab === 'picture' ? readmeHtml : readmeMd,
-                        readmeTab === 'picture' ? 'Auto Dark/Light HTML' : 'Markdown snippet'
-                      )
-                    }
-                    className="btn-primary-pill"
-                  >
-                    Copy Snippet
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {quickLinks.isReady && (
+                      <a
+                        href={quickLinks.editReadmeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[14px] font-normal tracking-[-0.224px] text-[#2997ff] no-underline hover:underline"
+                      >
+                        {t.step3Link}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      id="copy-readme"
+                      onClick={() =>
+                        copyToClipboard(
+                          activeReadmeCode,
+                          readmeTab === 'picture'
+                            ? t.tabPicture
+                            : readmeTab === 'markdown'
+                              ? t.tabMarkdown
+                              : t.tabSideBySide
+                        )
+                      }
+                      className="btn-primary-pill"
+                    >
+                      {t.copySnippet}
+                    </button>
+                  </div>
                 </div>
                 <pre className="m-0 p-6 text-[13px] leading-relaxed text-[#f5f5f7] overflow-x-auto font-mono">
-                  <code>{readmeTab === 'picture' ? readmeHtml : readmeMd}</code>
+                  <code>{activeReadmeCode}</code>
                 </pre>
+              </div>
+            </div>
+
+            {/* Quick Troubleshooting FAQ inside the dark setup section */}
+            <div className="mt-14 pt-10 border-t border-white/10">
+              <h3 className="font-display text-[21px] font-semibold tracking-[0.231px] text-white mb-6">
+                {t.faqTitle}
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {t.faqs.map(item => (
+                  <div
+                    key={item.q}
+                    className="rounded-[18px] bg-[#252527] border border-white/10 p-5"
+                  >
+                    <h4 className="text-[14px] font-semibold leading-snug tracking-[-0.224px] text-white m-0">
+                      {item.q}
+                    </h4>
+                    <p className="mt-2 text-[13px] font-normal leading-relaxed tracking-[-0.12px] text-[#cccccc] m-0">
+                      {item.a}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -699,7 +864,7 @@ export function App() {
       <footer className="bg-[#f5f5f7] py-12 px-5">
         <div className="mx-auto max-w-[980px] border-t border-[#e0e0e0] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] font-normal leading-normal tracking-[-0.12px] text-[#7a7a7a]">
           <span>
-            MIT License · Open source by{' '}
+            {t.footerLeftPrefix}{' '}
             <a
               href={REPO_URL}
               target="_blank"
@@ -709,9 +874,7 @@ export function App() {
               SeungJin051
             </a>
           </span>
-          <span>
-            App Store is a service mark of Apple Inc. Metadata via Apple public iTunes Lookup API.
-          </span>
+          <span>{t.footerRight}</span>
         </div>
       </footer>
 
@@ -729,7 +892,7 @@ export function App() {
             rel="noreferrer"
             className="btn-primary-pill !py-1 !px-3.5 !text-[12px]"
           >
-            Star on GitHub
+            {t.starCta}
           </a>
         </div>
       )}
