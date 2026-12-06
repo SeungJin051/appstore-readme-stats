@@ -56,7 +56,9 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
   if (options.apps.length > 0) {
     lines.push(`          apps: '${escapeYamlSingleQuoted(options.apps.join(','))}'`)
   } else if (!options.artistId) {
-    lines.push("          apps: '362057947' # Replace with your App Store app ID(s)")
+    lines.push(
+      "          apps: '6473753684,6448311069,333903271' # Replace with your App Store app ID(s)"
+    )
   }
   if (options.excludeApps && options.excludeApps.length > 0) {
     lines.push(`          exclude_apps: '${escapeYamlSingleQuoted(options.excludeApps.join(','))}'`)

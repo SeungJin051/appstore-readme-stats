@@ -387,7 +387,7 @@ export function App() {
                     value={urlInput}
                     onChange={e => setUrlInput(e.target.value)}
                     placeholder={
-                      'https://apps.apple.com/kr/app/kakaotalk/id362057947\nhttps://apps.apple.com/us/developer/your-name/id123456789'
+                      'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://apps.apple.com/us/app/chatgpt/id6448311069\nhttps://apps.apple.com/us/app/x/id333903271'
                     }
                     className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
                   />
