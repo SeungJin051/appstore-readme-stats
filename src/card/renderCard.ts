@@ -33,10 +33,11 @@ export function renderCard(summary: PortfolioSummary, options: RenderCardOptions
     })
   }
 
-  const { theme } = resolveTheme(options.theme)
+  const { theme, isAuto } = resolveTheme(options.theme)
   const hide = new Set<HideOption>(options.hide ?? [])
   const layoutOptions = {
     theme,
+    isAuto,
     title: options.title,
     hide,
     allowExternalIcons: options.allowExternalIcons ?? false,

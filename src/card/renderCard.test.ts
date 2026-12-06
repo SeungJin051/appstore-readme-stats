@@ -61,7 +61,7 @@ function assertValidSvg(svg: string): void {
 }
 
 describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
-  it('renders valid Mode A Spotlight SVG for 1 app across all 4 themes', () => {
+  it('renders valid Mode A Spotlight SVG across all themes including responsive auto CSS', () => {
     const summary = makeSummary([makeApp()])
     for (const theme of THEME_NAMES) {
       const svg = renderCard(summary, { theme })
@@ -71,6 +71,12 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
       expect(svg).toContain('4.8')
       expect(svg).toContain('1.2K Ratings')
       expect(svg).toContain(SAMPLE_PNG_DATA_URI)
+      if (theme === 'auto') {
+        expect(svg).toContain('@media (prefers-color-scheme:dark)')
+        expect(svg).toContain('#0D1117')
+      } else {
+        expect(svg).not.toContain('<style>')
+      }
     }
   })
 

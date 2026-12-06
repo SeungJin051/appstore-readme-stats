@@ -3,6 +3,7 @@ import type { HideOption } from '@/services/itunes/schema'
 import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
 import type { CardTheme } from '@/themes'
 import {
+  buildAutoThemeStyle,
   buildProductShadowDef,
   buildSquircleClipDef,
   CARD_HEIGHT,
@@ -17,6 +18,7 @@ import {
 
 export interface RenderLayoutOptions {
   theme: CardTheme
+  isAuto?: boolean
   title?: string
   hide: ReadonlySet<HideOption>
   allowExternalIcons?: boolean
@@ -30,7 +32,6 @@ function renderSingleAppSheet(
   const { theme, title, hide, allowExternalIcons } = options
   const isColdStart = summary.totalRatings < 5 || hide.has('ratings') || app.totalRatings < 5
 
-  // Product icon as museum hero with soft product-shadow and 24px margin ({spacing.lg})
   const iconSvg = renderSquircleIcon({
     x: 24,
     y: 24,
@@ -57,7 +58,6 @@ function renderSingleAppSheet(
   const osLabel = app.minimumOsVersion ? `iOS ${app.minimumOsVersion}+` : 'App Store'
   const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 15)
 
-  // Quiet App Store 3-column hairline spec strip (strictly weight 400 / 600, zero weight 500)
   const colCenters = [98.5, 247.5, 396.5] as const
 
   let col1Markup: string
@@ -66,8 +66,8 @@ function renderSingleAppSheet(
       ? 'App Store Rating'
       : `${formatCompactNumber(app.totalRatings)} Ratings`
     col1Markup = [
-      `<text x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
-      `<text x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="22" font-weight="600" letter-spacing="-0.37">${escapeXml(app.weightedRating.toFixed(1))}</text>`,
+      `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
+      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="22" font-weight="600" letter-spacing="-0.37">${escapeXml(app.weightedRating.toFixed(1))}</text>`,
       renderFiveStarRow(colCenters[0], 163, app.weightedRating, theme.star, theme.textMuted),
     ].join('')
   } else {
@@ -76,16 +76,16 @@ function renderSingleAppSheet(
     const col1Main = hasSince ? String(app.releaseYear) : versionText
     const col1Sub = hasSince ? `Latest ${versionText}` : 'Active Build'
     col1Markup = [
-      `<text x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
-      `<text x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
-      `<text x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
+      `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
+      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
+      `<text class="as-muted" x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
     ].join('')
   }
 
   const col2Markup = [
-    `<text x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
-    `<text x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
-    `<text x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(platformLabel)}</text>`,
+    `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
+    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
+    `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(platformLabel)}</text>`,
   ].join('')
 
   const showGenreCol3 = !hide.has('genre')
@@ -102,26 +102,23 @@ function renderSingleAppSheet(
   const col3FontSize = col3Main.length > 10 ? 15.5 : 18
 
   const col3Markup = [
-    `<text x="${colCenters[2]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Caption)}</text>`,
-    `<text x="${colCenters[2]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col3FontSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col3Main)}</text>`,
-    `<text x="${colCenters[2]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Sub)}</text>`,
+    `<text class="as-muted" x="${colCenters[2]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Caption)}</text>`,
+    `<text class="as-primary" x="${colCenters[2]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col3FontSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col3Main)}</text>`,
+    `<text class="as-muted" x="${colCenters[2]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Sub)}</text>`,
   ].join('')
 
   return [
     iconSvg,
-    // SF Pro Display 600 Apple-tight headline + SF Pro Text 400 quiet subtitle
-    `<text x="108" y="38" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
-    `<text x="108" y="63" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${displayAppName}</text>`,
-    `<text x="108" y="83" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="13" font-weight="400" letter-spacing="-0.15">${escapeXml(devLabel)}</text>`,
-    // Single Apple blue version text cue on the right (Action Blue on light / Sky Link Blue on dark)
-    `<text x="471" y="40" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="13" font-weight="600" letter-spacing="-0.15">${escapeXml(versionText)}</text>`,
-    `<text x="471" y="57" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400">${escapeXml(storefronts)}</text>`,
-    // Crisp 1px hairline separator
-    `<line x1="24" y1="109" x2="471" y2="109" stroke="${theme.border}" stroke-width="1"/>`,
+    `<text class="as-muted" x="108" y="38" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text class="as-title" x="108" y="63" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${displayAppName}</text>`,
+    `<text class="as-muted" x="108" y="83" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="13" font-weight="400" letter-spacing="-0.15">${escapeXml(devLabel)}</text>`,
+    `<text class="as-accent" x="471" y="40" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="13" font-weight="600" letter-spacing="-0.15">${escapeXml(versionText)}</text>`,
+    `<text class="as-muted" x="471" y="57" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400">${escapeXml(storefronts)}</text>`,
+    `<line class="as-line" x1="24" y1="109" x2="471" y2="109" stroke="${theme.border}" stroke-width="1"/>`,
     col1Markup,
-    `<line x1="173" y1="125" x2="173" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    `<line class="as-line" x1="173" y1="125" x2="173" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
     col2Markup,
-    `<line x1="322" y1="125" x2="322" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    `<line class="as-line" x1="322" y1="125" x2="322" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
     col3Markup,
   ].join('')
 }
@@ -174,9 +171,9 @@ function renderTwoAppSplit(
       const ratingStr = app.weightedRating.toFixed(1)
       const starX = colEnd - Math.round(ratingStr.length * 8.5) - 15
       rightSpec = [
-        `<text x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
+        `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
         renderStarIcon(starX, 152, 12.5, theme.star),
-        `<text x="${colEnd}" y="164" text-anchor="end" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="15.5" font-weight="600" letter-spacing="-0.22">${escapeXml(ratingStr)}</text>`,
+        `<text class="as-primary" x="${colEnd}" y="164" text-anchor="end" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="15.5" font-weight="600" letter-spacing="-0.22">${escapeXml(ratingStr)}</text>`,
       ].join('')
     } else {
       const osLabel = app.minimumOsVersion
@@ -185,27 +182,27 @@ function renderTwoAppSplit(
           ? `Since ${app.releaseYear}`
           : (app.platforms[0] ?? 'iOS')
       rightSpec = [
-        `<text x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
-        `<text x="${colEnd}" y="164" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(osLabel)}</text>`,
+        `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
+        `<text class="as-accent" x="${colEnd}" y="164" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(osLabel)}</text>`,
       ].join('')
     }
 
     return [
       iconSvg,
-      `<text x="${colX + 62}" y="84" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="15" font-weight="600" letter-spacing="-0.22">${name}</text>`,
-      `<text x="${colX + 62}" y="102" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${sub}</text>`,
-      `<text x="${colX}" y="143" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Version</text>`,
-      `<text x="${colX}" y="164" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(versionLabel)}</text>`,
+      `<text class="as-primary" x="${colX + 62}" y="84" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="15" font-weight="600" letter-spacing="-0.22">${name}</text>`,
+      `<text class="as-muted" x="${colX + 62}" y="102" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${sub}</text>`,
+      `<text class="as-muted" x="${colX}" y="143" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Version</text>`,
+      `<text class="as-primary" x="${colX}" y="164" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(versionLabel)}</text>`,
       rightSpec,
     ].join('')
   })
 
   return [
-    `<text x="24" y="33" fill="${theme.title}" font-family="${FONT_TEXT}" font-size="16" font-weight="600" letter-spacing="-0.3">${headerTitle}</text>`,
-    `<text x="471" y="32" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(rightHeader)}</text>`,
-    `<line x1="24" y1="47" x2="471" y2="47" stroke="${theme.border}" stroke-width="1"/>`,
+    `<text class="as-title" x="24" y="33" fill="${theme.title}" font-family="${FONT_TEXT}" font-size="16" font-weight="600" letter-spacing="-0.3">${headerTitle}</text>`,
+    `<text class="as-muted" x="471" y="32" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(rightHeader)}</text>`,
+    `<line class="as-line" x1="24" y1="47" x2="471" y2="47" stroke="${theme.border}" stroke-width="1"/>`,
     columns[0]!,
-    `<line x1="247.5" y1="62" x2="247.5" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    `<line class="as-line" x1="247.5" y1="62" x2="247.5" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
     columns[1]!,
   ].join('')
 }
@@ -217,7 +214,7 @@ export function renderSpotlightCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme } = options
+  const { theme, isAuto } = options
   const iconSize = summary.apps.length === 1 ? 68 : 50
   const body =
     summary.apps.length === 1
@@ -231,6 +228,7 @@ export function renderSpotlightCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
+    isAuto ? buildAutoThemeStyle() : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
     body,

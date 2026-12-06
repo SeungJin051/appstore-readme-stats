@@ -24,10 +24,10 @@ describe('parsePortfolioInput', () => {
     })
   })
 
-  it('defaults countries to us and themes to apple-light + github-dark', () => {
+  it('defaults countries to us and themes to auto', () => {
     const parsed = parsePortfolioInput({ apps: '987654321' })
     expect(parsed.countries).toEqual(['us'])
-    expect(parsed.themes).toEqual(['apple-light', 'github-dark'])
+    expect(parsed.themes).toEqual(['auto'])
     expect(parsed.hide).toEqual([])
   })
 

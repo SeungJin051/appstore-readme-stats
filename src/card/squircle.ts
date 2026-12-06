@@ -1,5 +1,5 @@
 import { escapeXml } from '@/shared/xml'
-import type { CardTheme } from '@/themes'
+import { THEMES, type CardTheme } from '@/themes'
 
 export const CARD_WIDTH = 495
 export const CARD_HEIGHT = 195
@@ -54,6 +54,37 @@ export function buildSquircleClipDef(size: number): string {
 }
 
 /**
+ * Emits responsive light/dark CSS rules (apple-light -> github-dark) for single-SVG `theme: 'auto'`.
+ * Uses class selectors (not CSS var() attributes) for universal Safari/Chrome/Firefox standalone SVG support.
+ */
+export function buildAutoThemeStyle(): string {
+  const light = THEMES['apple-light']
+  const dark = THEMES['github-dark']
+  return [
+    '<style>',
+    `.as-shell{fill:${light.bg};stroke:${light.border}}`,
+    `.as-line{stroke:${light.border}}`,
+    `.as-title{fill:${light.title}}`,
+    `.as-primary{fill:${light.textPrimary}}`,
+    `.as-muted{fill:${light.textMuted}}`,
+    `.as-accent{fill:${light.accent}}`,
+    `.as-star{fill:${light.star}}`,
+    `.as-pill{fill:${light.pillBg};stroke:${light.border}}`,
+    '@media (prefers-color-scheme:dark){',
+    `.as-shell{fill:${dark.bg};stroke:${dark.border}}`,
+    `.as-line{stroke:${dark.border}}`,
+    `.as-title{fill:${dark.title}}`,
+    `.as-primary{fill:${dark.textPrimary}}`,
+    `.as-muted{fill:${dark.textMuted}}`,
+    `.as-accent{fill:${dark.accent}}`,
+    `.as-star{fill:${dark.star}}`,
+    `.as-pill{fill:${dark.pillBg};stroke:${dark.border}}`,
+    '}',
+    '</style>',
+  ].join('')
+}
+
+/**
  * Apple's single elevation rule: a soft product shadow reserved strictly for product imagery (app icons).
  * Zero decorative gradients.
  */
@@ -65,7 +96,7 @@ export function buildProductShadowDef(): string {
  * Flat Apple store utility card container: 18px radius, crisp 1px hairline border, zero card shadow or gradient.
  */
 export function renderCardShell(theme: CardTheme): string {
-  return `<rect x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="${CARD_RADIUS}" fill="${escapeXml(theme.bg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`
+  return `<rect class="as-shell" x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="${CARD_RADIUS}" fill="${escapeXml(theme.bg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`
 }
 
 function hashSeed(input: string): number {
@@ -151,7 +182,7 @@ export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
  */
 export function renderStarIcon(x: number, y: number, size: number, color: string): string {
   const scale = size / 24
-  return `<g transform="translate(${x}, ${y}) scale(${scale.toFixed(4)})"><path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
+  return `<g transform="translate(${x}, ${y}) scale(${scale.toFixed(4)})"><path class="as-star" d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
 }
 
 /**
@@ -176,9 +207,10 @@ export function renderFiveStarRow(
     const isFilled = i < filledCount
     const opacity = isFilled ? '1' : '0.24'
     const color = isFilled ? filledColor : emptyColor
+    const cls = isFilled ? 'as-star' : 'as-muted'
     const scale = (starSize / 24).toFixed(4)
     stars.push(
-      `<g transform="translate(${sx.toFixed(1)}, ${y}) scale(${scale})" opacity="${opacity}"><path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
+      `<g transform="translate(${sx.toFixed(1)}, ${y}) scale(${scale})" opacity="${opacity}"><path class="${cls}" d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
     )
   }
 

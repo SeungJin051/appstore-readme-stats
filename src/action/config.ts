@@ -45,7 +45,7 @@ export function parseActionConfig(env: NodeJS.ProcessEnv = process.env): ActionC
     apps: getEnvInput(env, 'apps'),
     excludeApps: getEnvInput(env, 'exclude_apps'),
     countries: getEnvInput(env, 'countries', 'us'),
-    themes: getEnvInput(env, 'themes', 'apple-light,github-dark'),
+    themes: getEnvInput(env, 'themes', 'auto'),
     title: getEnvInput(env, 'title'),
     hide: getEnvInput(env, 'hide'),
   })
@@ -98,7 +98,7 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_APPS: flags.apps ?? '',
     INPUT_EXCLUDE_APPS: flags.exclude_apps ?? '',
     INPUT_COUNTRIES: flags.countries ?? 'us',
-    INPUT_THEMES: flags.themes ?? 'apple-light,github-dark',
+    INPUT_THEMES: flags.themes ?? 'auto',
     INPUT_TITLE: flags.title ?? '',
     INPUT_HIDE: flags.hide ?? '',
     INPUT_OUTPUT_DIR: flags.output_dir ?? 'tmp/preview',

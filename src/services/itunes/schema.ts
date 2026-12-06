@@ -105,7 +105,7 @@ export function parsePortfolioInput(raw: RawPortfolioInput): PortfolioInput {
   const countries = rawCountries.length > 0 ? rawCountries : ['us']
 
   const rawThemes = dedupePreserveOrder(splitCommaList(raw.themes).map(t => t.toLowerCase()))
-  const themes = rawThemes.length > 0 ? rawThemes : [DEFAULT_THEME, 'github-dark']
+  const themes = rawThemes.length > 0 ? rawThemes : [DEFAULT_THEME]
 
   const hide = dedupePreserveOrder(splitCommaList(raw.hide).map(h => h.toLowerCase()))
 

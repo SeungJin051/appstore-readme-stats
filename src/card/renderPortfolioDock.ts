@@ -3,6 +3,7 @@ import { MAX_DOCK_ICONS } from '@/services/itunes/schema'
 import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
 import type { RenderLayoutOptions } from './renderSpotlight'
 import {
+  buildAutoThemeStyle,
   buildProductShadowDef,
   buildSquircleClipDef,
   buildSquirclePath,
@@ -60,7 +61,6 @@ function buildPortfolioStats(
       })
     }
   } else {
-    // Smart Cold-Start Defense: swap ratings/reviews with engineering metrics
     columns.push({
       caption: 'Platforms',
       value: String(summary.platforms.length),
@@ -91,13 +91,12 @@ function buildPortfolioStats(
 
 /**
  * Mode B: Apple-quiet hairline metric strip + elevated squircle app dock (3+ apps).
- * Strictly follows Apple typography (400/600, tight negative tracking) and zero decorative gradients.
  */
 export function renderPortfolioDockCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, title, hide, allowExternalIcons } = options
+  const { theme, isAuto, title, hide, allowExternalIcons } = options
 
   const displayName = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 22))
 
@@ -111,7 +110,6 @@ export function renderPortfolioDockCard(
   }
   const rightMeta = escapeXml(rightMetaParts.join(' · '))
 
-  // Quiet App Store horizontal spec strip with 1px vertical hairlines
   const stats = buildPortfolioStats(summary, options)
   const stripLeft = 24
   const stripWidth = 447
@@ -122,7 +120,7 @@ export function renderPortfolioDockCard(
       const cx = stripLeft + colWidth * idx + colWidth / 2
       const divider =
         idx > 0
-          ? `<line x1="${(stripLeft + colWidth * idx).toFixed(1)}" y1="71" x2="${(stripLeft + colWidth * idx).toFixed(1)}" y2="108" stroke="${theme.border}" stroke-width="1"/>`
+          ? `<line class="as-line" x1="${(stripLeft + colWidth * idx).toFixed(1)}" y1="71" x2="${(stripLeft + colWidth * idx).toFixed(1)}" y2="108" stroke="${theme.border}" stroke-width="1"/>`
           : ''
 
       let valueSvg: string
@@ -130,23 +128,22 @@ export function renderPortfolioDockCard(
         const textHalf = 15
         valueSvg = [
           renderStarIcon(cx - textHalf - 9, 90, 13.5, theme.star),
-          `<text x="${(cx + 8).toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(stat.value)}</text>`,
+          `<text class="as-primary" x="${(cx + 8).toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(stat.value)}</text>`,
         ].join('')
       } else {
         const fontSize = stat.value.length > 9 ? 15.5 : stat.value.length > 6 ? 17 : 21
         const fontFam = fontSize >= 19 ? FONT_DISPLAY : FONT_TEXT
-        valueSvg = `<text x="${cx.toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${fontFam}" font-size="${fontSize}" font-weight="600" letter-spacing="-0.32">${escapeXml(stat.value)}</text>`
+        valueSvg = `<text class="as-primary" x="${cx.toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${fontFam}" font-size="${fontSize}" font-weight="600" letter-spacing="-0.32">${escapeXml(stat.value)}</text>`
       }
 
       return [
         divider,
-        `<text x="${cx.toFixed(1)}" y="80" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(stat.caption)}</text>`,
+        `<text class="as-muted" x="${cx.toFixed(1)}" y="80" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(stat.caption)}</text>`,
         valueSvg,
       ].join('')
     })
     .join('')
 
-  // Floating product-elevated squircle icons directly on the clean surface
   const dockApps = summary.apps.slice(0, MAX_DOCK_ICONS)
   const iconSize = 38
   const iconStep = 47
@@ -168,7 +165,6 @@ export function renderPortfolioDockCard(
     )
     .join('')
 
-  // Matching squircle overflow tile in Parchment / dark tile step
   const extraCount = summary.totalApps - dockApps.length
   let moreSquircleSvg = ''
   if (extraCount > 0) {
@@ -176,14 +172,14 @@ export function renderPortfolioDockCard(
     const squirclePath = buildSquirclePath(iconSize)
     moreSquircleSvg = [
       `<g transform="translate(${moreX}, ${dockIconY})">`,
-      `<path d="${squirclePath}" fill="${theme.pillBg}" stroke="${theme.border}" stroke-width="1"/>`,
-      `<text x="${iconSize / 2}" y="${Math.round(iconSize * 0.52)}" text-anchor="middle" dominant-baseline="central" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="600">+${extraCount}</text>`,
+      `<path class="as-pill" d="${squirclePath}" fill="${theme.pillBg}" stroke="${theme.border}" stroke-width="1"/>`,
+      `<text class="as-muted" x="${iconSize / 2}" y="${Math.round(iconSize * 0.52)}" text-anchor="middle" dominant-baseline="central" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="600">+${extraCount}</text>`,
       '</g>',
     ].join('')
   }
 
   const ecosystemLabel = truncateByVisualWidth(summary.platforms.slice(0, 3).join(' · '), 12)
-  const ecosystemSvg = `<text x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
+  const ecosystemSvg = `<text class="as-muted" x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
   const ariaLabel = escapeXml(
     `${summary.developerName} App Store portfolio — ${summary.totalApps} shipped apps`
@@ -192,17 +188,15 @@ export function renderPortfolioDockCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
+    isAuto ? buildAutoThemeStyle() : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
-    // Quiet Apple header (SF Pro Text 400 kicker + SF Pro Display 600 tight headline)
-    `<text x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
-    `<text x="24" y="46" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${displayName}</text>`,
-    `<text x="471" y="45" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${rightMeta}</text>`,
-    // Crisp 1px hairlines framing the spec strip
-    `<line x1="24" y1="59" x2="471" y2="59" stroke="${theme.border}" stroke-width="1"/>`,
+    `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text class="as-title" x="24" y="46" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${displayName}</text>`,
+    `<text class="as-muted" x="471" y="45" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${rightMeta}</text>`,
+    `<line class="as-line" x1="24" y1="59" x2="471" y2="59" stroke="${theme.border}" stroke-width="1"/>`,
     statsSvg,
-    `<line x1="24" y1="120" x2="471" y2="120" stroke="${theme.border}" stroke-width="1"/>`,
-    // Floating squircle dock
+    `<line class="as-line" x1="24" y1="120" x2="471" y2="120" stroke="${theme.border}" stroke-width="1"/>`,
     dockIconsSvg,
     moreSquircleSvg,
     ecosystemSvg,

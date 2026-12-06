@@ -24,9 +24,9 @@ inputs:
     required: false
     default: 'us'
   themes:
-    description: 'Comma-separated card themes to generate (apple-light, apple-dark, github-dark, transparent)'
+    description: 'Comma-separated card themes to generate (auto, apple-light, apple-dark, github-dark, transparent)'
     required: false
-    default: 'apple-light,github-dark'
+    default: 'auto'
   title:
     description: 'Optional custom card header title override (defaults to developer name)'
     required: false

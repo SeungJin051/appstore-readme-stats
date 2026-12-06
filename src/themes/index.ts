@@ -60,20 +60,30 @@ export const THEMES = {
   },
 } as const satisfies Record<string, CardTheme>
 
-export type ThemeName = keyof typeof THEMES
+export type StaticThemeName = keyof typeof THEMES
+export type ThemeName = 'auto' | StaticThemeName
 
-export const THEME_NAMES = Object.keys(THEMES) as ThemeName[]
+export const STATIC_THEME_NAMES = Object.keys(THEMES) as StaticThemeName[]
+export const THEME_NAMES: ThemeName[] = ['auto', ...STATIC_THEME_NAMES]
 
-export const DEFAULT_THEME: ThemeName = 'apple-light'
+export const DEFAULT_THEME: ThemeName = 'auto'
 
 export function isThemeName(value: string): value is ThemeName {
-  return Object.prototype.hasOwnProperty.call(THEMES, value)
+  return value === 'auto' || Object.prototype.hasOwnProperty.call(THEMES, value)
 }
 
-export function resolveTheme(name?: string): { name: ThemeName; theme: CardTheme } {
+export function resolveTheme(name?: string): {
+  name: ThemeName
+  theme: CardTheme
+  isAuto: boolean
+} {
   const normalized = name?.trim().toLowerCase() ?? ''
-  if (isThemeName(normalized)) {
-    return { name: normalized, theme: THEMES[normalized] }
+  if (normalized === 'auto') {
+    return { name: 'auto', theme: THEMES['apple-light'], isAuto: true }
   }
-  return { name: DEFAULT_THEME, theme: THEMES[DEFAULT_THEME] }
+  if (Object.prototype.hasOwnProperty.call(THEMES, normalized)) {
+    const key = normalized as StaticThemeName
+    return { name: key, theme: THEMES[key], isAuto: false }
+  }
+  return { name: 'apple-light', theme: THEMES['apple-light'], isAuto: false }
 }

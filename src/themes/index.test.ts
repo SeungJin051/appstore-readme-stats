@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_THEME, isThemeName, resolveTheme, THEME_NAMES, THEMES } from './index'
+import { isThemeName, resolveTheme, STATIC_THEME_NAMES, THEME_NAMES, THEMES } from './index'
 
 describe('themes registry', () => {
-  it('exposes the 4 required default themes with all CardTheme tokens', () => {
-    expect(THEME_NAMES).toEqual(['apple-light', 'apple-dark', 'github-dark', 'transparent'])
+  it('exposes auto plus the 4 static themes with all CardTheme tokens', () => {
+    expect(STATIC_THEME_NAMES).toEqual(['apple-light', 'apple-dark', 'github-dark', 'transparent'])
+    expect(THEME_NAMES).toEqual(['auto', 'apple-light', 'apple-dark', 'github-dark', 'transparent'])
 
-    for (const name of THEME_NAMES) {
+    for (const name of STATIC_THEME_NAMES) {
       const theme = THEMES[name]
       expect(theme.bg).toBeTruthy()
       expect(theme.border).toBeTruthy()
@@ -21,12 +22,20 @@ describe('themes registry', () => {
     expect(THEMES.transparent.bg).toBe('none')
   })
 
-  it('resolves valid themes case-insensitively and falls back to apple-light', () => {
+  it('resolves auto and static themes case-insensitively and falls back to apple-light', () => {
+    expect(isThemeName('auto')).toBe(true)
     expect(isThemeName('apple-dark')).toBe(true)
     expect(isThemeName('unknown-theme')).toBe(false)
 
-    expect(resolveTheme('GITHUB-DARK').name).toBe('github-dark')
-    expect(resolveTheme('invalid').name).toBe(DEFAULT_THEME)
-    expect(resolveTheme(undefined).name).toBe(DEFAULT_THEME)
+    const autoResolved = resolveTheme('AUTO')
+    expect(autoResolved.name).toBe('auto')
+    expect(autoResolved.isAuto).toBe(true)
+
+    const darkResolved = resolveTheme('GITHUB-DARK')
+    expect(darkResolved.name).toBe('github-dark')
+    expect(darkResolved.isAuto).toBe(false)
+
+    expect(resolveTheme('invalid').name).toBe('apple-light')
+    expect(resolveTheme(undefined).name).toBe('apple-light')
   })
 })
