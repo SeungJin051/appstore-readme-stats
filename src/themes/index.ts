@@ -1,62 +1,62 @@
 export interface CardTheme {
   /** Card background color ('none' supported for transparent theme) */
   bg: string
-  /** Outer card border stroke color */
+  /** Outer card 1px hairline border color */
   border: string
-  /** Header title text color */
+  /** Headline & developer title color */
   title: string
   /** Primary metric & app title color */
   textPrimary: string
-  /** Secondary labels, metadata & captions */
+  /** Secondary captions & muted metadata */
   textMuted: string
-  /** Accent color for badges and highlights */
+  /** Single Apple interactive accent (#0066cc on light, #2997ff on dark) */
   accent: string
-  /** Star rating icon color */
+  /** Star rating glyph color (monochrome ink on Apple surfaces) */
   star: string
-  /** Subtle surface fill for pills, chips, and inset panels */
+  /** Subtle secondary surface fill (Parchment #f5f5f7 on light, #2a2a2c on dark) */
   pillBg: string
 }
 
 export const THEMES = {
   'apple-light': {
-    bg: '#FFFFFF',
-    border: '#E5E5EA',
-    title: '#1D1D1F',
-    textPrimary: '#1D1D1F',
-    textMuted: '#6E6E73',
-    accent: '#007AFF',
-    star: '#FF9500',
-    pillBg: '#F2F2F7',
+    bg: '#ffffff',
+    border: '#e0e0e0',
+    title: '#1d1d1f',
+    textPrimary: '#1d1d1f',
+    textMuted: '#7a7a7a',
+    accent: '#0066cc',
+    star: '#1d1d1f',
+    pillBg: '#f5f5f7',
   },
   'apple-dark': {
-    bg: '#1C1C1E',
-    border: '#38383A',
-    title: '#F5F5F7',
-    textPrimary: '#F5F5F7',
-    textMuted: '#98989D',
-    accent: '#0A84FF',
-    star: '#FF9F0A',
-    pillBg: '#2C2C2E',
+    bg: '#272729',
+    border: '#3a3a3d',
+    title: '#ffffff',
+    textPrimary: '#ffffff',
+    textMuted: '#cccccc',
+    accent: '#2997ff',
+    star: '#ffffff',
+    pillBg: '#2a2a2c',
   },
   'github-dark': {
     bg: '#0D1117',
     border: '#30363D',
-    title: '#F0F6FC',
-    textPrimary: '#E6EDF3',
-    textMuted: '#8B949E',
-    accent: '#58A6FF',
-    star: '#FFB800',
-    pillBg: '#161B22',
+    title: '#ffffff',
+    textPrimary: '#ffffff',
+    textMuted: '#cccccc',
+    accent: '#2997ff',
+    star: '#ffffff',
+    pillBg: '#161b22',
   },
   transparent: {
     bg: 'none',
-    border: 'rgba(128, 128, 128, 0.28)',
-    title: '#6E7781',
-    textPrimary: '#57606A',
-    textMuted: '#8C959F',
-    accent: '#007AFF',
-    star: '#FF9F0A',
-    pillBg: 'rgba(128, 128, 128, 0.12)',
+    border: 'rgba(122, 122, 122, 0.28)',
+    title: '#1d1d1f',
+    textPrimary: '#1d1d1f',
+    textMuted: '#7a7a7a',
+    accent: '#0066cc',
+    star: '#7a7a7a',
+    pillBg: 'rgba(210, 210, 215, 0.36)',
   },
 } as const satisfies Record<string, CardTheme>
 

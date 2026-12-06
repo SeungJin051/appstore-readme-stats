@@ -3,17 +3,20 @@ import { MAX_DOCK_ICONS } from '@/services/itunes/schema'
 import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
 import type { RenderLayoutOptions } from './renderSpotlight'
 import {
-  buildFallbackGradientDefs,
+  buildProductShadowDef,
   buildSquircleClipDef,
+  buildSquirclePath,
   CARD_HEIGHT,
   CARD_WIDTH,
-  FONT_FAMILY,
+  FONT_DISPLAY,
+  FONT_TEXT,
+  renderCardShell,
   renderSquircleIcon,
   renderStarIcon,
 } from './squircle'
 
 interface StatColumn {
-  label: string
+  caption: string
   value: string
   withStar?: boolean
 }
@@ -26,58 +29,58 @@ function buildPortfolioStats(
   const isColdStart = summary.totalRatings < 5 || hide.has('ratings')
   const columns: StatColumn[] = [
     {
-      label: 'Shipped Apps',
+      caption: 'Shipped Apps',
       value: String(summary.totalApps),
     },
   ]
 
   if (!isColdStart) {
     columns.push({
-      label: 'Avg Rating',
+      caption: 'Avg Rating',
       value: summary.weightedRating.toFixed(1),
       withStar: true,
     })
 
     if (!hide.has('reviews')) {
       columns.push({
-        label: 'Total Ratings',
+        caption: 'Total Ratings',
         value: formatCompactNumber(summary.totalRatings),
       })
     }
 
     if (!hide.has('genre')) {
       columns.push({
-        label: 'Top Genre',
+        caption: 'Category',
         value: truncateByVisualWidth(summary.topGenre, 8.5),
       })
     } else if (columns.length < 4) {
       columns.push({
-        label: 'Platforms',
+        caption: 'Platforms',
         value: String(summary.platforms.length),
       })
     }
   } else {
-    // Smart Cold-Start Defense: replace ratings/reviews with engineering signals
+    // Smart Cold-Start Defense: swap ratings/reviews with engineering metrics
     columns.push({
-      label: 'Platforms',
+      caption: 'Platforms',
       value: String(summary.platforms.length),
     })
 
     if (!hide.has('genre')) {
       columns.push({
-        label: 'Top Genre',
+        caption: 'Category',
         value: truncateByVisualWidth(summary.topGenre, 9.5),
       })
     }
 
     if (!hide.has('since') && summary.sinceYear) {
       columns.push({
-        label: 'Shipping Since',
+        caption: 'Since',
         value: String(summary.sinceYear),
       })
     } else if (columns.length < 4) {
       columns.push({
-        label: 'Storefronts',
+        caption: 'Storefronts',
         value: String(summary.countriesQueried.length),
       })
     }
@@ -87,7 +90,8 @@ function buildPortfolioStats(
 }
 
 /**
- * Mode B: Portfolio Dock Layout for portfolios with 3 or more shipped apps.
+ * Mode B: Apple-quiet hairline metric strip + elevated squircle app dock (3+ apps).
+ * Strictly follows Apple typography (400/600, tight negative tracking) and zero decorative gradients.
  */
 export function renderPortfolioDockCard(
   summary: PortfolioSummary,
@@ -95,55 +99,59 @@ export function renderPortfolioDockCard(
 ): string {
   const { theme, title, hide, allowExternalIcons } = options
 
-  const headerTitle = title
-    ? truncateByVisualWidth(title, 22)
-    : truncateByVisualWidth(`${summary.developerName} · App Store`, 22)
-  const escapedTitle = escapeXml(headerTitle)
+  const displayName = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 22))
 
-  const badgeText =
-    !hide.has('since') && summary.sinceYear ? `Since ${summary.sinceYear}` : 'App Store'
-  const badgeWidth = Math.max(76, Math.round(badgeText.length * 6.8 + 20))
-  const badgeX = 471 - badgeWidth
+  const rightMetaParts: string[] = []
+  if (!hide.has('since') && summary.sinceYear) {
+    rightMetaParts.push(`Since ${summary.sinceYear}`)
+  }
+  const stores = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
+  if (stores) {
+    rightMetaParts.push(stores)
+  }
+  const rightMeta = escapeXml(rightMetaParts.join(' · '))
 
-  // Dynamic 3-or-4 column stats row
+  // Quiet App Store horizontal spec strip with 1px vertical hairlines
   const stats = buildPortfolioStats(summary, options)
-  const gap = 8
-  const totalWidth = 447
-  const colWidth = (totalWidth - gap * (stats.length - 1)) / stats.length
+  const stripLeft = 24
+  const stripWidth = 447
+  const colWidth = stripWidth / stats.length
 
   const statsSvg = stats
     .map((stat, idx) => {
-      const x = 24 + idx * (colWidth + gap)
-      const y = 52
-      const h = 58
-      const valueY = y + 31
-      const labelY = y + 48
+      const cx = stripLeft + colWidth * idx + colWidth / 2
+      const divider =
+        idx > 0
+          ? `<line x1="${(stripLeft + colWidth * idx).toFixed(1)}" y1="71" x2="${(stripLeft + colWidth * idx).toFixed(1)}" y2="108" stroke="${theme.border}" stroke-width="1"/>`
+          : ''
 
-      let valueMarkup: string
+      let valueSvg: string
       if (stat.withStar) {
-        valueMarkup = [
-          renderStarIcon(x + 12, y + 17, 15, theme.star),
-          `<text x="${x + 31}" y="${valueY}" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="18" font-weight="700">${escapeXml(stat.value)}</text>`,
+        const textHalf = 15
+        valueSvg = [
+          renderStarIcon(cx - textHalf - 9, 90, 13.5, theme.star),
+          `<text x="${(cx + 8).toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(stat.value)}</text>`,
         ].join('')
       } else {
-        const fontSize = stat.value.length > 9 ? 14 : stat.value.length > 6 ? 15.5 : 18
-        valueMarkup = `<text x="${x + 12}" y="${valueY}" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="${fontSize}" font-weight="700">${escapeXml(stat.value)}</text>`
+        const fontSize = stat.value.length > 9 ? 15.5 : stat.value.length > 6 ? 17 : 21
+        const fontFam = fontSize >= 19 ? FONT_DISPLAY : FONT_TEXT
+        valueSvg = `<text x="${cx.toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${fontFam}" font-size="${fontSize}" font-weight="600" letter-spacing="-0.32">${escapeXml(stat.value)}</text>`
       }
 
       return [
-        `<rect x="${x.toFixed(1)}" y="${y}" width="${colWidth.toFixed(1)}" height="${h}" rx="10" fill="${theme.pillBg}"/>`,
-        valueMarkup,
-        `<text x="${x + 12}" y="${labelY}" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="500">${escapeXml(stat.label)}</text>`,
+        divider,
+        `<text x="${cx.toFixed(1)}" y="80" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(stat.caption)}</text>`,
+        valueSvg,
       ].join('')
     })
     .join('')
 
-  // Bottom Squircle Icon Dock (max 6 icons + "+N more" pill)
+  // Floating product-elevated squircle icons directly on the clean surface
   const dockApps = summary.apps.slice(0, MAX_DOCK_ICONS)
-  const iconSize = 36
-  const iconStep = 44
-  const dockStartX = 34
-  const dockIconY = 131
+  const iconSize = 38
+  const iconStep = 47
+  const dockStartX = 24
+  const dockIconY = 135
 
   const dockIconsSvg = dockApps
     .map((app, index) =>
@@ -160,24 +168,22 @@ export function renderPortfolioDockCard(
     )
     .join('')
 
+  // Matching squircle overflow tile in Parchment / dark tile step
   const extraCount = summary.totalApps - dockApps.length
-  let moreBadgeSvg = ''
+  let moreSquircleSvg = ''
   if (extraCount > 0) {
-    const moreText = `+${extraCount} more`
-    const moreX = dockStartX + dockApps.length * iconStep + 4
-    const moreW = Math.max(58, Math.round(moreText.length * 6.5 + 16))
-    moreBadgeSvg = [
-      `<rect x="${moreX}" y="137" width="${moreW}" height="24" rx="12" fill="${theme.bg}" stroke="${theme.border}" stroke-width="1"/>`,
-      `<text x="${moreX + moreW / 2}" y="153" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="11" font-weight="600">${escapeXml(moreText)}</text>`,
+    const moreX = dockStartX + dockApps.length * iconStep
+    const squirclePath = buildSquirclePath(iconSize)
+    moreSquircleSvg = [
+      `<g transform="translate(${moreX}, ${dockIconY})">`,
+      `<path d="${squirclePath}" fill="${theme.pillBg}" stroke="${theme.border}" stroke-width="1"/>`,
+      `<text x="${iconSize / 2}" y="${Math.round(iconSize * 0.52)}" text-anchor="middle" dominant-baseline="central" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="600">+${extraCount}</text>`,
+      '</g>',
     ].join('')
   }
 
-  // Right dock metadata (platforms or countries when room permits)
   const ecosystemLabel = truncateByVisualWidth(summary.platforms.slice(0, 3).join(' · '), 12)
-  const showEcosystemRight = extraCount <= 0 || dockApps.length <= 5
-  const ecosystemSvg = showEcosystemRight
-    ? `<text x="459" y="153" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600">${escapeXml(ecosystemLabel)}</text>`
-    : ''
+  const ecosystemSvg = `<text x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
   const ariaLabel = escapeXml(
     `${summary.developerName} App Store portfolio — ${summary.totalApps} shipped apps`
@@ -186,18 +192,19 @@ export function renderPortfolioDockCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
-    `<defs>${buildSquircleClipDef(iconSize)}${buildFallbackGradientDefs()}</defs>`,
-    `<rect x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="12" fill="${theme.bg}" stroke="${theme.border}" stroke-width="1"/>`,
-    // Header
-    `<text x="24" y="31" fill="${theme.title}" font-family="${FONT_FAMILY}" font-size="15" font-weight="700">${escapedTitle}</text>`,
-    `<rect x="${badgeX}" y="14" width="${badgeWidth}" height="23" rx="11.5" fill="${theme.pillBg}"/>`,
-    `<text x="${badgeX + badgeWidth / 2}" y="29" text-anchor="middle" fill="${theme.accent}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600">${escapeXml(badgeText)}</text>`,
-    // Core stats row
+    `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
+    renderCardShell(theme),
+    // Quiet Apple header (SF Pro Text 400 kicker + SF Pro Display 600 tight headline)
+    `<text x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text x="24" y="46" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${displayName}</text>`,
+    `<text x="471" y="45" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${rightMeta}</text>`,
+    // Crisp 1px hairlines framing the spec strip
+    `<line x1="24" y1="59" x2="471" y2="59" stroke="${theme.border}" stroke-width="1"/>`,
     statsSvg,
-    // Squircle dock
-    `<rect x="24" y="122" width="447" height="54" rx="12" fill="${theme.pillBg}"/>`,
+    `<line x1="24" y1="120" x2="471" y2="120" stroke="${theme.border}" stroke-width="1"/>`,
+    // Floating squircle dock
     dockIconsSvg,
-    moreBadgeSvg,
+    moreSquircleSvg,
     ecosystemSvg,
     '</svg>',
   ].join('')

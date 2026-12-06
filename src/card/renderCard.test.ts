@@ -55,18 +55,21 @@ function assertValidSvg(svg: string): void {
   expect(svg).toContain('viewBox="0 0 495 195"')
   expect(XMLValidator.validate(svg)).toBe(true)
   expect(svg).not.toContain('image/webp')
+  // Apple design rule: zero decorative gradients and zero weight 500
+  expect(svg).not.toContain('<linearGradient')
+  expect(svg).not.toContain('font-weight="500"')
 }
 
-describe('renderCard (adaptive 495x195 SVG engine)', () => {
+describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
   it('renders valid Mode A Spotlight SVG for 1 app across all 4 themes', () => {
     const summary = makeSummary([makeApp()])
     for (const theme of THEME_NAMES) {
       const svg = renderCard(summary, { theme })
       assertValidSvg(svg)
-      expect(svg).toContain('Shipped on App Store')
+      expect(svg).toContain('App Store')
       expect(svg).toContain('FocusFlow')
       expect(svg).toContain('4.8')
-      expect(svg).toContain('1.2K ratings')
+      expect(svg).toContain('1.2K Ratings')
       expect(svg).toContain(SAMPLE_PNG_DATA_URI)
     }
   })
@@ -77,14 +80,14 @@ describe('renderCard (adaptive 495x195 SVG engine)', () => {
 
     const svg = renderCard(summary)
     assertValidSvg(svg)
-    expect(svg).not.toContain('0.0')
+    expect(svg).not.toMatch(/>0\.0\b/)
     expect(svg).not.toContain('평가 부족')
     expect(svg).not.toContain('Not enough ratings')
-    expect(svg).toContain('SHIPPING SINCE')
+    expect(svg).toContain('Shipping Since')
     expect(svg).toContain('2025')
   })
 
-  it('renders valid Mode A 2-app bento grid with mixed rating and cold-start tiles', () => {
+  it('renders valid Mode A 2-app split with mixed rating and cold-start columns', () => {
     const summary = makeSummary([
       makeApp({ trackId: 1, trackName: 'RatedApp', totalRatings: 320, weightedRating: 4.9 }),
       makeApp({
@@ -99,13 +102,14 @@ describe('renderCard (adaptive 495x195 SVG engine)', () => {
     const svg = renderCard(summary, { theme: 'github-dark' })
     assertValidSvg(svg)
     expect(svg).toContain('RatedApp')
-    expect(svg).toContain('4.9 (320)')
+    expect(svg).toContain('320 ratings')
+    expect(svg).toContain('4.9')
     expect(svg).toContain('NewApp')
     expect(svg).toContain('iOS 17.0+')
-    expect(svg).not.toContain('0.0')
+    expect(svg).not.toMatch(/>0\.0\b/)
   })
 
-  it('renders valid Mode B Portfolio Dock for 8 apps with max 6 icons and +2 more badge', () => {
+  it('renders valid Mode B Portfolio Dock for 8 apps with max 6 icons and +2 squircle counter', () => {
     const apps = Array.from({ length: 8 }, (_, idx) =>
       makeApp({
         trackId: 2000 + idx,
@@ -121,10 +125,9 @@ describe('renderCard (adaptive 495x195 SVG engine)', () => {
     expect(svg).toContain('Shipped Apps')
     expect(svg).toContain('Avg Rating')
     expect(svg).toContain('Total Ratings')
-    expect(svg).toContain('Top Genre')
-    expect(svg).toContain('+2 more')
+    expect(svg).toContain('Category')
+    expect(svg).toContain('+2')
     expect(svg).toContain('Since 2022')
-    // Must render at most 6 <image> elements in the dock
     const imageMatches = svg.match(/<image /g) ?? []
     expect(imageMatches).toHaveLength(6)
   })
@@ -150,21 +153,16 @@ describe('renderCard (adaptive 495x195 SVG engine)', () => {
       artistName: `A&B <Labs>`,
       primaryGenreName: `Photo & Video`,
       artworkUrl100: 'https://is1-ssl.mzstatic.com/external-blocked.png',
-      // Attempt to pass WebP data URI — must be rejected and replaced with initial fallback
       iconDataUri: 'data:image/webp;base64,UklGRh4AAABXRUJQ',
     })
     const summary = makeSummary([dangerousApp], { developerName: `A&B <Labs>` })
 
     const svg = renderCard(summary, { title: `Genie & <Friends>` })
     assertValidSvg(svg)
-    // Guardrail #1: External image URL must NEVER be embedded in default README mode
     expect(svg).not.toContain('https://is1-ssl.mzstatic.com/external-blocked.png')
-    // Guardrail #2: WebP must NEVER appear
     expect(svg).not.toContain('image/webp')
-    // Guardrail #3: Escaped entities present and valid XML
     expect(svg).toContain('&amp;')
     expect(svg).toContain('&lt;')
-    expect(svg).toContain('fallback-grad-')
   })
 
   it('renders valid fallback error card for empty results and explicit error calls', () => {

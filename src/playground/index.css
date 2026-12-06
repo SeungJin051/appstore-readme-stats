@@ -1,61 +1,208 @@
 @import 'tailwindcss';
 
 :root {
-  --surface-canvas: #fbfbfd;
-  --surface-elevated: #ffffff;
-  --surface-subtle: #f2f2f7;
-  --ink-primary: #1d1d1f;
-  --ink-secondary: #6e6e73;
-  --border-hairline: rgba(29, 29, 31, 0.1);
-  --accent-apple: #007aff;
-  --accent-apple-hover: #0062cc;
+  /* Apple Design System Tokens */
+  --color-primary: #0066cc;
+  --color-primary-focus: #0071e3;
+  --color-primary-on-dark: #2997ff;
+
+  --color-canvas: #ffffff;
+  --color-canvas-parchment: #f5f5f7;
+  --color-surface-pearl: #fafafc;
+  --color-surface-tile-1: #272729;
+  --color-surface-tile-2: #2a2a2c;
+  --color-surface-tile-3: #252527;
+  --color-surface-black: #000000;
+
+  --color-ink: #1d1d1f;
+  --color-ink-muted-80: #333333;
+  --color-ink-muted-48: #7a7a7a;
+  --color-body-on-dark: #ffffff;
+  --color-body-muted: #cccccc;
+
+  --color-hairline: #e0e0e0;
+  --color-divider-soft: rgba(0, 0, 0, 0.04);
+
+  --font-display:
+    'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  --font-text: 'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--surface-canvas);
-  color: var(--ink-primary);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.374px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.studio-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-hairline);
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Global Nav (44px pure black) */
+.apple-global-nav {
+  background-color: var(--color-surface-black);
+  height: 44px;
+  color: var(--color-body-on-dark);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.12px;
+}
+
+/* Frosted Sub-Nav (52px parchment 80% + backdrop blur) */
+.apple-sub-nav {
+  background-color: rgba(245, 245, 247, 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  height: 52px;
+}
+
+/* Store Utility Card (18px radius, 1px hairline, 24px padding, zero card shadow) */
+.store-utility-card {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
   border-radius: 18px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 12px 32px -16px rgba(0, 0, 0, 0.08);
+  padding: 24px;
 }
 
-.studio-input {
-  width: 100%;
-  border-radius: 12px;
-  border: 1px solid rgba(29, 29, 31, 0.14);
-  background: #ffffff;
-  color: var(--ink-primary);
-  font-size: 0.875rem;
-  line-height: 1.5;
+/* Configurator Option Chip (pill, 2px solid focus blue when selected) */
+.option-chip {
+  border-radius: 9999px;
+  border: 1px solid var(--color-hairline);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    transform 120ms ease,
+    border-color 120ms ease;
+  cursor: pointer;
 }
 
-.studio-input:focus {
-  outline: none;
-  border-color: var(--accent-apple);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+.option-chip:active {
+  transform: scale(0.95);
 }
 
+.option-chip-selected {
+  border: 2px solid var(--color-primary-focus);
+  font-weight: 600;
+}
+
+/* Primary Blue Pill CTA */
+.btn-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  padding: 9px 20px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 120ms ease;
+  text-decoration: none;
+}
+
+.btn-primary-pill:active {
+  transform: scale(0.95);
+}
+
+.btn-primary-pill:focus-visible {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: 2px;
+}
+
+/* Secondary Ghost Blue Pill */
+.btn-secondary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  padding: 9px 20px;
+  cursor: pointer;
+  transition: transform 120ms ease;
+  text-decoration: none;
+}
+
+.btn-secondary-pill:active {
+  transform: scale(0.95);
+}
+
+.btn-secondary-pill:focus-visible {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: 2px;
+}
+
+/* Pearl Secondary Capsule Button */
+.btn-pearl-capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background-color: var(--color-surface-pearl);
+  color: var(--color-ink-muted-80);
+  border: 3px solid var(--color-divider-soft);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.btn-pearl-capsule:active {
+  transform: scale(0.95);
+}
+
+/* Pill / Rounded Input */
+.apple-input {
+  width: 100%;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.43;
+  letter-spacing: -0.224px;
+}
+
+.apple-input:focus {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: -1px;
+}
+
+/* Product preview frame */
 .svg-stage svg {
   display: block;
   width: 100%;
@@ -63,23 +210,14 @@ body {
   height: auto;
 }
 
-@keyframes toastSlideUp {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.toast-enter {
-  animation: toastSlideUp 180ms ease-out forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .toast-enter {
-    animation: none;
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-primary-pill:active,
+  .btn-secondary-pill:active,
+  .btn-pearl-capsule:active,
+  .option-chip:active {
+    transform: none;
   }
 }

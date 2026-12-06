@@ -1,17 +1,23 @@
 import { escapeXml } from '@/shared/xml'
+import type { CardTheme } from '@/themes'
 
 export const CARD_WIDTH = 495
 export const CARD_HEIGHT = 195
-export const FONT_FAMILY =
-  "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+/** Store utility card corner radius ({rounded.lg}) */
+export const CARD_RADIUS = 18
 
-const FALLBACK_GRADIENTS: ReadonlyArray<[string, string]> = [
-  ['#0A84FF', '#5E5CE6'],
-  ['#30D158', '#00C7BE'],
-  ['#FF9F0A', '#FF375F'],
-  ['#BF5AF2', '#5E5CE6'],
-  ['#64D2FF', '#007AFF'],
-  ['#FF6961', '#FF9F0A'],
+export const FONT_DISPLAY =
+  "'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
+export const FONT_TEXT =
+  "'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
+
+// Flat solid Apple palette fills for fallback initials (zero decorative gradients)
+const FALLBACK_COLORS: ReadonlyArray<{ bg: string; fg: string }> = [
+  { bg: '#1d1d1f', fg: '#ffffff' },
+  { bg: '#0066cc', fg: '#ffffff' },
+  { bg: '#272729', fg: '#ffffff' },
+  { bg: '#333333', fg: '#ffffff' },
+  { bg: '#f5f5f7', fg: '#1d1d1f' },
 ]
 
 function roundCoord(value: number): string {
@@ -19,7 +25,7 @@ function roundCoord(value: number): string {
 }
 
 /**
- * Generates an Apple HIG-inspired continuous-curvature squircle SVG path for a square of `size x size`.
+ * Generates an Apple HIG continuous-curvature squircle SVG path for a square of `size x size`.
  */
 export function buildSquirclePath(size: number): string {
   const s = size
@@ -47,6 +53,21 @@ export function buildSquircleClipDef(size: number): string {
   return `<clipPath id="squircle-${size}"><path d="${d}"/></clipPath>`
 }
 
+/**
+ * Apple's single elevation rule: a soft product shadow reserved strictly for product imagery (app icons).
+ * Zero decorative gradients.
+ */
+export function buildProductShadowDef(): string {
+  return '<filter id="product-shadow" x="-25%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.16"/></filter>'
+}
+
+/**
+ * Flat Apple store utility card container: 18px radius, crisp 1px hairline border, zero card shadow or gradient.
+ */
+export function renderCardShell(theme: CardTheme): string {
+  return `<rect x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="${CARD_RADIUS}" fill="${escapeXml(theme.bg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`
+}
+
 function hashSeed(input: string): number {
   let hash = 0
   for (let i = 0; i < input.length; i++) {
@@ -55,21 +76,9 @@ function hashSeed(input: string): number {
   return hash
 }
 
-export function getFallbackGradient(seed: string): { id: string; start: string; end: string } {
-  const index = hashSeed(seed) % FALLBACK_GRADIENTS.length
-  const [start, end] = FALLBACK_GRADIENTS[index] ?? ['#0A84FF', '#5E5CE6']
-  return {
-    id: `fallback-grad-${index}`,
-    start,
-    end,
-  }
-}
-
-export function buildFallbackGradientDefs(): string {
-  return FALLBACK_GRADIENTS.map(
-    ([start, end], index) =>
-      `<linearGradient id="fallback-grad-${index}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${start}"/><stop offset="100%" stop-color="${end}"/></linearGradient>`
-  ).join('')
+function getFallbackSurface(seed: string): { bg: string; fg: string } {
+  const index = hashSeed(seed) % FALLBACK_COLORS.length
+  return FALLBACK_COLORS[index] ?? { bg: '#1d1d1f', fg: '#ffffff' }
 }
 
 function getInitialGlyph(appName: string): string {
@@ -91,8 +100,8 @@ export interface RenderSquircleIconOptions {
 }
 
 /**
- * Renders a squircle-clipped app icon with Apple's subtle inner border.
- * Falls back to a gradient squircle with the app's initial when no safe data URI is available.
+ * Renders a product-elevated Apple squircle app icon with hairline contour.
+ * Falls back to a flat monochrome/Apple-blue squircle initial when no safe PNG/JPEG data URI is available.
  */
 export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
   const {
@@ -119,18 +128,18 @@ export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
   if (href) {
     body = `<image href="${escapeXml(href)}" x="0" y="0" width="${size}" height="${size}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice"/>`
   } else {
-    const grad = getFallbackGradient(seed)
+    const surface = getFallbackSurface(seed)
     const initial = escapeXml(getInitialGlyph(appName))
-    const fontSize = Math.round(size * 0.46)
+    const fontSize = Math.round(size * 0.42)
     const textY = Math.round(size * 0.52)
     body = [
-      `<path d="${squirclePath}" fill="url(#${grad.id})"/>`,
-      `<text x="${size / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="${FONT_FAMILY}" font-size="${fontSize}" font-weight="700">${initial}</text>`,
+      `<path d="${squirclePath}" fill="${surface.bg}"/>`,
+      `<text x="${size / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" fill="${surface.fg}" font-family="${FONT_DISPLAY}" font-size="${fontSize}" font-weight="600">${initial}</text>`,
     ].join('')
   }
 
   return [
-    `<g transform="translate(${x}, ${y})">`,
+    `<g transform="translate(${x}, ${y})" filter="url(#product-shadow)">`,
     body,
     `<path d="${squirclePath}" fill="none" stroke="rgba(128,128,128,0.18)" stroke-width="0.75"/>`,
     '</g>',
@@ -138,9 +147,40 @@ export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
 }
 
 /**
- * Crisp 5-point star vector icon for ratings.
+ * Crisp 5-point star glyph for App Store ratings.
  */
 export function renderStarIcon(x: number, y: number, size: number, color: string): string {
   const scale = size / 24
   return `<g transform="translate(${x}, ${y}) scale(${scale.toFixed(4)})"><path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
+}
+
+/**
+ * Renders the restrained monochrome 5-star App Store rating row centered at `centerX`.
+ */
+export function renderFiveStarRow(
+  centerX: number,
+  y: number,
+  rating: number,
+  filledColor: string,
+  emptyColor: string
+): string {
+  const starSize = 9.5
+  const gap = 2
+  const totalWidth = starSize * 5 + gap * 4
+  const startX = centerX - totalWidth / 2
+  const filledCount = Math.max(0, Math.min(5, Math.round(rating)))
+
+  const stars: string[] = []
+  for (let i = 0; i < 5; i++) {
+    const sx = startX + i * (starSize + gap)
+    const isFilled = i < filledCount
+    const opacity = isFilled ? '1' : '0.24'
+    const color = isFilled ? filledColor : emptyColor
+    const scale = (starSize / 24).toFixed(4)
+    stars.push(
+      `<g transform="translate(${sx.toFixed(1)}, ${y}) scale(${scale})" opacity="${opacity}"><path d="M12 2.4l2.92 5.92 6.53.95-4.73 4.61 1.12 6.5L12 17.31 6.16 20.38l1.12-6.5L2.55 9.27l6.53-.95L12 2.4z" fill="${escapeXml(color)}"/></g>`
+    )
+  }
+
+  return stars.join('')
 }

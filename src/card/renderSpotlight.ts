@@ -3,11 +3,14 @@ import type { HideOption } from '@/services/itunes/schema'
 import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
 import type { CardTheme } from '@/themes'
 import {
-  buildFallbackGradientDefs,
+  buildProductShadowDef,
   buildSquircleClipDef,
   CARD_HEIGHT,
   CARD_WIDTH,
-  FONT_FAMILY,
+  FONT_DISPLAY,
+  FONT_TEXT,
+  renderCardShell,
+  renderFiveStarRow,
   renderSquircleIcon,
   renderStarIcon,
 } from './squircle'
@@ -19,18 +22,19 @@ export interface RenderLayoutOptions {
   allowExternalIcons?: boolean
 }
 
-function renderSingleAppBody(
+function renderSingleAppSheet(
   app: AggregatedApp,
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, hide, allowExternalIcons } = options
+  const { theme, title, hide, allowExternalIcons } = options
   const isColdStart = summary.totalRatings < 5 || hide.has('ratings') || app.totalRatings < 5
 
+  // Product icon as museum hero with soft product-shadow and 24px margin ({spacing.lg})
   const iconSvg = renderSquircleIcon({
     x: 24,
-    y: 70,
-    size: 64,
+    y: 24,
+    size: 68,
     appName: app.trackName,
     seed: `${app.trackId}-${app.trackName}`,
     iconDataUri: app.iconDataUri,
@@ -38,93 +42,113 @@ function renderSingleAppBody(
     allowExternalIcons,
   })
 
-  const displayAppName = escapeXml(truncateByVisualWidth(app.trackName, 16.5))
-  const subtitleParts: string[] = []
-  if (!hide.has('genre') && app.primaryGenreName) {
-    subtitleParts.push(truncateByVisualWidth(app.primaryGenreName, 11))
-  }
-  subtitleParts.push(`v${truncateByVisualWidth(app.version, 8)}`)
-  const subtitleText = escapeXml(subtitleParts.join(' · '))
+  const displayAppName = escapeXml(truncateByVisualWidth(app.trackName, 16))
+  const devLabel = title
+    ? truncateByVisualWidth(title, 20)
+    : truncateByVisualWidth(
+        !hide.has('genre')
+          ? `${summary.developerName} · ${app.primaryGenreName}`
+          : summary.developerName,
+        22
+      )
 
-  // Engineering tags row under app title
+  const versionText = `v${truncateByVisualWidth(app.version, 8)}`
+  const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const osLabel = app.minimumOsVersion ? `iOS ${app.minimumOsVersion}+` : 'App Store'
-  const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
+  const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 15)
 
-  const osPillWidth = Math.max(58, Math.round(osLabel.length * 6.5 + 16))
-  const platformPillX = 104 + osPillWidth + 8
-  const platformPillWidth = Math.min(
-    248 - osPillWidth,
-    Math.max(62, Math.round(platformLabel.length * 6.5 + 16))
-  )
+  // Quiet App Store 3-column hairline spec strip (strictly weight 400 / 600, zero weight 500)
+  const colCenters = [98.5, 247.5, 396.5] as const
 
-  // Right callout box: Rating (when >= 5 & not hidden) OR Cold-Start Engineering Metric
-  let rightCallout: string
+  let col1Markup: string
   if (!isColdStart) {
-    const ratingStr = app.weightedRating.toFixed(1)
-    const countCaption = hide.has('reviews')
-      ? 'App Store'
-      : `${formatCompactNumber(app.totalRatings)} ratings`
-    rightCallout = [
-      `<rect x="361" y="68" width="110" height="72" rx="10" fill="${theme.pillBg}"/>`,
-      renderStarIcon(382, 81, 18, theme.star),
-      `<text x="405" y="96" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="20" font-weight="700">${escapeXml(ratingStr)}</text>`,
-      `<text x="416" y="122" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="11" font-weight="500">${escapeXml(countCaption)}</text>`,
+    const ratingCaption = hide.has('reviews')
+      ? 'App Store Rating'
+      : `${formatCompactNumber(app.totalRatings)} Ratings`
+    col1Markup = [
+      `<text x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
+      `<text x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="22" font-weight="600" letter-spacing="-0.37">${escapeXml(app.weightedRating.toFixed(1))}</text>`,
+      renderFiveStarRow(colCenters[0], 163, app.weightedRating, theme.star, theme.textMuted),
     ].join('')
   } else {
     const hasSince = !hide.has('since') && app.releaseYear !== undefined
-    const topCaption = hasSince ? 'SHIPPING SINCE' : 'LATEST BUILD'
-    const mainVal = hasSince ? String(app.releaseYear) : `v${truncateByVisualWidth(app.version, 7)}`
-    const subVal = hasSince ? `Latest v${truncateByVisualWidth(app.version, 7)}` : osLabel
-    rightCallout = [
-      `<rect x="361" y="68" width="110" height="72" rx="10" fill="${theme.pillBg}"/>`,
-      `<text x="416" y="86" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="9" font-weight="600" letter-spacing="0.6">${escapeXml(topCaption)}</text>`,
-      `<text x="416" y="109" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="18" font-weight="700">${escapeXml(mainVal)}</text>`,
-      `<text x="416" y="127" text-anchor="middle" fill="${theme.accent}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600">${escapeXml(subVal)}</text>`,
+    const col1Caption = hasSince ? 'Shipping Since' : 'Latest Release'
+    const col1Main = hasSince ? String(app.releaseYear) : versionText
+    const col1Sub = hasSince ? `Latest ${versionText}` : 'Active Build'
+    col1Markup = [
+      `<text x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
+      `<text x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
+      `<text x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
     ].join('')
   }
 
-  // Footer strip
-  const footerLeftParts: string[] = []
-  if (!hide.has('since') && summary.sinceYear) {
-    footerLeftParts.push(`Shipping Since ${summary.sinceYear}`)
-  } else {
-    footerLeftParts.push('1 Shipped App')
-  }
-  const footerRight = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
+  const col2Markup = [
+    `<text x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
+    `<text x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
+    `<text x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(platformLabel)}</text>`,
+  ].join('')
+
+  const showGenreCol3 = !hide.has('genre')
+  const col3Caption = showGenreCol3 ? 'Category' : !hide.has('since') ? 'Since' : 'Storefront'
+  const col3Main = showGenreCol3
+    ? truncateByVisualWidth(app.primaryGenreName, 10)
+    : !hide.has('since') && app.releaseYear
+      ? String(app.releaseYear)
+      : storefronts
+  const col3Sub =
+    !hide.has('since') && app.releaseYear && showGenreCol3
+      ? `Since ${app.releaseYear}`
+      : storefronts
+  const col3FontSize = col3Main.length > 10 ? 15.5 : 18
+
+  const col3Markup = [
+    `<text x="${colCenters[2]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Caption)}</text>`,
+    `<text x="${colCenters[2]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col3FontSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col3Main)}</text>`,
+    `<text x="${colCenters[2]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Sub)}</text>`,
+  ].join('')
 
   return [
     iconSvg,
-    `<text x="104" y="89" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="17" font-weight="700">${displayAppName}</text>`,
-    `<text x="104" y="109" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="12" font-weight="500">${subtitleText}</text>`,
-    `<rect x="104" y="119" width="${osPillWidth}" height="21" rx="6" fill="${theme.pillBg}"/>`,
-    `<text x="${104 + osPillWidth / 2}" y="133" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600">${escapeXml(osLabel)}</text>`,
-    `<rect x="${platformPillX}" y="119" width="${platformPillWidth}" height="21" rx="6" fill="${theme.pillBg}"/>`,
-    `<text x="${platformPillX + platformPillWidth / 2}" y="133" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="500">${escapeXml(platformLabel)}</text>`,
-    rightCallout,
-    `<line x1="24" y1="156" x2="471" y2="156" stroke="${theme.border}" stroke-width="1" opacity="0.55"/>`,
-    `<text x="24" y="176" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="11" font-weight="500">${escapeXml(footerLeftParts.join(' · '))}</text>`,
-    `<text x="471" y="176" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600" letter-spacing="0.4">${escapeXml(footerRight)}</text>`,
+    // SF Pro Display 600 Apple-tight headline + SF Pro Text 400 quiet subtitle
+    `<text x="108" y="38" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text x="108" y="63" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${displayAppName}</text>`,
+    `<text x="108" y="83" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="13" font-weight="400" letter-spacing="-0.15">${escapeXml(devLabel)}</text>`,
+    // Single Apple blue version text cue on the right (Action Blue on light / Sky Link Blue on dark)
+    `<text x="471" y="40" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="13" font-weight="600" letter-spacing="-0.15">${escapeXml(versionText)}</text>`,
+    `<text x="471" y="57" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400">${escapeXml(storefronts)}</text>`,
+    // Crisp 1px hairline separator
+    `<line x1="24" y1="109" x2="471" y2="109" stroke="${theme.border}" stroke-width="1"/>`,
+    col1Markup,
+    `<line x1="173" y1="125" x2="173" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    col2Markup,
+    `<line x1="322" y1="125" x2="322" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    col3Markup,
   ].join('')
 }
 
-function renderTwoAppBentoBody(
+function renderTwoAppSplit(
   apps: [AggregatedApp, AggregatedApp],
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, hide, allowExternalIcons } = options
+  const { theme, title, hide, allowExternalIcons } = options
   const globalColdStart = summary.totalRatings < 5 || hide.has('ratings')
 
-  const tiles = apps.map((app, idx) => {
-    const tileX = idx === 0 ? 24 : 255
-    const tileY = 60
-    const tileW = 216
-    const tileH = 114
+  const headerTitle = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 24))
+  const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
+  const rightHeader =
+    !hide.has('since') && summary.sinceYear
+      ? `App Store · Since ${summary.sinceYear}`
+      : `App Store · ${storefronts}`
+
+  const columns = apps.map((app, idx) => {
+    const colX = idx === 0 ? 24 : 264
+    const colEnd = idx === 0 ? 231 : 471
 
     const iconSvg = renderSquircleIcon({
-      x: tileX + 14,
-      y: tileY + 14,
-      size: 44,
+      x: colX,
+      y: 64,
+      size: 50,
       appName: app.trackName,
       seed: `${app.trackId}-${app.trackName}`,
       iconDataUri: app.iconDataUri,
@@ -133,64 +157,72 @@ function renderTwoAppBentoBody(
     })
 
     const name = escapeXml(truncateByVisualWidth(app.trackName, 9.2))
-    const subLabel = !hide.has('genre')
-      ? truncateByVisualWidth(app.primaryGenreName, 11)
-      : truncateByVisualWidth(app.platforms.join(' · '), 11)
+    const sub = escapeXml(
+      !hide.has('genre')
+        ? truncateByVisualWidth(app.primaryGenreName, 11)
+        : truncateByVisualWidth(app.platforms.join(' · '), 11)
+    )
 
-    const versionLabel = `v${truncateByVisualWidth(app.version, 7)}`
+    const versionLabel = `v${truncateByVisualWidth(app.version, 8)}`
     const showRating = !globalColdStart && app.totalRatings >= 5
 
-    let rightMetric: string
+    let rightSpec: string
     if (showRating) {
-      const ratingLabel = hide.has('reviews')
-        ? app.weightedRating.toFixed(1)
-        : `${app.weightedRating.toFixed(1)} (${formatCompactNumber(app.totalRatings)})`
-      const starX = tileX + tileW - 14 - Math.round(ratingLabel.length * 6.4) - 16
-      rightMetric = [
-        renderStarIcon(starX, tileY + 80, 12, theme.star),
-        `<text x="${tileX + tileW - 14}" y="${tileY + 90}" text-anchor="end" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="11.5" font-weight="600">${escapeXml(ratingLabel)}</text>`,
+      const ratingCaption = hide.has('reviews')
+        ? 'Rating'
+        : `${formatCompactNumber(app.totalRatings)} ratings`
+      const ratingStr = app.weightedRating.toFixed(1)
+      const starX = colEnd - Math.round(ratingStr.length * 8.5) - 15
+      rightSpec = [
+        `<text x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
+        renderStarIcon(starX, 152, 12.5, theme.star),
+        `<text x="${colEnd}" y="164" text-anchor="end" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="15.5" font-weight="600" letter-spacing="-0.22">${escapeXml(ratingStr)}</text>`,
       ].join('')
     } else {
-      const engMetric = app.minimumOsVersion
+      const osLabel = app.minimumOsVersion
         ? `iOS ${app.minimumOsVersion}+`
         : !hide.has('since') && app.releaseYear
           ? `Since ${app.releaseYear}`
           : (app.platforms[0] ?? 'iOS')
-      rightMetric = `<text x="${tileX + tileW - 14}" y="${tileY + 90}" text-anchor="end" fill="${theme.accent}" font-family="${FONT_FAMILY}" font-size="11" font-weight="600">${escapeXml(engMetric)}</text>`
+      rightSpec = [
+        `<text x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
+        `<text x="${colEnd}" y="164" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(osLabel)}</text>`,
+      ].join('')
     }
 
     return [
-      `<rect x="${tileX}" y="${tileY}" width="${tileW}" height="${tileH}" rx="10" fill="${theme.pillBg}"/>`,
       iconSvg,
-      `<text x="${tileX + 68}" y="${tileY + 32}" fill="${theme.textPrimary}" font-family="${FONT_FAMILY}" font-size="13.5" font-weight="700">${name}</text>`,
-      `<text x="${tileX + 68}" y="${tileY + 49}" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="11" font-weight="500">${escapeXml(subLabel)}</text>`,
-      `<line x1="${tileX + 14}" y1="${tileY + 71}" x2="${tileX + tileW - 14}" y2="${tileY + 71}" stroke="${theme.border}" stroke-width="1" opacity="0.5"/>`,
-      `<text x="${tileX + 14}" y="${tileY + 90}" fill="${theme.textMuted}" font-family="${FONT_FAMILY}" font-size="11" font-weight="600">${escapeXml(versionLabel)}</text>`,
-      rightMetric,
+      `<text x="${colX + 62}" y="84" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="15" font-weight="600" letter-spacing="-0.22">${name}</text>`,
+      `<text x="${colX + 62}" y="102" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${sub}</text>`,
+      `<text x="${colX}" y="143" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Version</text>`,
+      `<text x="${colX}" y="164" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(versionLabel)}</text>`,
+      rightSpec,
     ].join('')
   })
 
-  return tiles.join('')
+  return [
+    `<text x="24" y="33" fill="${theme.title}" font-family="${FONT_TEXT}" font-size="16" font-weight="600" letter-spacing="-0.3">${headerTitle}</text>`,
+    `<text x="471" y="32" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(rightHeader)}</text>`,
+    `<line x1="24" y1="47" x2="471" y2="47" stroke="${theme.border}" stroke-width="1"/>`,
+    columns[0]!,
+    `<line x1="247.5" y1="62" x2="247.5" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
+    columns[1]!,
+  ].join('')
 }
 
 /**
- * Mode A: Spotlight Layout for portfolios with 1–2 shipped apps.
+ * Mode A: Apple App Store Product Sheet (1 app) & Quiet Split Card (2 apps).
  */
 export function renderSpotlightCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, title } = options
-  const headerTitle = title
-    ? truncateByVisualWidth(title, 20)
-    : truncateByVisualWidth(`${summary.developerName} · App Store`, 20)
-  const escapedTitle = escapeXml(headerTitle)
-
-  const iconSize = summary.apps.length === 1 ? 64 : 44
+  const { theme } = options
+  const iconSize = summary.apps.length === 1 ? 68 : 50
   const body =
     summary.apps.length === 1
-      ? renderSingleAppBody(summary.apps[0]!, summary, options)
-      : renderTwoAppBentoBody([summary.apps[0]!, summary.apps[1]!], summary, options)
+      ? renderSingleAppSheet(summary.apps[0]!, summary, options)
+      : renderTwoAppSplit([summary.apps[0]!, summary.apps[1]!], summary, options)
 
   const ariaLabel = escapeXml(
     `${summary.developerName} App Store portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
@@ -199,14 +231,8 @@ export function renderSpotlightCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
-    `<defs>${buildSquircleClipDef(iconSize)}${buildFallbackGradientDefs()}</defs>`,
-    `<rect x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="12" fill="${theme.bg}" stroke="${theme.border}" stroke-width="1"/>`,
-    // Header
-    `<text x="24" y="31" fill="${theme.title}" font-family="${FONT_FAMILY}" font-size="15" font-weight="700">${escapedTitle}</text>`,
-    `<rect x="331" y="14" width="140" height="23" rx="11.5" fill="${theme.pillBg}"/>`,
-    `<circle cx="344" cy="25.5" r="3.5" fill="${theme.accent}"/>`,
-    `<text x="353" y="29" fill="${theme.accent}" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="600">Shipped on App Store</text>`,
-    `<line x1="24" y1="47" x2="471" y2="47" stroke="${theme.border}" stroke-width="1" opacity="0.55"/>`,
+    `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
+    renderCardShell(theme),
     body,
     '</svg>',
   ].join('')
