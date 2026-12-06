@@ -1,0 +1,63 @@
+name: 'App Store README Stats'
+description: 'Generate zero-server Apple App Store Developer Summary SVG cards for your GitHub profile README.'
+author: 'SeungJin051'
+
+branding:
+  icon: 'smartphone'
+  color: 'blue'
+
+inputs:
+  artist_id:
+    description: 'Apple developer artistId to automatically collect all shipped apps'
+    required: false
+    default: ''
+  apps:
+    description: 'Comma-separated App Store app trackIds (e.g. 123456789,987654321). Merged and deduplicated with artist_id'
+    required: false
+    default: ''
+  countries:
+    description: 'Comma-separated ISO-2 storefront country codes (max 5, e.g. kr,us,jp)'
+    required: false
+    default: 'us'
+  themes:
+    description: 'Comma-separated card themes to generate (apple-light, apple-dark, github-dark, transparent)'
+    required: false
+    default: 'apple-light,github-dark'
+  title:
+    description: 'Optional custom card header title override (defaults to developer name)'
+    required: false
+    default: ''
+  hide:
+    description: 'Comma-separated metrics to hide (ratings, reviews, genre, since)'
+    required: false
+    default: ''
+  output_dir:
+    description: 'Local directory where generated appstore-{theme}.svg files are written'
+    required: false
+    default: 'dist/appstore-stats'
+  target_branch:
+    description: 'Dedicated git branch to commit & push generated SVGs (leave empty to only write local files)'
+    required: false
+    default: 'appstore-stats'
+  commit_message:
+    description: 'Commit message used when pushing updated SVGs to target_branch'
+    required: false
+    default: 'chore: update App Store stats card'
+  token:
+    description: 'GitHub token with contents:write permission for pushing to target_branch'
+    required: false
+    default: ${{ github.token }}
+  fallback_on_error:
+    description: 'When true, generates a fallback status SVG instead of failing the workflow on lookup errors'
+    required: false
+    default: 'false'
+
+outputs:
+  files:
+    description: 'Newline-separated list of generated SVG file paths'
+  app_count:
+    description: 'Total number of unique App Store apps aggregated'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
