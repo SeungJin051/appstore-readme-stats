@@ -1,0 +1,140 @@
+import { MAX_DOCK_ICONS } from './schema'
+import type { AggregatedApp } from './aggregator'
+
+export interface IconFetchOptions {
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  maxIcons?: number
+}
+
+type SupportedImageMime = 'image/png' | 'image/jpeg'
+
+/**
+ * Inspects binary magic bytes to enforce Safari SVG compatibility (PNG/JPEG only; strictly blocks WebP).
+ */
+export function detectSupportedImageMime(
+  bytes: Uint8Array,
+  headerContentType?: string | null
+): SupportedImageMime | null {
+  // Reject WebP explicitly (RIFF....WEBP)
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return null
+  }
+
+  // PNG magic header: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return 'image/png'
+  }
+
+  // JPEG magic header: FF D8 FF
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg'
+  }
+
+  // Fallback to header ONLY when header explicitly states png/jpeg (never webp)
+  const mime = headerContentType?.split(';')[0]?.trim().toLowerCase()
+  if (mime === 'image/png') return 'image/png'
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'image/jpeg'
+
+  return null
+}
+
+/**
+ * Normalizes Apple CDN artwork URLs to avoid .webp variants before requesting.
+ */
+export function normalizeArtworkUrlForSafari(url: string): string {
+  return url.replace(/\.webp(\?.*)?$/i, '.png$1')
+}
+
+export async function fetchIconAsDataUri(
+  url: string,
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}
+): Promise<string | undefined> {
+  if (!url) return undefined
+  const fetchImpl = options.fetchImpl ?? fetch
+  const timeoutMs = options.timeoutMs ?? 3000
+  const safeUrl = normalizeArtworkUrlForSafari(url)
+
+  try {
+    const response = await fetchImpl(safeUrl, {
+      headers: {
+        Accept: 'image/png,image/jpeg,*/*;q=0.1',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+
+    if (!response.ok) {
+      return undefined
+    }
+
+    const headerType = response.headers.get('content-type')
+    if (headerType?.toLowerCase().includes('webp')) {
+      return undefined
+    }
+
+    const buffer = await response.arrayBuffer()
+    if (buffer.byteLength === 0) {
+      return undefined
+    }
+
+    const bytes = new Uint8Array(buffer)
+    const mime = detectSupportedImageMime(bytes, headerType)
+    if (!mime) {
+      return undefined
+    }
+
+    const base64 = Buffer.from(bytes).toString('base64')
+    return `data:${mime};base64,${base64}`
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Fetches and inlines Base64 PNG/JPEG icons for at most the top 6 rendered apps using Promise.allSettled.
+ * Individual fetch failures gracefully leave `iconDataUri` undefined so the renderer uses an initial fallback.
+ */
+export async function inlineTopAppIcons(
+  apps: AggregatedApp[],
+  options: IconFetchOptions = {}
+): Promise<AggregatedApp[]> {
+  const maxIcons = Math.min(options.maxIcons ?? MAX_DOCK_ICONS, MAX_DOCK_ICONS)
+  const targets = apps.slice(0, maxIcons)
+
+  const settled = await Promise.allSettled(
+    targets.map(app =>
+      fetchIconAsDataUri(app.artworkUrl100, {
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+      })
+    )
+  )
+
+  return apps.map((app, index) => {
+    if (index >= targets.length) {
+      return app
+    }
+    const result = settled[index]
+    const iconDataUri = result?.status === 'fulfilled' ? result.value : undefined
+    return {
+      ...app,
+      iconDataUri,
+    }
+  })
+}

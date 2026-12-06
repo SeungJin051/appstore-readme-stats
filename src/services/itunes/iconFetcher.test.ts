@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  detectSupportedImageMime,
+  fetchIconAsDataUri,
+  inlineTopAppIcons,
+  normalizeArtworkUrlForSafari,
+} from './iconFetcher'
+import type { AggregatedApp } from './aggregator'
+
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01])
+const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
+const WEBP_BYTES = new Uint8Array([
+  0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+])
+
+function makeApp(
+  trackId: number,
+  url = `https://cdn.example.com/icon-${trackId}.png`
+): AggregatedApp {
+  return {
+    trackId,
+    trackName: `App ${trackId}`,
+    artistName: 'Dev',
+    primaryGenreName: 'Productivity',
+    artworkUrl100: url,
+    version: '1.0.0',
+    weightedRating: 4.8,
+    totalRatings: 100 - trackId,
+    platforms: ['iPhone'],
+    countriesFound: ['kr'],
+  }
+}
+
+describe('iconFetcher (Safari-safe Base64 inlining)', () => {
+  it('detects PNG and JPEG magic bytes while strictly blocking WebP', () => {
+    expect(detectSupportedImageMime(PNG_BYTES, 'image/png')).toBe('image/png')
+    expect(detectSupportedImageMime(JPEG_BYTES, 'image/jpeg')).toBe('image/jpeg')
+    // Even if a CDN mislabels WebP as image/png, magic bytes block it
+    expect(detectSupportedImageMime(WEBP_BYTES, 'image/png')).toBeNull()
+    expect(detectSupportedImageMime(WEBP_BYTES, 'image/webp')).toBeNull()
+  })
+
+  it('normalizes .webp artwork URLs to .png and sends PNG/JPEG Accept header', async () => {
+    expect(normalizeArtworkUrlForSafari('https://is1-ssl.mzstatic.com/100x100bb.webp')).toBe(
+      'https://is1-ssl.mzstatic.com/100x100bb.png'
+    )
+
+    let receivedUrl = ''
+    let receivedAccept = ''
+    const mockFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      receivedUrl = String(input)
+      receivedAccept = new Headers(init?.headers).get('accept') ?? ''
+      return new Response(PNG_BYTES, {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+      })
+    })
+
+    const uri = await fetchIconAsDataUri('https://is1-ssl.mzstatic.com/100x100bb.webp', {
+      fetchImpl: mockFetch as typeof fetch,
+    })
+
+    expect(receivedUrl).toBe('https://is1-ssl.mzstatic.com/100x100bb.png')
+    expect(receivedAccept).toBe('image/png,image/jpeg,*/*;q=0.1')
+    expect(uri).toMatch(/^data:image\/png;base64,/)
+  })
+
+  it('rejects WebP responses gracefully by returning undefined', async () => {
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(WEBP_BYTES, {
+          status: 200,
+          headers: { 'content-type': 'image/webp' },
+        })
+    )
+
+    const uri = await fetchIconAsDataUri('https://cdn.example.com/icon.png', {
+      fetchImpl: mockFetch as typeof fetch,
+    })
+    expect(uri).toBeUndefined()
+  })
+
+  it('fetches at most 6 icons and isolates individual failures via Promise.allSettled', async () => {
+    const apps = Array.from({ length: 9 }, (_, i) => makeApp(i + 1))
+
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.includes('icon-2')) {
+        throw new Error('Timeout')
+      }
+      if (url.includes('icon-3')) {
+        return new Response('Server error', { status: 500 })
+      }
+      return new Response(JPEG_BYTES, {
+        status: 200,
+        headers: { 'content-type': 'image/jpeg' },
+      })
+    })
+
+    const enriched = await inlineTopAppIcons(apps, { fetchImpl: mockFetch as typeof fetch })
+
+    expect(mockFetch).toHaveBeenCalledTimes(6)
+    expect(enriched[0]?.iconDataUri).toMatch(/^data:image\/jpeg;base64,/)
+    expect(enriched[1]?.iconDataUri).toBeUndefined()
+    expect(enriched[2]?.iconDataUri).toBeUndefined()
+    expect(enriched[3]?.iconDataUri).toMatch(/^data:image\/jpeg;base64,/)
+    expect(enriched[5]?.iconDataUri).toMatch(/^data:image\/jpeg;base64,/)
+    // Apps beyond top 6 are never fetched
+    expect(enriched[6]?.iconDataUri).toBeUndefined()
+    expect(enriched[8]?.iconDataUri).toBeUndefined()
+  })
+})
