@@ -8,7 +8,7 @@ await build({
   outfile: 'dist/index.js',
   bundle: true,
   platform: 'node',
-  target: 'node20',
+  target: 'node24',
   format: 'esm',
   minify: true,
   sourcemap: false,

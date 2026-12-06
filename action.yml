@@ -63,5 +63,5 @@ outputs:
     description: 'Total number of unique App Store apps aggregated'
 
 runs:
-  using: 'node20'
+  using: 'node24'
   main: 'dist/index.js'
