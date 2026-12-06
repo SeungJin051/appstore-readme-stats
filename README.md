@@ -32,19 +32,29 @@ Most commercial and indie iOS apps live in **private repositories** to protect s
 - **Multi-Storefront Weighted Ratings:** Query up to 5 country storefronts (e.g. `kr,us,jp`) and restore fragmented global ratings via exact count-weighted averages without double-counting apps.
 - **Smart Cold-Start Defense:** Indie and junior apps with `< 5` ratings never show `0.0 ★` or "Not enough ratings". The card automatically switches to engineering milestones (`Shipping Since`, `Latest v{version}`, `iOS {min}+`, `Platforms`).
 - **Adaptive `495×195` Layouts:** Aligns side-by-side with `github-readme-stats` cards:
-  - **Mode A — Spotlight (1–2 apps):** Detailed single-app showcase or 2-column mini bento.
-  - **Mode B — Portfolio Dock (3+ apps):** Summary stats grid + Apple HIG continuous-curvature squircle dock (up to 6 icons + `+N more`).
+  - **Mode A (1–2 apps):** Single App Store product sheet or 2-column hairline split.
+  - **Mode B (3+ apps):** Summary spec strip + floating Apple HIG squircle dock (up to 6 icons + `+N`).
 - **GitHub Camo & Safari Safe:** App icons are fetched inside the Action and inlined as Base64 PNG/JPEG Data URIs (strictly blocking WebP, which Safari cannot decode inside standalone SVGs).
 
 ---
 
-## Quick Start (2 Steps)
+## Quick Start (3 Steps)
 
-> Tip: Use the [Interactive Builder](https://seungjin051.github.io/appstore-readme-stats/) to paste your App Store URLs, preview your card live, and copy both snippets in one click.
+> **Fastest path:** Open the [Interactive Builder](https://seungjin051.github.io/appstore-readme-stats/), paste your App Store links, enter your exact GitHub username, and use the 1-click GitHub deep links to create the workflow and README in ~30 seconds.
 
-### Step 1: Add the Workflow to Your Profile Repo
+### Before You Start
 
-Create `.github/workflows/appstore-stats.yml` in your `<username>/<username>` repository:
+1. Make sure you have a **Public** GitHub profile repository matching your exact username (for example, `SeungJin051/SeungJin051`).
+   > Private profile repositories block `raw.githubusercontent.com` images in READMEs.
+2. Find your App Store ID(s):
+   - **App ID (`apps`):** Copy your App Store share link — the digits after `/id` are your app ID.
+     Example: `https://apps.apple.com/us/app/claude-by-anthropic/id`**`6473753684`** → `6473753684`
+   - **Developer ID (`artist_id`):** Open any of your apps on the App Store, click your developer name, and copy the digits after `/id`.
+     Example: `https://apps.apple.com/kr/developer/kakao-corp/id`**`362057950`** → `362057950`
+
+### Step 1: Create the Workflow File
+
+In your profile repository (`<YOUR_USERNAME>/<YOUR_USERNAME>`), click **Add file → Create new file**, type **`.github/workflows/appstore-stats.yml`** as the filename (GitHub creates the folders automatically when you type `/`), and paste:
 
 ```yaml
 name: Update App Store Stats
@@ -61,24 +71,33 @@ jobs:
   update-card:
     runs-on: ubuntu-latest
     steps:
-      - uses: SeungJin051/appstore-readme-stats@v1
+      - uses: SeungJin051/appstore-readme-stats@main
         with:
           # Use apps, artist_id, or both together
-          apps: '362057947,284882215'
-          countries: 'kr,us'
+          apps: '6473753684,6448311069,333903271'
+          countries: 'us,kr'
           themes: 'apple-light,github-dark'
           target_branch: 'appstore-stats'
 ```
 
-Go to your repository's **Actions** tab → **Update App Store Stats** → **Run workflow** once to generate your cards immediately.
+Commit directly to `main`.
 
-> **Branch safety:** `appstore-stats` is created as a clean dedicated branch so your `main` commit history stays untouched. If you point `target_branch` to an existing branch (such as `output` used by `Platane/snk`), all existing unrelated files on that branch are preserved and no-op runs skip creating empty commits.
+### Step 2: Run the Workflow Once (Required for First Generation)
 
-### Step 2: Embed in Your `README.md`
+Scheduled workflows only run at midnight UTC, so trigger it once manually right away:
+
+1. Open your profile repository's **Actions** tab.
+2. Click **Update App Store Stats** in the left sidebar.
+3. Click **Run workflow → Run workflow**.
+4. Wait ~15 seconds for the green check. Your new `appstore-stats` branch now contains `appstore-apple-light.svg` and `appstore-github-dark.svg` (your `main` commit history stays completely clean).
+
+> **If the job fails with `403 Permission denied`:** Go to **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, save, and re-run the workflow.
+
+### Step 3: Embed in Your Profile `README.md`
+
+Replace **`YOUR_USERNAME`** below with your **exact** GitHub handle (e.g. `SeungJin051`).
 
 #### Recommended — Auto Dark / Light Mode (`<picture>`)
-
-Automatically matches your visitor's GitHub theme:
 
 ```html
 <a href="https://github.com/SeungJin051/appstore-readme-stats">
@@ -111,6 +130,91 @@ Automatically matches your visitor's GitHub theme:
 
 ---
 
+## Copy-Paste Recipes
+
+<details>
+<summary><strong>1. Single Early / Indie App (Korea Storefront + Cold-Start Defense)</strong></summary>
+
+Apps with fewer than 5 reviews automatically display `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@main
+  with:
+    apps: '6754769898'
+    countries: 'kr,us'
+    themes: 'apple-light,github-dark'
+```
+
+</details>
+
+<details>
+<summary><strong>2. Personal Account + Company / Club Apps (Exclude Legacy Test Apps)</strong></summary>
+
+Automatically collects all apps from your personal developer account, adds apps shipped under company/club accounts, and hides unwanted legacy IDs.
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@main
+  with:
+    artist_id: '123456789'
+    apps: '6473753684,333903271'
+    exclude_apps: '999888777'
+    countries: 'kr,us'
+    title: 'Your Name'
+    themes: 'apple-light,github-dark'
+```
+
+</details>
+
+<details>
+<summary><strong>3. Global Multi-Storefront Weighted Rating</strong></summary>
+
+Query up to 5 storefronts. The first storefront sets localized app titles; ratings are merged across all storefronts using exact count-weighted averages without double-counting apps.
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@main
+  with:
+    artist_id: '123456789'
+    countries: 'kr,us,jp,gb,de'
+    themes: 'apple-light,apple-dark'
+```
+
+</details>
+
+<details>
+<summary><strong>4. Side-by-Side 2-Column Layout (Aligned with Another 495×195 Card)</strong></summary>
+
+```html
+<p align="center">
+  <a href="https://github.com/SeungJin051/appstore-readme-stats">
+    <picture>
+      <source
+        media="(prefers-color-scheme: dark)"
+        srcset="
+          https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-github-dark.svg
+        "
+      />
+      <source
+        media="(prefers-color-scheme: light)"
+        srcset="
+          https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg
+        "
+      />
+      <img
+        width="49%"
+        valign="top"
+        alt="App Store Developer Summary"
+        src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg"
+      />
+    </picture>
+  </a>
+  <!-- Place your second 495x195 card here with width="49%" valign="top" -->
+</p>
+```
+
+</details>
+
+---
+
 ## Action Inputs
 
 | Input               |  Required   |               Default                | Description                                                                                                                                                 |
@@ -120,10 +224,10 @@ Automatically matches your visitor's GitHub theme:
 | `exclude_apps`      |  Optional   |                 `''`                 | Comma-separated App Store `trackId`s to exclude (useful for hiding legacy/test apps when using `artist_id`).                                                |
 | `countries`         |  Optional   |                 `us`                 | Comma-separated ISO-2 storefront codes (max 5, e.g. `kr,us,jp`). First storefront takes priority for localized metadata.                                    |
 | `themes`            |  Optional   |      `apple-light,github-dark`       | Comma-separated theme names to generate (`appstore-{theme}.svg`).                                                                                           |
-| `title`             |  Optional   |                 Auto                 | Custom header title override (defaults to `{developerName} · App Store`).                                                                                   |
+| `title`             |  Optional   |                 Auto                 | Custom header title override (defaults to developer name).                                                                                                  |
 | `hide`              |  Optional   |                 `''`                 | Comma-separated metrics to hide: `ratings`, `reviews`, `genre`, `since`.                                                                                    |
 | `output_dir`        |  Optional   |        `dist/appstore-stats`         | Local directory where generated SVGs are written.                                                                                                           |
-| `target_branch`     |  Optional   |           `appstore-stats`           | Branch where generated SVGs are committed. Set to `''` to only write files locally.                                                                         |
+| `target_branch`     |  Optional   |           `appstore-stats`           | Dedicated branch where generated SVGs are committed. Set to `''` to only write files locally. Existing unrelated files on that branch are preserved.        |
 | `commit_message`    |  Optional   | `chore: update App Store stats card` | Commit message for `target_branch`.                                                                                                                         |
 | `token`             |  Optional   |        `${{ github.token }}`         | Token with `contents: write` permission for pushing to `target_branch`.                                                                                     |
 | `fallback_on_error` |  Optional   |               `false`                | When `true`, writes a clean fallback status SVG instead of failing the job on lookup errors.                                                                |
@@ -143,11 +247,20 @@ Want to add `tokyonight`, `dracula`, `nord`, or your own palette? It's a **1-fil
 
 ---
 
-## Notes & Troubleshooting
+## Troubleshooting & FAQ
 
-- **GitHub 60-day schedule pause:** GitHub automatically disables `schedule: cron` workflows in public repositories after 60 days of no repository activity. You can re-enable or trigger a run anytime from the **Actions** tab.
-- **Regional apps (e.g. Korea-only):** Apple's Lookup API defaults to the `us` storefront. Always include your primary storefront (e.g. `countries: 'kr,us'`) if your app is not listed in the US store.
-- **GitHub Camo image cache:** After updating your SVG, GitHub's Camo image proxy may take a short time to refresh. Appending `?v=2` to your `raw.githubusercontent.com` image URL immediately busts the cache.
+- **My README shows a broken image icon:**
+  1. Check that **Step 2 (`Run workflow`)** succeeded and created the `appstore-stats` branch in your profile repo.
+  2. Check that your profile repository (`username/username`) is **Public** — `raw.githubusercontent.com` cannot serve images from Private repositories.
+  3. Double-check that `YOUR_USERNAME` in the URL matches your **exact** GitHub handle and that the SVG filename (`appstore-apple-light.svg`, `appstore-transparent.svg`, etc.) matches your workflow's `themes:` input.
+- **`403 Permission denied` when pushing to `appstore-stats`:**
+  Go to your profile repo **Settings → Actions → General → Workflow permissions** and enable **Read and write permissions**.
+- **Regional app (e.g. Korea-only) returns "No apps found":**
+  Apple's Lookup API defaults to `us`. Include your storefront country in `countries: 'kr,us'`.
+- **How do I update immediately or more frequently?**
+  Trigger **Run workflow** manually anytime (~15 seconds), or change `cron: '0 0 * * *'` to `cron: '0 */6 * * *'` (every 6 hours). To bypass GitHub Camo's image cache immediately, append `?v=2` to your SVG URL.
+- **GitHub 60-day schedule pause:**
+  GitHub automatically disables `schedule: cron` workflows in public repositories after 60 days of no repository activity. Re-enable anytime with 1 click in the **Actions** tab.
 
 ---
 
@@ -162,7 +275,7 @@ pnpm lint          # ESLint check
 pnpm build         # Bundle dist/index.js Action + build out/ Playground
 
 # Generate cards locally via CLI
-pnpm generate --apps=362057947 --countries=kr,us --themes=apple-light,github-dark
+pnpm generate --apps=6473753684 --countries=us,kr --themes=apple-light,github-dark
 ```
 
 ## License
