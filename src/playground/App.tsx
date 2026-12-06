@@ -17,6 +17,7 @@ import {
 } from './snippets'
 
 const THEME_LABELS: Record<ThemeName, string> = {
+  auto: 'Auto (Light / Dark)',
   'apple-light': 'Light',
   'apple-dark': 'Dark',
   'github-dark': 'GitHub Dark',
@@ -26,7 +27,7 @@ const THEME_LABELS: Record<ThemeName, string> = {
 const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
 
 type BackdropMode = 'light' | 'dark'
-type ReadmeTab = 'picture' | 'markdown' | 'side-by-side'
+type ReadmeTab = 'markdown' | 'picture' | 'side-by-side'
 
 export function App() {
   const [lang, setLang] = useState<PlaygroundLang>('en')
@@ -35,13 +36,13 @@ export function App() {
   const [githubUsername, setGithubUsername] = useState('')
   const [targetBranch, setTargetBranch] = useState('appstore-stats')
   const [customTitle, setCustomTitle] = useState('')
-  const [selectedTheme, setSelectedTheme] = useState<ThemeName>('apple-light')
+  const [selectedTheme, setSelectedTheme] = useState<ThemeName>('auto')
   const [backdrop, setBackdrop] = useState<BackdropMode>('light')
   const [hideOptions, setHideOptions] = useState<HideOption[]>([])
   const [manualCountries, setManualCountries] = useState<string[]>(['kr', 'us'])
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>(SAMPLE_PRESETS[0]!.id)
-  const [readmeTab, setReadmeTab] = useState<ReadmeTab>('picture')
+  const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
 
   // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
@@ -157,7 +158,22 @@ export function App() {
     }
   }, [hasValidLiveIds, liveSummary, activePreset.summary, parsedExcluded, simulateColdStart])
 
+  // For live preview of `auto`, reflect the selected Light/Dark README preview surface directly
+  const visualPreviewTheme: ThemeName =
+    selectedTheme === 'auto' ? (backdrop === 'dark' ? 'github-dark' : 'apple-light') : selectedTheme
+
   const previewSvg = useMemo(
+    () =>
+      renderCard(previewSummary, {
+        theme: visualPreviewTheme,
+        title: customTitle.trim() || undefined,
+        hide: hideOptions,
+        allowExternalIcons: true,
+      }),
+    [previewSummary, visualPreviewTheme, customTitle, hideOptions]
+  )
+
+  const downloadableSvg = useMemo(
     () =>
       renderCard(previewSummary, {
         theme: selectedTheme,
@@ -168,11 +184,15 @@ export function App() {
     [previewSummary, selectedTheme, customTitle, hideOptions]
   )
 
+  // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
-    if (selectedTheme === 'apple-dark') return ['apple-light', 'apple-dark']
-    if (selectedTheme === 'transparent') return ['transparent', 'github-dark']
-    return ['apple-light', 'github-dark']
-  }, [selectedTheme])
+    if (readmeTab === 'picture') {
+      if (selectedTheme === 'apple-dark') return ['apple-light', 'apple-dark']
+      if (selectedTheme === 'transparent') return ['transparent', 'github-dark']
+      return ['apple-light', 'github-dark']
+    }
+    return [selectedTheme]
+  }, [readmeTab, selectedTheme])
 
   const snippetConfig = useMemo(
     () => ({
@@ -205,14 +225,21 @@ export function App() {
     () => generateReadmeMarkdownSnippet(snippetConfig, selectedTheme),
     [snippetConfig, selectedTheme]
   )
-  const readmeSideBySide = useMemo(() => generateSideBySideSnippet(snippetConfig), [snippetConfig])
+  const readmeSideBySide = useMemo(
+    () => generateSideBySideSnippet(snippetConfig, selectedTheme),
+    [snippetConfig, selectedTheme]
+  )
 
   const activeReadmeCode =
     readmeTab === 'picture' ? readmeHtml : readmeTab === 'markdown' ? readmeMd : readmeSideBySide
 
   function handleSelectTheme(theme: ThemeName) {
     setSelectedTheme(theme)
-    setBackdrop(theme === 'apple-dark' || theme === 'github-dark' ? 'dark' : 'light')
+    if (theme === 'apple-dark' || theme === 'github-dark') {
+      setBackdrop('dark')
+    } else if (theme === 'apple-light' || theme === 'transparent') {
+      setBackdrop('light')
+    }
   }
 
   function toggleHideOption(opt: HideOption) {
@@ -246,7 +273,7 @@ export function App() {
   }
 
   function handleDownloadSvg() {
-    const blob = new Blob([previewSvg], { type: 'image/svg+xml;charset=utf-8' })
+    const blob = new Blob([downloadableSvg], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -558,8 +585,13 @@ export function App() {
                   </span>
                   <div className="flex flex-wrap gap-2.5">
                     {THEME_NAMES.map(name => {
-                      const palette = THEMES[name]
                       const active = selectedTheme === name
+                      const swatchBg =
+                        name === 'auto'
+                          ? 'linear-gradient(135deg, #ffffff 50%, #0D1117 50%)'
+                          : THEMES[name].bg === 'none'
+                            ? 'repeating-conic-gradient(#d2d2d7 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
+                            : THEMES[name].bg
                       return (
                         <button
                           key={name}
@@ -570,12 +602,7 @@ export function App() {
                         >
                           <span
                             className="h-3.5 w-3.5 rounded-full border border-black/20 shrink-0"
-                            style={{
-                              background:
-                                palette.bg === 'none'
-                                  ? 'repeating-conic-gradient(#d2d2d7 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
-                                  : palette.bg,
-                            }}
+                            style={{ background: swatchBg }}
                           />
                           <span>{THEME_LABELS[name]}</span>
                         </button>
@@ -761,19 +788,6 @@ export function App() {
                     <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
                       <button
                         type="button"
-                        id="tab-picture"
-                        onClick={() => setReadmeTab('picture')}
-                        className={`cursor-pointer bg-transparent border-0 p-0 ${
-                          readmeTab === 'picture'
-                            ? 'text-[#2997ff] font-semibold'
-                            : 'text-[#cccccc] font-normal'
-                        }`}
-                      >
-                        {t.tabPicture}
-                      </button>
-                      <span className="text-white/25">·</span>
-                      <button
-                        type="button"
                         id="tab-markdown"
                         onClick={() => setReadmeTab('markdown')}
                         className={`cursor-pointer bg-transparent border-0 p-0 ${
@@ -783,6 +797,19 @@ export function App() {
                         }`}
                       >
                         {t.tabMarkdown}
+                      </button>
+                      <span className="text-white/25">·</span>
+                      <button
+                        type="button"
+                        id="tab-picture"
+                        onClick={() => setReadmeTab('picture')}
+                        className={`cursor-pointer bg-transparent border-0 p-0 ${
+                          readmeTab === 'picture'
+                            ? 'text-[#2997ff] font-semibold'
+                            : 'text-[#cccccc] font-normal'
+                        }`}
+                      >
+                        {t.tabPicture}
                       </button>
                       <span className="text-white/25">·</span>
                       <button

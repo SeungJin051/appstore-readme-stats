@@ -76,7 +76,7 @@ jobs:
           # Use apps, artist_id, or both together
           apps: '6473753684,6448311069,333903271'
           countries: 'us,kr'
-          themes: 'apple-light,github-dark'
+          themes: 'auto'
           target_branch: 'appstore-stats'
 ```
 
@@ -89,7 +89,7 @@ Scheduled workflows only run at midnight UTC, so trigger it once manually right 
 1. Open your profile repository's **Actions** tab.
 2. Click **Update App Store Stats** in the left sidebar.
 3. Click **Run workflow → Run workflow**.
-4. Wait ~15 seconds for the green check. Your new `appstore-stats` branch now contains `appstore-apple-light.svg` and `appstore-github-dark.svg` (your `main` commit history stays completely clean).
+4. Wait ~15 seconds for the green check. Your new `appstore-stats` branch now contains `appstore-auto.svg` (your `main` commit history stays completely clean).
 
 > **If the job fails with `403 Permission denied`:** Go to **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, save, and re-run the workflow.
 
@@ -97,7 +97,15 @@ Scheduled workflows only run at midnight UTC, so trigger it once manually right 
 
 Replace **`YOUR_USERNAME`** below with your **exact** GitHub handle (e.g. `SeungJin051`).
 
-#### Recommended — Auto Dark / Light Mode (`<picture>`)
+#### Default — 1-Line Markdown (`appstore-auto.svg`, Automatic OS Dark / Light)
+
+```markdown
+[![App Store Developer Summary](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
+```
+
+#### Optional — GitHub Theme Sync (`<picture>`)
+
+If your GitHub theme setting differs from your OS theme (e.g. macOS Dark + GitHub Light), set `themes: 'apple-light,github-dark'` in Step 1 and embed:
 
 ```html
 <a href="https://github.com/SeungJin051/appstore-readme-stats">
@@ -120,12 +128,6 @@ Replace **`YOUR_USERNAME`** below with your **exact** GitHub handle (e.g. `Seung
     />
   </picture>
 </a>
-```
-
-#### Markdown (Single Theme)
-
-```markdown
-[![App Store Developer Summary](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
 ---
@@ -223,7 +225,7 @@ Query up to 5 storefronts. The first storefront sets localized app titles; ratin
 | `apps`              | Conditional |                 `''`                 | Comma-separated App Store `trackId`s (max 15). Merged and deduplicated when combined with `artist_id`.                                                      |
 | `exclude_apps`      |  Optional   |                 `''`                 | Comma-separated App Store `trackId`s to exclude (useful for hiding legacy/test apps when using `artist_id`).                                                |
 | `countries`         |  Optional   |                 `us`                 | Comma-separated ISO-2 storefront codes (max 5, e.g. `kr,us,jp`). First storefront takes priority for localized metadata.                                    |
-| `themes`            |  Optional   |      `apple-light,github-dark`       | Comma-separated theme names to generate (`appstore-{theme}.svg`).                                                                                           |
+| `themes`            |  Optional   |                `auto`                | Comma-separated theme names to generate (`appstore-{theme}.svg`). `auto` adapts light/dark inside one SVG.                                                  |
 | `title`             |  Optional   |                 Auto                 | Custom header title override (defaults to developer name).                                                                                                  |
 | `hide`              |  Optional   |                 `''`                 | Comma-separated metrics to hide: `ratings`, `reviews`, `genre`, `since`.                                                                                    |
 | `output_dir`        |  Optional   |        `dist/appstore-stats`         | Local directory where generated SVGs are written.                                                                                                           |
@@ -236,12 +238,13 @@ Query up to 5 storefronts. The first storefront sets localized app titles; ratin
 
 ## Built-in Themes
 
-| Theme         | Background | Best For                                  |
-| :------------ | :--------- | :---------------------------------------- |
-| `apple-light` | `#FFFFFF`  | Light GitHub profiles                     |
-| `apple-dark`  | `#272729`  | Apple dark tile surface (`#2997ff` links) |
-| `github-dark` | `#0D1117`  | Seamless blend with GitHub Dark default   |
-| `transparent` | `none`     | Custom backgrounds & light/dark profiles  |
+| Theme         | Background            | Best For                                                     |
+| :------------ | :-------------------- | :----------------------------------------------------------- |
+| `auto`        | `#FFFFFF` ↔ `#0D1117` | Default — single SVG adapting to OS light/dark mode (1-line) |
+| `apple-light` | `#FFFFFF`             | Light GitHub profiles                                        |
+| `apple-dark`  | `#272729`             | Apple dark tile surface (`#2997ff` links)                    |
+| `github-dark` | `#0D1117`             | Seamless blend with GitHub Dark default                      |
+| `transparent` | `none`                | Custom backgrounds & light/dark profiles                     |
 
 Want to add `tokyonight`, `dracula`, `nord`, or your own palette? It's a **1-file PR** in [`src/themes/index.ts`](src/themes/index.ts) — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -95,8 +95,7 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
   const countries = options.countries.length > 0 ? options.countries : ['us']
   lines.push(`          countries: '${escapeYamlSingleQuoted(countries.join(','))}'`)
 
-  const themes =
-    options.themes.length > 0 ? options.themes : (['apple-light', 'github-dark'] as ThemeName[])
+  const themes = options.themes.length > 0 ? options.themes : (['auto'] as ThemeName[])
   lines.push(`          themes: '${escapeYamlSingleQuoted(themes.join(','))}'`)
 
   if (options.title?.trim()) {
@@ -145,24 +144,19 @@ export function generateReadmeMarkdownSnippet(
   return `[![${altText}](${cardUrl})](${REPO_URL})`
 }
 
-export function generateSideBySideSnippet(options: SnippetOptions): string {
+export function generateSideBySideSnippet(
+  options: SnippetOptions,
+  selectedTheme: ThemeName = 'auto'
+): string {
   const user = sanitizeUsername(options.githubUsername)
   const branch = sanitizeBranch(options.targetBranch)
-  const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branch}`
-  const darkTheme: ThemeName = options.themes.includes('apple-dark') ? 'apple-dark' : 'github-dark'
-  const lightTheme: ThemeName = options.themes.includes('transparent')
-    ? 'transparent'
-    : 'apple-light'
+  const cardUrl = `https://raw.githubusercontent.com/${user}/${user}/${branch}/appstore-${selectedTheme}.svg`
   const altText = (options.title?.trim() || 'App Store Developer Summary').replace(/"/g, '&quot;')
 
   return [
     '<p align="center">',
     `  <a href="${REPO_URL}">`,
-    '    <picture>',
-    `      <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}/appstore-${darkTheme}.svg" />`,
-    `      <source media="(prefers-color-scheme: light)" srcset="${baseUrl}/appstore-${lightTheme}.svg" />`,
-    `      <img width="49%" valign="top" alt="${altText}" src="${baseUrl}/appstore-${lightTheme}.svg" />`,
-    '    </picture>',
+    `    <img width="49%" valign="top" alt="${altText}" src="${cardUrl}" />`,
     '  </a>',
     '  <!-- Place a second 495x195 profile card here with width="49%" valign="top" -->',
     '</p>',

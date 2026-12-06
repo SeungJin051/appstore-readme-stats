@@ -76,7 +76,7 @@ jobs:
           # apps, artist_id 중 하나 또는 둘 다 함께 사용 가능
           apps: '6473753684,6448311069,333903271'
           countries: 'kr,us'
-          themes: 'apple-light,github-dark'
+          themes: 'auto'
           target_branch: 'appstore-stats'
 ```
 
@@ -87,15 +87,23 @@ jobs:
 1. 프로필 레포 상단의 **Actions** 탭 클릭
 2. 왼쪽 목록에서 **Update App Store Stats** 선택
 3. 우측 **Run workflow → Run workflow** 클릭
-4. 약 15초 뒤 초록색 체크가 뜨면 완료! 전용 브랜치 `appstore-stats`에 SVG 파일이 생성됩니다(`main` 브랜치 히스토리는 전혀 건드리지 않습니다).
+4. 약 15초 뒤 초록색 체크가 뜨면 완료! 전용 브랜치 `appstore-stats`에 `appstore-auto.svg` 파일이 생성됩니다(`main` 브랜치 히스토리는 전혀 건드리지 않습니다).
 
 > **만약 `403 Permission denied` 오류가 뜬다면:** 프로필 레포 **Settings → Actions → General → Workflow permissions**에서 **Read and write permissions**를 체크하고 저장한 뒤 다시 실행하세요.
 
 ### 3단계: 프로필 `README.md`에 카드 임베딩
 
-아래 코드의 **`YOUR_USERNAME`** 3곳을 본인 GitHub 아이디(예: `SeungJin051`)로 **정확하게** 바꿔서 붙여넣으세요.
+아래 코드의 **`YOUR_USERNAME`**을 본인 GitHub 아이디(예: `SeungJin051`)로 **정확하게** 바꿔서 붙여넣으세요.
 
-#### 권장 — 시스템 다크/라이트 자동 전환 (`<picture>`)
+#### 기본 — 마크다운 1줄 (`appstore-auto.svg`, OS 다크/라이트 자동 반응)
+
+```markdown
+[![App Store Developer Summary](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
+```
+
+#### 선택 옵션 — GitHub 테마 설정 100% 연동 (`<picture>`)
+
+OS는 라이트인데 GitHub만 다크모드로 쓰는 등 GitHub 설정과 정확히 맞추고 싶다면, 1단계에서 `themes: 'apple-light,github-dark'`로 설정하고 아래 HTML을 사용하세요:
 
 ```html
 <a href="https://github.com/SeungJin051/appstore-readme-stats">
@@ -118,12 +126,6 @@ jobs:
     />
   </picture>
 </a>
-```
-
-#### 기본 Markdown (단일 테마)
-
-```markdown
-[![App Store Developer Summary](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
 ---
@@ -221,7 +223,7 @@ jobs:
 | `apps`              | 조건부 |                 `''`                 | 콤마로 구분된 앱 `trackId` 목록 (최대 15개). `artist_id`와 병행 시 중복 제거 후 합산                                           |
 | `exclude_apps`      |  선택  |                 `''`                 | 제외할 앱 `trackId` 목록 (`artist_id` 연동 시 구작·테스트 앱을 카드에서 숨길 때 사용)                                          |
 | `countries`         |  선택  |                 `us`                 | 콤마로 구분된 ISO-2 국가 코드 (최대 5개국, 예: `kr,us,jp`). 첫 번째 국가의 메타데이터(앱 이름 등)를 우선 적용                  |
-| `themes`            |  선택  |      `apple-light,github-dark`       | 생성할 테마 목록 (`appstore-{theme}.svg` 파일명으로 저장)                                                                      |
+| `themes`            |  선택  |                `auto`                | 생성할 테마 목록 (`appstore-{theme}.svg`). 기본 `auto`는 SVG 1장으로 라이트/다크 자동 전환                                     |
 | `title`             |  선택  |              자동 추출               | 카드 상단 타이틀 커스텀 오버라이드                                                                                             |
 | `hide`              |  선택  |                 `''`                 | 숨길 지표 콤마 구분 (`ratings`, `reviews`, `genre`, `since`)                                                                   |
 | `output_dir`        |  선택  |        `dist/appstore-stats`         | 로컬 SVG 출력 디렉토리                                                                                                         |
@@ -234,12 +236,13 @@ jobs:
 
 ## 기본 제공 테마
 
-| 테마명        | 배경색    | 추천 용도                                 |
-| :------------ | :-------- | :---------------------------------------- |
-| `apple-light` | `#FFFFFF` | GitHub 라이트 모드                        |
-| `apple-dark`  | `#272729` | Apple 다크 타일 감성 (`#2997ff` 액센트)   |
-| `github-dark` | `#0D1117` | GitHub 기본 다크 배경과 자연스러운 일체감 |
-| `transparent` | `none`    | 투명 배경 프로필                          |
+| 테마명        | 배경색                | 추천 용도                                         |
+| :------------ | :-------------------- | :------------------------------------------------ |
+| `auto`        | `#FFFFFF` ↔ `#0D1117` | **기본값** — SVG 1장으로 OS 라이트/다크 자동 전환 |
+| `apple-light` | `#FFFFFF`             | GitHub 라이트 모드                                |
+| `apple-dark`  | `#272729`             | Apple 다크 타일 감성 (`#2997ff` 액센트)           |
+| `github-dark` | `#0D1117`             | GitHub 기본 다크 배경과 자연스러운 일체감         |
+| `transparent` | `none`                | 투명 배경 프로필                                  |
 
 새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts) 파일 하나만 수정하면 됩니다. 자세한 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
 
