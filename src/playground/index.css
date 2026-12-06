@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+:root {
+  --surface-canvas: #fbfbfd;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f2f2f7;
+  --ink-primary: #1d1d1f;
+  --ink-secondary: #6e6e73;
+  --border-hairline: rgba(29, 29, 31, 0.1);
+  --accent-apple: #007aff;
+  --accent-apple-hover: #0062cc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.studio-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 12px 32px -16px rgba(0, 0, 0, 0.08);
+}
+
+.studio-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(29, 29, 31, 0.14);
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: var(--accent-apple);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+}
+
+.svg-stage svg {
+  display: block;
+  width: 100%;
+  max-width: 495px;
+  height: auto;
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.toast-enter {
+  animation: toastSlideUp 180ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter {
+    animation: none;
+  }
+}
