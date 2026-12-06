@@ -1,8 +1,22 @@
 # appstore-readme-stats
 
-**외부 서버·API 키·유지비용 없이, GitHub 프로필 README에 나의 Apple App Store 출시 포트폴리오를 영구 무중단으로 시각화하세요.**
+**외부 서버·민감한 `.p8` 키·유지비용 없이, GitHub 프로필 README에 나의 Apple App Store 출시 포트폴리오를 영구 무중단으로 시각화하세요.**
 
 [English](README.md) · [한국어](README.ko.md) · [인터랙티브 웹 빌더 (Playground)](https://seungjin051.github.io/appstore-readme-stats/) · [테마 기여 가이드](CONTRIBUTING.md)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
+    <img alt="App Store Portfolio Dock 카드 데모" src="./assets/demo-dock-light.svg" />
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
+    <img alt="App Store 단일 앱 카드 데모" src="./assets/demo-spotlight-light.svg" />
+  </picture>
+</p>
 
 ---
 
@@ -10,10 +24,11 @@
 
 상용·인디 iOS 앱은 소스코드 복제 방지와 기업 보안(NDA) 때문에 대부분 **비공개(Private) 저장소**로 운영됩니다. 그 결과 정작 가장 공들여 출시한 프로덕션 앱들이 GitHub 프로필에는 전혀 드러나지 않는 문제가 있습니다.
 
-`appstore-readme-stats`는 **100% 무서버(Zero-Server) GitHub Action**으로 이 문제를 해결합니다.
+`appstore-readme-stats`는 **100% 무서버 · 무인증 공개 API GitHub Action**으로 이 문제를 해결합니다.
 
 - **외부 서버 없음 · 영구 0원 · 다운타임 0%:** 제3자 무료 호스팅 서버에 의존하지 않고, 사용자 본인 레포의 GitHub Actions에서 직접 `495×195` SVG 카드를 생성해 전용 브랜치(`appstore-stats`)에 자동 커밋합니다.
-- **계정 통합 합산 (`artist_id` + `apps`):** 개인 개발자 계정, 동아리 계정, 재직 회사 계정에 흩어진 앱들을 하나의 요약 카드로 중복 없이 합산합니다.
+- **민감한 키 요구 없음 (100% 공개 API):** Apple의 공개 iTunes Lookup API만 사용하므로 매출·정산 권한이 담긴 `.p8` 프라이빗 키나 Apple 계정 로그인을 절대 요구하지 않습니다.
+- **계정 통합 합산 및 제외 (`artist_id` + `apps` + `exclude_apps`):** 개인 개발자 계정, 동아리 계정, 재직 회사 계정에 흩어진 앱들을 하나의 요약 카드로 합산하고, 숨기고 싶은 구작/테스트 앱은 손쉽게 제외할 수 있습니다.
 - **한국(`kr`) 포함 다국가 가중 평균 별점:** 최대 5개국 스토어프론트(`kr,us,jp` 등)를 병렬 조회해 국가별로 흩어진 평가 수를 복원하고, 평가 수 가중 평균 별점을 산출합니다.
 - **초기 앱 보호 (Smart Cold-Start Defense):** 누적 평가 수가 5개 미만인 초기·주니어 앱에는 `0.0 ★`나 `평가 부족` 문구를 절대 노출하지 않고 `Shipping Since`, `Latest v{version}`, `iOS {min}+`, `Platforms` 등 엔지니어링 지표로 자동 전환합니다.
 - **적응형 `495×195` 레이아웃:** 기존 `github-readme-stats` 카드와 2열로 정확히 정렬됩니다.
@@ -100,6 +115,7 @@ jobs:
 | :------------------ | :----: | :----------------------------------: | :----------------------------------------------------------------------------------------------------------------------------- |
 | `artist_id`         | 조건부 |                 `''`                 | Apple 개발자 계정 ID (`developer/.../id<숫자>`). 해당 계정의 전체 출시 앱 자동 수집 (`artist_id` 또는 `apps` 중 최소 1개 필수) |
 | `apps`              | 조건부 |                 `''`                 | 콤마로 구분된 앱 `trackId` 목록 (최대 15개). `artist_id`와 병행 시 중복 제거 후 합산                                           |
+| `exclude_apps`      |  선택  |                 `''`                 | 제외할 앱 `trackId` 목록 (`artist_id` 연동 시 구작·테스트 앱을 카드에서 숨길 때 사용)                                          |
 | `countries`         |  선택  |                 `us`                 | 콤마로 구분된 ISO-2 국가 코드 (최대 5개국, 예: `kr,us,jp`). 첫 번째 국가의 메타데이터(앱 이름 등)를 우선 적용                  |
 | `themes`            |  선택  |      `apple-light,github-dark`       | 생성할 테마 목록 (`appstore-{theme}.svg` 파일명으로 저장)                                                                      |
 | `title`             |  선택  |              자동 추출               | 카드 상단 타이틀 커스텀 오버라이드 (예: `Genie · App Store`)                                                                   |
@@ -117,7 +133,7 @@ jobs:
 | 테마명        | 배경색    | 추천 용도                                 |
 | :------------ | :-------- | :---------------------------------------- |
 | `apple-light` | `#FFFFFF` | GitHub 라이트 모드                        |
-| `apple-dark`  | `#1C1C1E` | macOS / iOS 네이티브 다크 감성            |
+| `apple-dark`  | `#272729` | Apple 다크 타일 감성 (`#2997ff` 액센트)   |
 | `github-dark` | `#0D1117` | GitHub 기본 다크 배경과 자연스러운 일체감 |
 | `transparent` | `none`    | 투명 배경 프로필                          |
 

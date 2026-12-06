@@ -1,0 +1,32 @@
+name: Request or Propose a Theme
+description: Suggest a new color theme for appstore-readme-stats cards
+title: '[Theme]: '
+labels: ['enhancement', 'good first issue']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want to add a theme directly? It's a **1-file PR** in `src/themes/index.ts` — see `CONTRIBUTING.md`.
+  - type: input
+    id: theme-name
+    attributes:
+      label: Theme name
+      placeholder: e.g. tokyonight, dracula, nord
+    validations:
+      required: true
+  - type: textarea
+    id: palette
+    attributes:
+      label: Proposed color tokens
+      description: Provide hex values for the CardTheme interface (no decorative gradients).
+      value: |
+        bg: '#...'
+        border: '#...'
+        title: '#...'
+        textPrimary: '#...'
+        textMuted: '#...'
+        accent: '#...'
+        star: '#...'
+        pillBg: '#...'
+    validations:
+      required: true

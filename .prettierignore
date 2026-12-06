@@ -1,5 +1,6 @@
 dist/
 out/
+assets/
 node_modules/
 pnpm-lock.yaml
 coverage/

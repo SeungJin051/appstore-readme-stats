@@ -1,8 +1,22 @@
 # appstore-readme-stats
 
-**Showcase your shipped Apple App Store portfolio directly on your GitHub profile README — with zero external servers, zero API keys, and zero downtime.**
+**Showcase your shipped Apple App Store portfolio directly on your GitHub profile README — zero external servers, zero `.p8` credentials, zero downtime.**
 
 [English](README.md) · [한국어](README.ko.md) · [Interactive Builder (Playground)](https://seungjin051.github.io/appstore-readme-stats/) · [Contributing a Theme](CONTRIBUTING.md)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
+    <img alt="App Store Portfolio Dock Card Demo" src="./assets/demo-dock-light.svg" />
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
+    <img alt="App Store Single App Card Demo" src="./assets/demo-spotlight-light.svg" />
+  </picture>
+</p>
 
 ---
 
@@ -10,10 +24,11 @@
 
 Most commercial and indie iOS apps live in **private repositories** to protect source code and company NDAs — leaving your GitHub profile silent about the real apps you shipped.
 
-`appstore-readme-stats` solves this as a **100% zero-server GitHub Action**:
+`appstore-readme-stats` solves this as a **100% zero-server, zero-credential GitHub Action**:
 
-- **Zero External Server, Permanent Free Hosting:** Runs directly inside your own GitHub repository and commits clean, lightweight `495×195` SVG cards to a dedicated branch (`appstore-stats`). No third-party server outages, no rate-limit bottlenecks, and no `.p8` private keys required in v1.
-- **Hybrid Multi-Account Merging (`artist_id` + `apps`):** Combine apps from your personal developer account, university club, and company accounts into one unified portfolio card (automatically deduplicated).
+- **Zero External Server & Permanent Free Hosting:** Runs inside your own GitHub repository and commits lightweight `495×195` SVG cards to a dedicated branch (`appstore-stats`). No third-party server outages and no rate-limit bottlenecks.
+- **100% Public API — Never Asks for Sensitive Keys:** Uses Apple's public iTunes Lookup API only. You never upload an Apple ID, `.p8` private key, or sales/finance credentials.
+- **Hybrid Multi-Account Merging (`artist_id` + `apps` + `exclude_apps`):** Combine apps from your personal developer account, university club, and company accounts into one unified portfolio card, and exclude legacy or test apps anytime.
 - **Multi-Storefront Weighted Ratings:** Query up to 5 country storefronts (e.g. `kr,us,jp`) and restore fragmented global ratings via exact count-weighted averages without double-counting apps.
 - **Smart Cold-Start Defense:** Indie and junior apps with `< 5` ratings never show `0.0 ★` or "Not enough ratings". The card automatically switches to engineering milestones (`Shipping Since`, `Latest v{version}`, `iOS {min}+`, `Platforms`).
 - **Adaptive `495×195` Layouts:** Aligns side-by-side with `github-readme-stats` cards:
@@ -102,6 +117,7 @@ Automatically matches your visitor's GitHub theme:
 | :------------------ | :---------: | :----------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `artist_id`         | Conditional |                 `''`                 | Apple developer ID (`apps.apple.com/.../developer/.../id<ID>`). Automatically collects all shipped apps. At least one of `artist_id` or `apps` is required. |
 | `apps`              | Conditional |                 `''`                 | Comma-separated App Store `trackId`s (max 15). Merged and deduplicated when combined with `artist_id`.                                                      |
+| `exclude_apps`      |  Optional   |                 `''`                 | Comma-separated App Store `trackId`s to exclude (useful for hiding legacy/test apps when using `artist_id`).                                                |
 | `countries`         |  Optional   |                 `us`                 | Comma-separated ISO-2 storefront codes (max 5, e.g. `kr,us,jp`). First storefront takes priority for localized metadata.                                    |
 | `themes`            |  Optional   |      `apple-light,github-dark`       | Comma-separated theme names to generate (`appstore-{theme}.svg`).                                                                                           |
 | `title`             |  Optional   |                 Auto                 | Custom header title override (defaults to `{developerName} · App Store`).                                                                                   |
@@ -116,12 +132,12 @@ Automatically matches your visitor's GitHub theme:
 
 ## Built-in Themes
 
-| Theme         | Background | Best For                                 |
-| :------------ | :--------- | :--------------------------------------- |
-| `apple-light` | `#FFFFFF`  | Light GitHub profiles                    |
-| `apple-dark`  | `#1C1C1E`  | macOS / iOS native dark aesthetic        |
-| `github-dark` | `#0D1117`  | Seamless blend with GitHub Dark default  |
-| `transparent` | `none`     | Custom backgrounds & light/dark profiles |
+| Theme         | Background | Best For                                  |
+| :------------ | :--------- | :---------------------------------------- |
+| `apple-light` | `#FFFFFF`  | Light GitHub profiles                     |
+| `apple-dark`  | `#272729`  | Apple dark tile surface (`#2997ff` links) |
+| `github-dark` | `#0D1117`  | Seamless blend with GitHub Dark default   |
+| `transparent` | `none`     | Custom backgrounds & light/dark profiles  |
 
 Want to add `tokyonight`, `dracula`, `nord`, or your own palette? It's a **1-file PR** in [`src/themes/index.ts`](src/themes/index.ts) — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
