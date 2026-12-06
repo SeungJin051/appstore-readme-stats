@@ -8,6 +8,7 @@ export interface SnippetOptions {
   githubUsername: string
   artistId?: string
   apps: string[]
+  excludeApps?: string[]
   countries: string[]
   themes: ThemeName[]
   title?: string
@@ -56,6 +57,9 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     lines.push(`          apps: '${escapeYamlSingleQuoted(options.apps.join(','))}'`)
   } else if (!options.artistId) {
     lines.push("          apps: '362057947' # Replace with your App Store app ID(s)")
+  }
+  if (options.excludeApps && options.excludeApps.length > 0) {
+    lines.push(`          exclude_apps: '${escapeYamlSingleQuoted(options.excludeApps.join(','))}'`)
   }
 
   const countries = options.countries.length > 0 ? options.countries : ['us']

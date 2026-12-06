@@ -15,6 +15,10 @@ inputs:
     description: 'Comma-separated App Store app trackIds (e.g. 123456789,987654321). Merged and deduplicated with artist_id'
     required: false
     default: ''
+  exclude_apps:
+    description: 'Comma-separated App Store app trackIds to exclude when using artist_id'
+    required: false
+    default: ''
   countries:
     description: 'Comma-separated ISO-2 storefront country codes (max 5, e.g. kr,us,jp)'
     required: false

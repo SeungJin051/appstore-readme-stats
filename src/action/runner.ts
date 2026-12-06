@@ -42,6 +42,7 @@ export async function runCardGeneration(
       {
         artistId: config.artistId,
         apps: config.apps,
+        excludeApps: config.excludeApps,
         countries: config.countries,
       },
       { fetchImpl }

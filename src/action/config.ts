@@ -43,6 +43,7 @@ export function parseActionConfig(env: NodeJS.ProcessEnv = process.env): ActionC
   const portfolio = parsePortfolioInput({
     artistId: getEnvInput(env, 'artist_id'),
     apps: getEnvInput(env, 'apps'),
+    excludeApps: getEnvInput(env, 'exclude_apps'),
     countries: getEnvInput(env, 'countries', 'us'),
     themes: getEnvInput(env, 'themes', 'apple-light,github-dark'),
     title: getEnvInput(env, 'title'),
@@ -95,6 +96,7 @@ export function parseCliArgs(argv: string[]): ActionConfig {
   const envLike: NodeJS.ProcessEnv = {
     INPUT_ARTIST_ID: flags.artist_id ?? '',
     INPUT_APPS: flags.apps ?? '',
+    INPUT_EXCLUDE_APPS: flags.exclude_apps ?? '',
     INPUT_COUNTRIES: flags.countries ?? 'us',
     INPUT_THEMES: flags.themes ?? 'apple-light,github-dark',
     INPUT_TITLE: flags.title ?? '',

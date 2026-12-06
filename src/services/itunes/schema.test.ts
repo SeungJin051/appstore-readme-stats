@@ -6,6 +6,7 @@ describe('parsePortfolioInput', () => {
     const parsed = parsePortfolioInput({
       artistId: '123456',
       apps: '111, 222, 111',
+      excludeApps: '999, 888, 999',
       countries: 'KR, us, kr, jp',
       themes: 'apple-light, github-dark, apple-light',
       title: '  Genie · App Store  ',
@@ -15,6 +16,7 @@ describe('parsePortfolioInput', () => {
     expect(parsed).toEqual({
       artistId: '123456',
       apps: ['111', '222'],
+      excludeApps: ['999', '888'],
       countries: ['kr', 'us', 'jp'],
       themes: ['apple-light', 'github-dark'],
       title: 'Genie · App Store',

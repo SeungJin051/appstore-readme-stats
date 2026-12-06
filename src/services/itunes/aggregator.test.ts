@@ -197,6 +197,41 @@ describe('aggregateStorefrontResults', () => {
     expect(summary.weightedRating).toBe(5)
     expect(summary.sinceYear).toBe(2026)
   })
+
+  it('excludes specific trackIds via excludeApps without affecting remaining apps', () => {
+    const summary = aggregateStorefrontResults(
+      [
+        {
+          country: 'kr',
+          results: [
+            { wrapperType: 'artist', artistId: 10, artistName: 'Maker' },
+            {
+              wrapperType: 'software',
+              kind: 'software',
+              trackId: 111,
+              trackName: 'KeepMe',
+              averageUserRating: 4.9,
+              userRatingCount: 100,
+            },
+            {
+              wrapperType: 'software',
+              kind: 'software',
+              trackId: 222,
+              trackName: 'LegacyTestApp',
+              averageUserRating: 2.0,
+              userRatingCount: 50,
+            },
+          ],
+        },
+      ],
+      { excludeApps: ['222'] }
+    )
+
+    expect(summary.totalApps).toBe(1)
+    expect(summary.apps.map(a => a.trackId)).toEqual([111])
+    expect(summary.totalRatings).toBe(100)
+    expect(summary.weightedRating).toBe(4.9)
+  })
 })
 
 describe('buildItunesLookupUrls & fetchPortfolioSummary', () => {

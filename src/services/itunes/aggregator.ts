@@ -125,12 +125,15 @@ interface InternalAppAccumulator {
  */
 export function aggregateStorefrontResults(
   payloads: StorefrontPayload[],
-  options: { preferredAppOrder?: string[] } = {}
+  options: { preferredAppOrder?: string[]; excludeApps?: string[] } = {}
 ): PortfolioSummary {
   let primaryArtistName: string | undefined
   const appMap = new Map<number, InternalAppAccumulator>()
   const countriesQueried: string[] = []
   const queriedSet = new Set<string>()
+  const excludedTrackIds = new Set<number>(
+    (options.excludeApps ?? []).map(id => Number(id)).filter(n => Number.isFinite(n))
+  )
 
   for (const payload of payloads) {
     const country = payload.country.toLowerCase()
@@ -159,7 +162,7 @@ export function aggregateStorefrontResults(
       }
 
       const track: ItunesSoftwareRecord = trackParsed.data
-      if (seenTrackIdsInCountry.has(track.trackId)) {
+      if (excludedTrackIds.has(track.trackId) || seenTrackIdsInCountry.has(track.trackId)) {
         continue
       }
       seenTrackIdsInCountry.add(track.trackId)
@@ -396,7 +399,7 @@ export function buildItunesLookupUrls(
  * Fetches and aggregates App Store portfolio data across requested storefronts in parallel.
  */
 export async function fetchPortfolioSummary(
-  input: Pick<PortfolioInput, 'artistId' | 'apps' | 'countries'>,
+  input: Pick<PortfolioInput, 'artistId' | 'apps' | 'countries'> & { excludeApps?: string[] },
   options: FetchOptions = {}
 ): Promise<PortfolioSummary> {
   const resolvedOptions: Required<FetchOptions> = {
@@ -419,5 +422,6 @@ export async function fetchPortfolioSummary(
 
   return aggregateStorefrontResults(payloads, {
     preferredAppOrder: input.artistId ? undefined : input.apps,
+    excludeApps: input.excludeApps,
   })
 }

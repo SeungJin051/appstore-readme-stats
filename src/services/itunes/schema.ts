@@ -32,6 +32,7 @@ function dedupePreserveOrder<T>(items: T[]): T[] {
 export interface RawPortfolioInput {
   artistId?: string
   apps?: string | string[]
+  excludeApps?: string | string[]
   countries?: string | string[]
   themes?: string | string[]
   title?: string
@@ -56,6 +57,15 @@ export const PortfolioInputSchema = z
       )
       .max(MAX_APPS_INPUT, {
         message: `At most ${MAX_APPS_INPUT} app IDs are supported`,
+      }),
+    excludeApps: z
+      .array(
+        z.string().regex(NUMERIC_ID_REGEX, {
+          message: 'Each excluded app ID must be numeric (e.g. 123456789)',
+        })
+      )
+      .max(50, {
+        message: 'At most 50 excluded app IDs are supported',
       }),
     countries: z
       .array(
@@ -90,6 +100,7 @@ export type PortfolioInput = z.infer<typeof PortfolioInputSchema>
 
 export function parsePortfolioInput(raw: RawPortfolioInput): PortfolioInput {
   const normalizedApps = dedupePreserveOrder(splitCommaList(raw.apps))
+  const excludeApps = dedupePreserveOrder(splitCommaList(raw.excludeApps))
   const rawCountries = dedupePreserveOrder(splitCommaList(raw.countries).map(c => c.toLowerCase()))
   const countries = rawCountries.length > 0 ? rawCountries : ['us']
 
@@ -101,6 +112,7 @@ export function parsePortfolioInput(raw: RawPortfolioInput): PortfolioInput {
   return PortfolioInputSchema.parse({
     artistId: raw.artistId,
     apps: normalizedApps,
+    excludeApps,
     countries,
     themes,
     title: raw.title,
