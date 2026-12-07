@@ -1023,17 +1023,9 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full bg-[#1d1d1f] text-white pl-5 pr-2.5 py-2 text-[14px] font-normal tracking-[-0.224px]"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1d1d1f] text-white px-5 py-2 text-[14px] font-normal tracking-[-0.224px]"
         >
-          <span>{toastMessage}</span>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-primary-pill !py-1 !px-3.5 !text-[12px]"
-          >
-            {t.starCta}
-          </a>
+          {toastMessage}
         </div>
       )}
     </div>

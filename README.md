@@ -41,7 +41,7 @@ Uses Apple's public iTunes Lookup API inside your own repository's GitHub Action
 ## Usage
 
 > [!TIP]
-> Want a live preview, App Store links bar, and pre-filled setup links? Use the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
+> You can preview your card and generate setup snippets in the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
 
 ### 1. Add the workflow
 

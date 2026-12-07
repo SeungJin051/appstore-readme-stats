@@ -41,7 +41,7 @@ Apple 공개 iTunes Lookup API만 사용하며, 본인 레포의 GitHub Actions�
 ## 사용법
 
 > [!TIP]
-> 실시간 프리뷰, App Store 링크 줄 자동 생성, 원클릭 설정 링크가 필요하다면 [웹 빌더](https://seungjin051.github.io/appstore-readme-stats/)를 이용하세요.
+> 미리보기와 설정 코드 생성은 [웹 빌더](https://seungjin051.github.io/appstore-readme-stats/)에서 할 수 있습니다.
 
 ### 1. 워크플로 추가
 

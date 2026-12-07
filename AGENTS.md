@@ -49,7 +49,7 @@
 
 ## Agent Workflow
 
-1. 코드를 작성하기 전에 반드시 `docs/PRD.md`와 `docs/ARCHITECTURE.md`의 상세 명세를 확인한다.
-2. `docs/TASKS.md`에 정의된 Phase 순서대로 한 단계씩 구현한다.
-3. 각 단계 완료 후 `pnpm typecheck && pnpm test`를 통과한 경우에만 `docs/TASKS.md`의 체크박스를 갱신한다.
+1. 코드를 작성하기 전에 `docs/ARCHITECTURE.md`의 아키텍처와 가드레일을 확인한다.
+2. 변경 후 `pnpm typecheck && pnpm lint && pnpm test`를 모두 통과시켜 검증한다.
+3. Action 또는 SVG 렌더러 코드를 수정한 경우 `pnpm build:action`으로 `dist/index.js`를 최신 상태로 유지한다.
 4. 커밋 메시지는 Conventional Commits(`feat:`, `fix:`, `docs:`, `refactor:`, `test:`) 규칙을 따른다.
