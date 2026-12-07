@@ -58,6 +58,8 @@ function assertValidSvg(svg: string): void {
   // Apple design rule: zero decorative gradients and zero weight 500
   expect(svg).not.toContain('<linearGradient')
   expect(svg).not.toContain('font-weight="500"')
+  // Safari/WebKit Retina guardrail: never wrap <image> inside an SVG <filter> group
+  expect(svg).not.toMatch(/<g[^>]*filter="url\(#product-shadow\)"[^>]*><image/)
 }
 
 describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {

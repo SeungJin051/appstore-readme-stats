@@ -85,11 +85,12 @@ export function buildAutoThemeStyle(): string {
 }
 
 /**
- * Apple's single elevation rule: a soft product shadow reserved strictly for product imagery (app icons).
+ * Apple's single elevation rule: a soft shadow-only filter applied strictly to a background squircle silhouette
+ * behind the icon (never wrapping <image>), preventing WebKit/iOS Safari 1x offscreen rasterization blur.
  * Zero decorative gradients.
  */
 export function buildProductShadowDef(): string {
-  return '<filter id="product-shadow" x="-25%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.16"/></filter>'
+  return '<filter id="product-shadow" x="-30%" y="-25%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="3.5"/><feOffset dx="0" dy="2.5"/><feComponentTransfer><feFuncA type="linear" slope="0.16"/></feComponentTransfer></filter>'
 }
 
 /**
@@ -170,7 +171,8 @@ export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
   }
 
   return [
-    `<g transform="translate(${x}, ${y})" filter="url(#product-shadow)">`,
+    `<g transform="translate(${x}, ${y})">`,
+    `<path d="${squirclePath}" fill="#000000" filter="url(#product-shadow)"/>`,
     body,
     `<path d="${squirclePath}" fill="none" stroke="rgba(128,128,128,0.18)" stroke-width="0.75"/>`,
     '</g>',

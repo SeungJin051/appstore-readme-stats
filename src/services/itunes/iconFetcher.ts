@@ -62,17 +62,23 @@ export function normalizeArtworkUrlForSafari(url: string): string {
   return url.replace(/\.webp(\?.*)?$/i, '.png$1')
 }
 
-export async function fetchIconAsDataUri(
-  url: string,
-  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}
-): Promise<string | undefined> {
-  if (!url) return undefined
-  const fetchImpl = options.fetchImpl ?? fetch
-  const timeoutMs = options.timeoutMs ?? 3000
-  const safeUrl = normalizeArtworkUrlForSafari(url)
+/**
+ * Upgrades Apple CDN 60x60/100x100 thumb artwork URLs to 200x200 for crisp 3x Retina rendering.
+ */
+export function upgradeAppleArtworkUrl(url: string): string {
+  if (!/mzstatic\.com\/image\/thumb\//i.test(url)) {
+    return url
+  }
+  return url.replace(/\/(60x60|100x100)bb\.(jpg|jpeg|png)(\?.*)?$/i, '/200x200bb.$2$3')
+}
 
+async function tryFetchDataUri(
+  url: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<string | undefined> {
   try {
-    const response = await fetchImpl(safeUrl, {
+    const response = await fetchImpl(url, {
       headers: {
         Accept: 'image/png,image/jpeg,*/*;q=0.1',
       },
@@ -104,6 +110,26 @@ export async function fetchIconAsDataUri(
   } catch {
     return undefined
   }
+}
+
+export async function fetchIconAsDataUri(
+  url: string,
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}
+): Promise<string | undefined> {
+  if (!url) return undefined
+  const fetchImpl = options.fetchImpl ?? fetch
+  const timeoutMs = options.timeoutMs ?? 3000
+  const safeUrl = normalizeArtworkUrlForSafari(url)
+  const retinaUrl = upgradeAppleArtworkUrl(safeUrl)
+
+  if (retinaUrl !== safeUrl) {
+    const retinaResult = await tryFetchDataUri(retinaUrl, fetchImpl, timeoutMs)
+    if (retinaResult) {
+      return retinaResult
+    }
+  }
+
+  return tryFetchDataUri(safeUrl, fetchImpl, timeoutMs)
 }
 
 /**

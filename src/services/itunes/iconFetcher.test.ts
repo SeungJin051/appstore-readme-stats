@@ -4,6 +4,7 @@ import {
   fetchIconAsDataUri,
   inlineTopAppIcons,
   normalizeArtworkUrlForSafari,
+  upgradeAppleArtworkUrl,
 } from './iconFetcher'
 import type { AggregatedApp } from './aggregator'
 
@@ -108,5 +109,31 @@ describe('iconFetcher (Safari-safe Base64 inlining)', () => {
     // Apps beyond top 6 are never fetched
     expect(enriched[6]?.iconDataUri).toBeUndefined()
     expect(enriched[8]?.iconDataUri).toBeUndefined()
+  })
+
+  it('upgrades Apple mzstatic 100x100 thumb URLs to 200x200 and falls back cleanly on 404', async () => {
+    const thumbUrl =
+      'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/aa/bb/icon.png/100x100bb.jpg'
+    const upgradedUrl =
+      'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/aa/bb/icon.png/200x200bb.jpg'
+
+    expect(upgradeAppleArtworkUrl(thumbUrl)).toBe(upgradedUrl)
+
+    const requested: string[] = []
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      requested.push(url)
+      if (url.includes('200x200bb')) {
+        return new Response('Not found', { status: 404 })
+      }
+      return new Response(JPEG_BYTES, {
+        status: 200,
+        headers: { 'content-type': 'image/jpeg' },
+      })
+    })
+
+    const uri = await fetchIconAsDataUri(thumbUrl, { fetchImpl: mockFetch as typeof fetch })
+    expect(requested).toEqual([upgradedUrl, thumbUrl])
+    expect(uri).toMatch(/^data:image\/jpeg;base64,/)
   })
 })
