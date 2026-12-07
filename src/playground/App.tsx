@@ -391,7 +391,10 @@ export function App() {
             <span>appstore-readme-stats</span>
           </a>
           <div className="flex items-center gap-3 sm:gap-5 whitespace-nowrap">
-            <a href="#configure" className="text-[#cccccc] hover:text-white no-underline">
+            <a
+              href="#configure"
+              className="hidden sm:inline text-[#cccccc] hover:text-white no-underline"
+            >
               {t.navConfigure}
             </a>
             <a href="#install" className="text-[#cccccc] hover:text-white no-underline">
@@ -564,7 +567,7 @@ export function App() {
                   </p>
                   <textarea
                     id="appstore-urls"
-                    rows={3}
+                    rows={4}
                     value={urlInput}
                     onChange={e => setUrlInput(e.target.value)}
                     placeholder={
@@ -600,12 +603,12 @@ export function App() {
               </div>
 
               {/* Utility Card 2: GitHub Repository, Storefronts & Optional Overrides */}
-              <div className="store-utility-card space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="store-utility-card flex flex-col justify-between gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div>
                     <label
                       htmlFor="github-username"
-                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
                     >
                       {t.usernameLabel}
                     </label>
@@ -615,16 +618,16 @@ export function App() {
                       value={githubUsername}
                       onChange={e => setGithubUsername(e.target.value)}
                       placeholder="SeungJin051"
-                      className="apple-input rounded-full px-4 py-2"
+                      className="apple-input h-[40px] rounded-[11px] px-3.5"
                     />
-                    <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#6e6e73]">
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
                       {t.usernameHint}
                     </p>
                   </div>
                   <div>
                     <label
                       htmlFor="target-branch"
-                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
                     >
                       {t.branchLabel}
                     </label>
@@ -635,20 +638,27 @@ export function App() {
                       onChange={e => setTargetBranch(e.target.value)}
                       placeholder="appstore-stats"
                       aria-invalid={hasInvalidBranch}
-                      className="apple-input rounded-full px-4 py-2 font-mono text-[13px]"
+                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
                     />
-                    {hasInvalidBranch && (
-                      <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#b42318]">
-                        {t.invalidBranchWarning}
-                      </p>
-                    )}
+                    <p
+                      className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
+                        hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'
+                      }`}
+                    >
+                      {hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
+                    </p>
                   </div>
                 </div>
 
-                <div>
-                  <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    {t.storefrontsLabel}
-                  </span>
+                <div className="border-t border-[#ececef] pt-5">
+                  <div className="flex items-baseline justify-between gap-2 mb-2.5">
+                    <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
+                      {t.storefrontsLabel}
+                    </span>
+                    <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                      {t.storefrontsLimit(effectiveCountries.length)}
+                    </span>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {displayedCountries.map(code => {
                       const selected = effectiveCountries.includes(code)
@@ -659,13 +669,13 @@ export function App() {
                           id={`country-${code}`}
                           aria-pressed={selected}
                           onClick={() => toggleCountry(code)}
-                          className={`option-chip px-3.5 py-1.5 uppercase ${selected ? 'option-chip-selected' : ''}`}
+                          className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
                         >
                           {code}
                         </button>
                       )
                     })}
-                    <div className="inline-flex items-center gap-1.5">
+                    <div className="inline-flex items-center h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] pl-3 pr-1 gap-1 transition-colors focus-within:border-[#0071e3] focus-within:bg-white">
                       <input
                         id="custom-country"
                         type="text"
@@ -681,8 +691,8 @@ export function App() {
                           }
                         }}
                         placeholder={t.customCountryPlaceholder}
-                        aria-label={t.customCountryPlaceholder}
-                        className="apple-input !w-[74px] rounded-full px-2.5 py-1 text-center font-mono text-[12px] uppercase"
+                        aria-label={t.customCountryAria}
+                        className="w-[26px] bg-transparent border-0 outline-none text-center font-mono text-[12px] font-medium uppercase text-[#1d1d1f] placeholder:text-[#8e8e93]"
                       />
                       <button
                         type="button"
@@ -692,7 +702,7 @@ export function App() {
                           !/^[a-z]{2}$/i.test(customCountryInput.trim())
                         }
                         onClick={handleAddCustomCountry}
-                        className="option-chip px-2.5 py-1 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="h-[26px] px-2.5 rounded-full bg-[#e8e8ed] text-[#1d1d1f] text-[12px] font-medium border-0 cursor-pointer transition-colors enabled:bg-[#0066cc] enabled:text-white disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         {t.addCountryBtn}
                       </button>
@@ -700,14 +710,16 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="border-t border-[#ececef] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div>
                     <label
                       htmlFor="custom-title"
-                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                      className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
                     >
-                      {t.customTitleLabel}{' '}
-                      <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                      <span>{t.customTitleLabel}</span>
+                      <span className="font-normal text-[12px] text-[#6e6e73]">
+                        {t.optionalTag}
+                      </span>
                     </label>
                     <input
                       id="custom-title"
@@ -716,16 +728,18 @@ export function App() {
                       value={customTitle}
                       onChange={e => setCustomTitle(e.target.value)}
                       placeholder="SeungJin"
-                      className="apple-input rounded-full px-4 py-2"
+                      className="apple-input h-[40px] rounded-[11px] px-3.5"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="exclude-apps"
-                      className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
+                      className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
                     >
-                      {t.excludeLabel}{' '}
-                      <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                      <span>{t.excludeLabel}</span>
+                      <span className="font-normal text-[12px] text-[#6e6e73]">
+                        {t.optionalTag}
+                      </span>
                     </label>
                     <input
                       id="exclude-apps"
@@ -733,10 +747,10 @@ export function App() {
                       value={excludeInput}
                       onChange={e => setExcludeInput(e.target.value)}
                       placeholder={t.excludePlaceholder}
-                      className="apple-input rounded-full px-4 py-2 font-mono text-[13px]"
+                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
                     />
                     {parsedExcludeResult.unrecognized.length > 0 && (
-                      <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#6e6e73]">
+                      <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
                         {t.ignoredLabel} {parsedExcludeResult.unrecognized.slice(0, 3).join(', ')}
                       </p>
                     )}

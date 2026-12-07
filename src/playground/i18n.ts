@@ -26,7 +26,9 @@ export interface PlaygroundCopy {
   usernameLabel: string
   usernameHint: string
   branchLabel: string
+  branchHint: string
   storefrontsLabel: string
+  storefrontsLimit: (count: number) => string
   customTitleLabel: string
   optionalTag: string
   excludeLabel: string
@@ -63,6 +65,7 @@ export interface PlaygroundCopy {
   pictureWorkflowWarning: (themes: string) => string
   invalidBranchWarning: string
   customCountryPlaceholder: string
+  customCountryAria: string
   addCountryBtn: string
   downloadingSvg: string
   copySnippet: string
@@ -100,10 +103,12 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     fetchingLive: 'Fetching live App Store metadata…',
     liveLoaded: count => `Live preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
     ignoredLabel: 'Ignored:',
-    usernameLabel: 'GitHub Username (exact handle)',
-    usernameHint: 'Must match your public profile repo name (e.g. SeungJin051).',
+    usernameLabel: 'GitHub Username',
+    usernameHint: 'Exact profile repo handle',
     branchLabel: 'Output Branch',
-    storefrontsLabel: 'Storefronts (up to 5)',
+    branchHint: 'Keeps main branch clean',
+    storefrontsLabel: 'Storefronts',
+    storefrontsLimit: count => `${count} / 5 selected`,
     customTitleLabel: 'Custom Title',
     optionalTag: '(optional)',
     excludeLabel: 'Exclude App IDs',
@@ -145,8 +150,9 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     includeAppLinksLabel: 'Add App Store links under card',
     pictureWorkflowWarning: themes =>
       `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
-    invalidBranchWarning: 'Invalid git branch name — falling back to "appstore-stats" in snippets.',
-    customCountryPlaceholder: 'ISO (e.g. fr)',
+    invalidBranchWarning: 'Invalid branch name — using "appstore-stats".',
+    customCountryPlaceholder: 'FR',
+    customCountryAria: 'Add 2-letter ISO country code (e.g. FR)',
     addCountryBtn: 'Add',
     downloadingSvg: 'Inlining icons…',
     copySnippet: 'Copy Snippet',
@@ -196,13 +202,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     fetchingLive: 'App Store 실시간 데이터 불러오는 중…',
     liveLoaded: count => `실시간 조회 완료 (${count}개 앱)`,
     ignoredLabel: '인식되지 않은 입력:',
-    usernameLabel: 'GitHub 아이디 (정확한 핸들)',
-    usernameHint: '본인 프로필 레포 이름과 정확히 같아야 합니다 (예: SeungJin051).',
-    branchLabel: '출력 브랜치명',
-    storefrontsLabel: '조회 국가 스토어 (최대 5개국)',
+    usernameLabel: 'GitHub 아이디',
+    usernameHint: '프로필 레포 이름과 정확히 일치',
+    branchLabel: '출력 브랜치',
+    branchHint: 'main 브랜치는 유지됩니다',
+    storefrontsLabel: '조회 국가 스토어',
+    storefrontsLimit: count => `${count} / 5 선택`,
     customTitleLabel: '커스텀 타이틀',
     optionalTag: '(선택)',
-    excludeLabel: '제외할 앱 ID (구작/테스트 숨김)',
+    excludeLabel: '제외할 앱 ID',
     excludePlaceholder: '123456789, 987654321',
     appearanceTitle: '카드 테마',
     previewSurfaceLabel: '미리보기 배경',
@@ -240,9 +248,9 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     includeAppLinksLabel: '카드 아래 앱스토어 링크 줄 추가',
     pictureWorkflowWarning: themes =>
       `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
-    invalidBranchWarning:
-      '올바르지 않은 브랜치명입니다 — 스니펫에서는 기본값 "appstore-stats"로 대체됩니다.',
-    customCountryPlaceholder: '국가코드 (예: fr)',
+    invalidBranchWarning: '올바르지 않은 브랜치명 — "appstore-stats" 사용.',
+    customCountryPlaceholder: 'FR',
+    customCountryAria: '2자리 ISO 국가 코드 추가 (예: FR)',
     addCountryBtn: '추가',
     downloadingSvg: '아이콘 인라인 중…',
     copySnippet: '코드 복사',
