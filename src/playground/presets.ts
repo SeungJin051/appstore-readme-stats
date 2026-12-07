@@ -7,6 +7,102 @@ export interface SamplePreset {
   summary: PortfolioSummary
 }
 
+const YOUTUBE = {
+  trackId: 544007664,
+  trackName: 'YouTube',
+  artistName: 'Google',
+  primaryGenreName: 'Photo & Video',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6c/4b/03/6c4b03a5-e5ed-bc74-e71f-e9f2bb3ec97b/logo_youtube_2024_q4_color-0-0-1x_U007emarketing-0-0-0-7-0-0-0-85-220.png/100x100bb.jpg',
+  version: '21.49.5',
+  minimumOsVersion: '17.0',
+  releaseYear: 2012,
+  weightedRating: 4.7,
+  totalRatings: 50226545,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
+const GOOGLE_DRIVE = {
+  trackId: 507874739,
+  trackName: 'Google Drive',
+  artistName: 'Google',
+  primaryGenreName: 'Productivity',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0f/c8/e7/0fc8e7be-d7c8-788a-671a-03ec1de4582d/drive_2026_ios-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-85-220.png/100x100bb.jpg',
+  version: '4.2646.41001',
+  minimumOsVersion: '17.0',
+  releaseYear: 2012,
+  weightedRating: 4.8,
+  totalRatings: 7975058,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
+const GOOGLE_MAPS = {
+  trackId: 585027354,
+  trackName: 'Google Maps',
+  artistName: 'Google',
+  primaryGenreName: 'Navigation',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/21/8f/d1/218fd144-77c9-b26d-fe24-5bc172909c65/maps_2025-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-85-220.png/100x100bb.jpg',
+  version: '26.49.0',
+  minimumOsVersion: '16.0',
+  releaseYear: 2012,
+  weightedRating: 4.7,
+  totalRatings: 7489884,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
+const GOOGLE_APP = {
+  trackId: 284815942,
+  trackName: 'Google',
+  artistName: 'Google',
+  primaryGenreName: 'Utilities',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/94/cd/32/94cd32d1-0249-b241-d493-617b6f03853c/SuperG_ios26-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-0-85-220.png/100x100bb.jpg',
+  version: '449.2',
+  minimumOsVersion: '17.0',
+  releaseYear: 2019,
+  weightedRating: 4.6,
+  totalRatings: 5472324,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
+const GOOGLE_CHROME = {
+  trackId: 535886823,
+  trackName: 'Google Chrome',
+  artistName: 'Google',
+  primaryGenreName: 'Utilities',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5e/76/4e/5e764e10-747b-7e2f-009c-15d2e7d5c3f1/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-85-220.png/100x100bb.jpg',
+  version: '159.0.8154.57',
+  minimumOsVersion: '18.0',
+  releaseYear: 2012,
+  weightedRating: 4.7,
+  totalRatings: 4171724,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
+const GOOGLE_DOCS = {
+  trackId: 842842640,
+  trackName: 'Google Docs',
+  artistName: 'Google',
+  primaryGenreName: 'Productivity',
+  artworkUrl100:
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/81/c9/22/81c922f0-1748-770a-a46a-859a70e2564e/docs_2026_ios-0-0-1x_U007epad-0-0-0-1-0-0-0-0-85-220.png/100x100bb.jpg',
+  version: '1.2026.48103',
+  minimumOsVersion: '17.0',
+  releaseYear: 2014,
+  weightedRating: 4.8,
+  totalRatings: 3337742,
+  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
+  countriesFound: ['us'],
+}
+
 const CLAUDE = {
   trackId: 6473753684,
   trackName: 'Claude by Anthropic',
@@ -14,43 +110,43 @@ const CLAUDE = {
   primaryGenreName: 'Productivity',
   artworkUrl100:
     'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f2/cb/db/f2cbdb69-e940-3a5b-8d08-9316b8b454f7/AppIcon-0-0-1x_U007epad-0-0-0-1-0-85-220.png/100x100bb.jpg',
-  version: '1.261202.19',
+  version: '1.261204.19',
   minimumOsVersion: '18.0',
   releaseYear: 2024,
   weightedRating: 4.7,
-  totalRatings: 352342,
+  totalRatings: 359700,
   platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
   countriesFound: ['us'],
 }
 
-const CHATGPT = {
-  trackId: 6448311069,
-  trackName: 'ChatGPT',
-  artistName: 'OpenAI OpCo, LLC',
+const PERPLEXITY = {
+  trackId: 1668000334,
+  trackName: 'Perplexity: AI Agent & Search',
+  artistName: 'Perplexity AI, Inc.',
   primaryGenreName: 'Productivity',
   artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a6/8c/a1/a68ca110-de41-87b1-6257-82370719a85f/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/100x100bb.jpg',
-  version: '1.2026.328',
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7f/d4/63/7fd4634b-0c07-1902-ae9a-6741299f8611/AppIcon-0-0-1x_U007epad-0-0-0-1-0-85-220.png/100x100bb.jpg',
+  version: '26.48.0',
   minimumOsVersion: '18.0',
   releaseYear: 2023,
   weightedRating: 4.8,
-  totalRatings: 12871017,
+  totalRatings: 533336,
   platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
   countriesFound: ['us'],
 }
 
-const X_APP = {
-  trackId: 333903271,
-  trackName: 'X',
-  artistName: 'X Corp.',
-  primaryGenreName: 'News',
+const COMET = {
+  trackId: 6748622471,
+  trackName: 'Comet - AI Browser & Assistant',
+  artistName: 'Perplexity AI, Inc.',
+  primaryGenreName: 'Utilities',
   artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/73/17/54/731754a1-ab0b-31ef-9392-488629137bd1/ProductionAppIcon-0-0-1x_U007emarketing-0-8-0-0-0-85-220.png/100x100bb.jpg',
-  version: '12.49',
-  minimumOsVersion: '15.4',
-  releaseYear: 2009,
-  weightedRating: 4.6,
-  totalRatings: 11250692,
+    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/53/aa/97/53aa97f3-8b8f-e9f9-dfa3-b989d4df59e6/AppIcon-0-0-1x_U007epad-0-1-85-220.png/100x100bb.jpg',
+  version: '26.46.0',
+  minimumOsVersion: '18.0',
+  releaseYear: 2026,
+  weightedRating: 4.8,
+  totalRatings: 7879,
   platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
   countriesFound: ['us'],
 }
@@ -71,90 +167,27 @@ const GITHUB = {
   countriesFound: ['us'],
 }
 
-const NOTION = {
-  trackId: 1232780281,
-  trackName: 'Notion: Notes, Tasks, AI',
-  artistName: 'Notion Labs, Incorporated',
-  primaryGenreName: 'Productivity',
-  artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/aa/6e/5f/aa6e5f33-ae8b-f79d-d303-0dee7956326e/AppIconProd-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/100x100bb.jpg',
-  version: '1.7.358',
-  minimumOsVersion: '18.0',
-  releaseYear: 2017,
-  weightedRating: 4.8,
-  totalRatings: 90859,
-  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
-  countriesFound: ['us'],
-}
-
-const FIGMA = {
-  trackId: 1152747299,
-  trackName: 'Figma',
-  artistName: 'Figma Inc.',
-  primaryGenreName: 'Graphics & Design',
-  artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/68/fc/78/68fc7878-6b91-dae1-3ce5-8323d0ed4689/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg',
-  version: '26.46.0',
-  minimumOsVersion: '18.0',
-  releaseYear: 2016,
-  weightedRating: 4.6,
-  totalRatings: 21245,
-  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
-  countriesFound: ['us'],
-}
-
-const SPOTIFY = {
-  trackId: 324684580,
-  trackName: 'Spotify: Music and Podcasts',
-  artistName: 'Spotify',
-  primaryGenreName: 'Music',
-  artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/64/cd/17/64cd17f1-38e2-34d0-4c84-2237462a742c/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/100x100bb.jpg',
-  version: '9.2.6',
-  minimumOsVersion: '16.1',
-  releaseYear: 2011,
-  weightedRating: 4.8,
-  totalRatings: 43519042,
-  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
-  countriesFound: ['us'],
-}
-
-const PERPLEXITY = {
-  trackId: 1668000334,
-  trackName: 'Perplexity: AI Agent & Search',
-  artistName: 'Perplexity AI, Inc.',
-  primaryGenreName: 'Productivity',
-  artworkUrl100:
-    'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7f/d4/63/7fd4634b-0c07-1902-ae9a-6741299f8611/AppIcon-0-0-1x_U007epad-0-0-0-1-0-85-220.png/100x100bb.jpg',
-  version: '26.48.0',
-  minimumOsVersion: '18.0',
-  releaseYear: 2023,
-  weightedRating: 4.8,
-  totalRatings: 533016,
-  platforms: ['iPhone', 'iPad'] as ['iPhone', 'iPad'],
-  countriesFound: ['us'],
-}
-
 export const SAMPLE_PRESETS: SamplePreset[] = [
   {
     id: 'portfolio-dock',
-    label: 'Portfolio Dock (8 Apps)',
-    description: 'Mode B — Claude, ChatGPT, X, GitHub, Notion, Figma +2 more',
+    label: 'Google (50 Apps)',
+    description:
+      'Mode B — Real artist_id: 281956209 (YouTube, Drive, Maps, Google, Chrome, Docs +44)',
     summary: {
-      developerName: 'AI & Dev Showcase',
-      totalApps: 8,
-      weightedRating: 4.8,
-      totalRatings: 68679229,
+      developerName: 'Google',
+      totalApps: 50,
+      weightedRating: 4.7,
+      totalRatings: 100500000,
       topGenre: 'Productivity',
       platforms: ['iPhone', 'iPad'],
-      sinceYear: 2009,
-      countriesQueried: ['us', 'kr'],
-      apps: [CLAUDE, CHATGPT, X_APP, GITHUB, NOTION, FIGMA, PERPLEXITY, SPOTIFY],
+      sinceYear: 2008,
+      countriesQueried: ['us'],
+      apps: [YOUTUBE, GOOGLE_DRIVE, GOOGLE_MAPS, GOOGLE_APP, GOOGLE_CHROME, GOOGLE_DOCS],
     },
   },
   {
     id: 'single-spotlight',
-    label: 'Single App (Claude)',
+    label: 'Claude (1 App)',
     description: 'Mode A (1 App) — Claude by Anthropic App Store product sheet',
     summary: {
       developerName: 'Anthropic PBC',
@@ -170,24 +203,24 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
   },
   {
     id: 'two-app-bento',
-    label: 'Two-App (ChatGPT & X)',
-    description: 'Mode A (2 Apps) — ChatGPT and X side-by-side split layout',
+    label: 'Perplexity AI (2 Apps)',
+    description: 'Mode A (2 Apps) — Real artist_id: 1668000336 (Perplexity & Comet)',
     summary: {
-      developerName: 'Featured Apps',
+      developerName: 'Perplexity AI, Inc.',
       totalApps: 2,
-      weightedRating: 4.7,
-      totalRatings: CHATGPT.totalRatings + X_APP.totalRatings,
+      weightedRating: 4.8,
+      totalRatings: PERPLEXITY.totalRatings + COMET.totalRatings,
       topGenre: 'Productivity',
       platforms: ['iPhone', 'iPad'],
-      sinceYear: 2009,
+      sinceYear: 2023,
       countriesQueried: ['us'],
-      apps: [CHATGPT, X_APP],
+      apps: [PERPLEXITY, COMET],
     },
   },
   {
     id: 'cold-start',
     label: 'Cold-Start (< 5 Reviews)',
-    description: 'Smart Cold-Start Defense — GitHub early release preview with engineering stats',
+    description: 'Smart Cold-Start Defense — Early release preview with engineering metrics',
     summary: {
       developerName: 'GitHub',
       totalApps: 1,

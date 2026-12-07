@@ -4,19 +4,12 @@
   <p>Show your Apple App Store portfolio on your GitHub README via GitHub Actions.</p>
 </div>
 
+<!-- prettier-ignore -->
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml/badge.svg" />
-  </a>
-  <a href="LICENSE">
-    <img alt="License" src="https://img.shields.io/github/license/SeungJin051/appstore-readme-stats?color=0066cc" />
-  </a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues">
-    <img alt="Issues" src="https://img.shields.io/github/issues/SeungJin051/appstore-readme-stats?color=0066cc" />
-  </a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats/pulls">
-    <img alt="Pull Requests" src="https://img.shields.io/github/issues-pr/SeungJin051/appstore-readme-stats?color=0066cc" />
-  </a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues"><img alt="Issues" src="https://img.shields.io/github/issues/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats/pulls"><img alt="Pull Requests" src="https://img.shields.io/github/issues-pr/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
 </p>
 
 <p align="center">
@@ -33,33 +26,14 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
+<!-- prettier-ignore -->
 <p align="center">
-  <a href="https://seungjin051.github.io/appstore-readme-stats/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
-      <img width="48%" alt="Portfolio Dock card demo" src="./assets/demo-dock-light.svg" />
-    </picture>
-  </a>
-  &nbsp;
-  <a href="https://apps.apple.com/us/app/id6473753684">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
-      <img width="48%" alt="Claude by Anthropic App Store card demo" src="./assets/demo-spotlight-light.svg" />
-    </picture>
-  </a>
+  <a href="https://apps.apple.com/us/developer/id281956209"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" /><img width="430" alt="Google App Store portfolio card" src="./assets/demo-dock-light.svg" /></picture></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic App Store card" src="./assets/demo-spotlight-light.svg" /></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/us/app/id6473753684">Claude</a> ·
-  <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> ·
-  <a href="https://apps.apple.com/us/app/id333903271">X</a> ·
-  <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> ·
-  <a href="https://apps.apple.com/us/app/id1232780281">Notion</a> ·
-  <a href="https://apps.apple.com/us/app/id324684580">Spotify</a> ·
-  <a href="https://apps.apple.com/us/app/id1477376905">GitHub</a> ·
-  <a href="https://apps.apple.com/us/app/id1152747299">Figma</a>
+  <sub><a href="https://apps.apple.com/us/developer/id281956209">Google</a> (<code>artist_id: 281956209</code>) · <a href="https://apps.apple.com/us/app/id6473753684">Claude by Anthropic</a> (<code>apps: 6473753684</code>)</sub>
 </p>
 
 Uses Apple's public iTunes Lookup API inside your own repository's GitHub Actions and commits `495×195` SVG cards to a separate branch (`appstore-stats`). No external server, no `.p8` key.
@@ -67,7 +41,7 @@ Uses Apple's public iTunes Lookup API inside your own repository's GitHub Action
 ## Usage
 
 > [!TIP]
-> Want a live preview, clickable App Store link bar, and pre-filled setup links? Use the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
+> Want a live preview, App Store links bar, and pre-filled setup links? Use the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
 
 ### 1. Add the workflow
 
@@ -90,16 +64,16 @@ jobs:
     steps:
       - uses: SeungJin051/appstore-readme-stats@main
         with:
-          # Use apps, artist_id, or both
-          apps: '6473753684,6448311069,333903271'
-          countries: 'us,kr'
+          # Use artist_id, apps, or both
+          artist_id: '281956209'
+          countries: 'us'
           themes: 'auto'
 ```
 
 Where to find IDs:
 
+- **Developer ID (`artist_id`)**: digits after `/id` in a developer URL (`apps.apple.com/us/developer/google/id`**`281956209`**)
 - **App ID (`apps`)**: digits after `/id` in an app URL (`apps.apple.com/us/app/claude/id`**`6473753684`**)
-- **Developer ID (`artist_id`)**: digits after `/id` in a developer URL (`apps.apple.com/kr/developer/.../id`**`362057950`**)
 
 ### 2. Run it once
 
@@ -113,12 +87,12 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-Optional: add direct App Store links underneath (or point the card link itself to `https://apps.apple.com/us/app/id6473753684` or `https://apps.apple.com/us/developer/id...`):
+Optional: add App Store links underneath (or link the card itself directly to `apps.apple.com/us/developer/id...` / `app/id...`):
 
 ```markdown
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 
-[Claude](https://apps.apple.com/us/app/id6473753684) · [ChatGPT](https://apps.apple.com/us/app/id6448311069) · [X](https://apps.apple.com/us/app/id333903271)
+[Perplexity](https://apps.apple.com/us/app/id1668000334) · [Comet](https://apps.apple.com/us/app/id6748622471)
 ```
 
 ## Options
@@ -141,15 +115,15 @@ Optional: add direct App Store links underneath (or point the card link itself t
 <details>
 <summary>More workflow examples</summary>
 
-**Personal account + company apps (with exclusions):**
+**Personal account + extra apps (with exclusions):**
 
 ```yaml
 - uses: SeungJin051/appstore-readme-stats@main
   with:
-    artist_id: '123456789'
-    apps: '6473753684,333903271'
+    artist_id: '1668000336'
+    apps: '6473753684'
     exclude_apps: '999888777'
-    countries: 'kr,us'
+    countries: 'us,kr'
     title: 'Your Name'
 ```
 
@@ -158,8 +132,8 @@ Optional: add direct App Store links underneath (or point the card link itself t
 ```yaml
 - uses: SeungJin051/appstore-readme-stats@main
   with:
-    artist_id: '123456789'
-    countries: 'kr,us,jp,gb,de'
+    artist_id: '281956209'
+    countries: 'us,kr,jp,gb,de'
 ```
 
 </details>
@@ -168,25 +142,26 @@ Optional: add direct App Store links underneath (or point the card link itself t
 
 Layout adapts automatically by app count: **1 app** renders the product sheet, **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 5 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
 
+<!-- prettier-ignore -->
 <p align="center">
-  <a href="https://apps.apple.com/us/app/id6448311069">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" />
-      <img alt="Two-App Split card demo (ChatGPT & X)" src="./assets/demo-two-light.svg" />
-    </picture>
-  </a>
+  <a href="https://apps.apple.com/us/developer/id1668000336"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI two-app split card" src="./assets/demo-two-light.svg" /></picture></a>
   <br />
-  <sub>Two-App Split: <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> · <a href="https://apps.apple.com/us/app/id333903271">X</a></sub>
+  <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
 </p>
 
 Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG. Built-in static themes:
 
-|                                                          `apple-light`                                                           |                                                            `apple-dark`                                                            |
-| :------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
-| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a> |  <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>  |
-|                                                        **`github-dark`**                                                         |                                                         **`transparent`**                                                          |
-| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>  | <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></a> |
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></a>
+</p>
+
+<p align="center">
+  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>transparent</code></sub>
+</p>
 
 To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -214,10 +189,8 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 <!-- prettier-ignore -->
 ```html
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats">
-    <img width="49%" valign="top" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" />
-  </a>
-  <!-- Place a second 495x195 card here with width="49%" valign="top" -->
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <!-- Place a second 495x195 card here with width="430" -->
 </p>
 ```
 
@@ -236,7 +209,7 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 pnpm install
 pnpm dev       # Web Builder
 pnpm test      # Unit & integration tests
-pnpm generate --apps=6473753684 --countries=us,kr --themes=auto
+pnpm generate --artist-id=281956209 --countries=us --themes=auto
 ```
 
 [MIT](LICENSE)
