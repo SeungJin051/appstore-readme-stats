@@ -1,6 +1,11 @@
 import type { AggregatedApp, PortfolioSummary } from '@/services/itunes/aggregator'
 import type { HideOption } from '@/services/itunes/schema'
-import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
+import {
+  escapeXml,
+  formatCompactNumber,
+  measureVisualWidth,
+  truncateByVisualWidth,
+} from '@/shared/xml'
 import type { CardTheme } from '@/themes'
 import {
   buildAutoThemeStyle,
@@ -25,6 +30,15 @@ export interface RenderLayoutOptions {
   allowExternalIcons?: boolean
 }
 
+function formatMinimumOsLabel(app: AggregatedApp): string {
+  if (!app.minimumOsVersion) return 'App Store'
+  const onlyMac = app.platforms.length === 1 && app.platforms[0] === 'Mac'
+  const onlyVision = app.platforms.length === 1 && app.platforms[0] === 'Vision'
+  const onlyIpad = app.platforms.length === 1 && app.platforms[0] === 'iPad'
+  const prefix = onlyMac ? 'macOS' : onlyVision ? 'visionOS' : onlyIpad ? 'iPadOS' : 'iOS'
+  return `${prefix} ${app.minimumOsVersion}+`
+}
+
 function renderSingleAppSheet(
   app: AggregatedApp,
   summary: PortfolioSummary,
@@ -44,20 +58,28 @@ function renderSingleAppSheet(
     allowExternalIcons,
   })
 
-  const displayAppName = escapeXml(truncateByVisualWidth(app.trackName, 16))
+  const versionText = `v${truncateByVisualWidth(app.version, 7)}`
+  const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
+  const rightTopWidth = Math.max(
+    measureVisualWidth(versionText) * 0.65,
+    measureVisualWidth(storefronts) * 0.55
+  )
+  const titleBudget = Math.max(8, Math.min(15.5, 16.5 - rightTopWidth))
+  const devBudget = Math.max(12, Math.min(20, 22 - rightTopWidth * 0.7))
+
+  const displayAppName = escapeXml(truncateByVisualWidth(app.trackName, titleBudget))
   const devLabel = title
-    ? truncateByVisualWidth(title, 20)
+    ? truncateByVisualWidth(title, devBudget)
     : truncateByVisualWidth(
         !hide.has('genre')
           ? `${summary.developerName} · ${app.primaryGenreName}`
           : summary.developerName,
-        22
+        devBudget
       )
 
-  const versionText = `v${truncateByVisualWidth(app.version, 8)}`
-  const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
-  const osLabel = app.minimumOsVersion ? `iOS ${app.minimumOsVersion}+` : 'App Store'
-  const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 15)
+  const osLabel = formatMinimumOsLabel(app)
+  const osFontSize = measureVisualWidth(osLabel) > 6.5 ? 16 : 19
+  const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
 
   const colCenters = [98.5, 247.5, 396.5] as const
 
@@ -75,32 +97,36 @@ function renderSingleAppSheet(
     const hasSince = !hide.has('since') && app.releaseYear !== undefined
     const col1Caption = hasSince ? 'Shipping Since' : 'Latest Release'
     const col1Main = hasSince ? String(app.releaseYear) : versionText
+    const col1MainSize = measureVisualWidth(col1Main) > 6.5 ? 16.5 : 21
     const col1Sub = hasSince ? `Latest ${versionText}` : 'Active Build'
     col1Markup = [
       `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
-      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
+      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col1MainSize}" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
       `<text class="as-muted" x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
     ].join('')
   }
 
   const col2Markup = [
     `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
-    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
+    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${osFontSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
     `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(platformLabel)}</text>`,
   ].join('')
 
   const showGenreCol3 = !hide.has('genre')
-  const col3Caption = showGenreCol3 ? 'Category' : !hide.has('since') ? 'Since' : 'Storefront'
+  const hasSinceCol3 = !hide.has('since') && app.releaseYear !== undefined
+  const col3Caption = showGenreCol3 ? 'Category' : hasSinceCol3 ? 'Since' : 'Storefront'
   const col3Main = showGenreCol3
-    ? truncateByVisualWidth(app.primaryGenreName, 10)
-    : !hide.has('since') && app.releaseYear
+    ? truncateByVisualWidth(app.primaryGenreName, 8.2)
+    : hasSinceCol3
       ? String(app.releaseYear)
-      : storefronts
+      : truncateByVisualWidth(storefronts, 8.2)
   const col3Sub =
-    !hide.has('since') && app.releaseYear && showGenreCol3
+    showGenreCol3 && hasSinceCol3
       ? `Since ${app.releaseYear}`
-      : storefronts
-  const col3FontSize = col3Main.length > 10 ? 15.5 : 18
+      : showGenreCol3 || hasSinceCol3
+        ? truncateByVisualWidth(storefronts, 11)
+        : 'App Store'
+  const col3FontSize = measureVisualWidth(col3Main) > 6.2 ? 15.5 : 18
 
   const col3Markup = [
     `<text class="as-muted" x="${colCenters[2]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col3Caption)}</text>`,
@@ -132,12 +158,13 @@ function renderTwoAppSplit(
   const { theme, title, hide, allowExternalIcons } = options
   const globalColdStart = summary.totalRatings < 5 || hide.has('ratings')
 
-  const headerTitle = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 24))
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const rightHeader =
     !hide.has('since') && summary.sinceYear
       ? `App Store · Since ${summary.sinceYear}`
       : `App Store · ${storefronts}`
+  const headerBudget = Math.max(10, 26 - measureVisualWidth(rightHeader) * 0.78)
+  const headerTitle = escapeXml(truncateByVisualWidth(title ?? summary.developerName, headerBudget))
 
   const columns = apps.map((app, idx) => {
     const colX = idx === 0 ? 24 : 264
@@ -161,7 +188,7 @@ function renderTwoAppSplit(
         : truncateByVisualWidth(app.platforms.join(' · '), 11)
     )
 
-    const versionLabel = `v${truncateByVisualWidth(app.version, 8)}`
+    const versionLabel = `v${truncateByVisualWidth(app.version, 7)}`
     const showRating = !globalColdStart && app.totalRatings >= 5
 
     let rightSpec: string
@@ -177,14 +204,18 @@ function renderTwoAppSplit(
         `<text class="as-primary" x="${colEnd}" y="164" text-anchor="end" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="15.5" font-weight="600" letter-spacing="-0.22">${escapeXml(ratingStr)}</text>`,
       ].join('')
     } else {
-      const osLabel = app.minimumOsVersion
-        ? `iOS ${app.minimumOsVersion}+`
-        : !hide.has('since') && app.releaseYear
+      const hasMinOs = Boolean(app.minimumOsVersion)
+      const hasSince = !hide.has('since') && app.releaseYear !== undefined
+      const rightCaption = hasMinOs ? 'Compatibility' : hasSince ? 'Release' : 'Platform'
+      const rightValue = hasMinOs
+        ? formatMinimumOsLabel(app)
+        : hasSince
           ? `Since ${app.releaseYear}`
           : (app.platforms[0] ?? 'iOS')
+      const rightValueSize = measureVisualWidth(rightValue) > 6.5 ? 12.5 : 14
       rightSpec = [
-        `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
-        `<text class="as-accent" x="${colEnd}" y="164" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(osLabel)}</text>`,
+        `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(rightCaption)}</text>`,
+        `<text class="as-accent" x="${colEnd}" y="164" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="${rightValueSize}" font-weight="600" letter-spacing="-0.22">${escapeXml(rightValue)}</text>`,
       ].join('')
     }
 
@@ -202,9 +233,9 @@ function renderTwoAppSplit(
     `<text class="as-title" x="24" y="33" fill="${theme.title}" font-family="${FONT_TEXT}" font-size="16" font-weight="600" letter-spacing="-0.3">${headerTitle}</text>`,
     `<text class="as-muted" x="471" y="32" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(rightHeader)}</text>`,
     `<line class="as-line" x1="24" y1="47" x2="471" y2="47" stroke="${theme.border}" stroke-width="1"/>`,
-    columns[0]!,
+    columns[0] ?? '',
     `<line class="as-line" x1="247.5" y1="62" x2="247.5" y2="171" stroke="${theme.border}" stroke-width="1"/>`,
-    columns[1]!,
+    columns[1] ?? '',
   ].join('')
 }
 
@@ -215,15 +246,19 @@ export function renderSpotlightCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, darkTheme, isAuto } = options
-  const iconSize = summary.apps.length === 1 ? 68 : 50
-  const body =
-    summary.apps.length === 1
-      ? renderSingleAppSheet(summary.apps[0]!, summary, options)
-      : renderTwoAppSplit([summary.apps[0]!, summary.apps[1]!], summary, options)
+  const { theme, darkTheme, isAuto, title } = options
+  const firstApp = summary.apps[0]
+  if (!firstApp) return ''
+  const secondApp = summary.apps[1]
 
+  const iconSize = secondApp ? 50 : 68
+  const body = secondApp
+    ? renderTwoAppSplit([firstApp, secondApp], summary, options)
+    : renderSingleAppSheet(firstApp, summary, options)
+
+  const displayOwner = title ?? summary.developerName
   const ariaLabel = escapeXml(
-    `${summary.developerName} App Store portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
+    `${displayOwner} App Store portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
   )
 
   return [

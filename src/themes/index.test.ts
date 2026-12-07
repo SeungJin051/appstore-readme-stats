@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { isThemeName, resolveTheme, STATIC_THEME_NAMES, THEME_NAMES, THEMES } from './index'
+import {
+  getThemeAppearance,
+  getThemeLabel,
+  isThemeName,
+  resolveTheme,
+  STATIC_THEME_NAMES,
+  THEME_NAMES,
+  THEMES,
+} from './index'
 
 describe('themes registry', () => {
-  it('exposes auto plus the 4 static themes with all CardTheme tokens', () => {
-    expect(STATIC_THEME_NAMES).toEqual(['apple-light', 'apple-dark', 'github-dark', 'transparent'])
-    expect(THEME_NAMES).toEqual(['auto', 'apple-light', 'apple-dark', 'github-dark', 'transparent'])
+  it('exposes auto plus built-in static themes with complete CardTheme tokens and metadata', () => {
+    expect(STATIC_THEME_NAMES).toEqual(
+      expect.arrayContaining(['apple-light', 'apple-dark', 'github-dark', 'transparent'])
+    )
+    expect(THEME_NAMES).toContain('auto')
+    expect(THEME_NAMES).toEqual(['auto', ...STATIC_THEME_NAMES])
 
     for (const name of STATIC_THEME_NAMES) {
       const theme = THEMES[name]
+      expect(theme.label.trim().length).toBeGreaterThan(0)
+      expect(['light', 'dark', 'auto']).toContain(theme.appearance)
       expect(theme.bg).toBeTruthy()
       expect(theme.border).toBeTruthy()
       expect(theme.title).toBeTruthy()
@@ -18,6 +31,10 @@ describe('themes registry', () => {
       expect(theme.pillBg).toBeTruthy()
     }
 
+    expect(getThemeLabel('auto')).toBe('Auto (Light / Dark)')
+    expect(getThemeAppearance('auto')).toBe('auto')
+    expect(getThemeAppearance('apple-light')).toBe('light')
+    expect(getThemeAppearance('github-dark')).toBe('dark')
     expect(THEMES['github-dark'].bg).toBe('#0D1117')
     expect(THEMES.transparent.bg).toBe('none')
   })

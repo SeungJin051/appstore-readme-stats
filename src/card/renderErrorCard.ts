@@ -14,28 +14,29 @@ export interface ErrorCardOptions {
   message: string
   hint?: string
   theme?: ThemeName | string
+  colorScheme?: 'auto' | 'light' | 'dark'
 }
 
 /**
  * Renders a valid, quiet Apple-styled fallback SVG card when apps cannot be fetched or inputs are invalid.
  */
 export function renderErrorCard(options: ErrorCardOptions): string {
-  const { theme, darkTheme, isAuto } = resolveTheme(options.theme)
+  const resolved = resolveTheme(options.theme)
+  const scheme = options.colorScheme ?? 'auto'
+  const theme = scheme === 'dark' && resolved.darkTheme ? resolved.darkTheme : resolved.theme
+  const darkTheme = scheme === 'auto' ? resolved.darkTheme : undefined
   const titleText = escapeXml(
-    truncateByVisualWidth(options.title ?? 'App Store Card Unavailable', 26)
+    truncateByVisualWidth(options.title ?? 'App Store Card Unavailable', 22)
   )
-  const messageText = escapeXml(truncateByVisualWidth(options.message, 38))
+  const messageText = escapeXml(truncateByVisualWidth(options.message, 30))
   const hintText = escapeXml(
-    truncateByVisualWidth(
-      options.hint ?? 'Verify your artist_id / apps and storefront countries (e.g. kr,us).',
-      42
-    )
+    truncateByVisualWidth(options.hint ?? 'Verify artist_id, apps, and countries (e.g. kr,us).', 34)
   )
 
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${titleText}">`,
     `<title>${titleText}</title>`,
-    isAuto ? buildAutoThemeStyle(theme, darkTheme) : '',
+    darkTheme ? buildAutoThemeStyle(theme, darkTheme) : '',
     renderCardShell(theme),
     `<text class="as-muted" x="24" y="28" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
     `<text class="as-title" x="24" y="52" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${titleText}</text>`,

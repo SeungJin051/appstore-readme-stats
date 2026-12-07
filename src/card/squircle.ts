@@ -1,4 +1,4 @@
-import { escapeXml } from '@/shared/xml'
+import { escapeXml, getFirstGrapheme } from '@/shared/xml'
 import { THEMES, type CardTheme } from '@/themes'
 
 export const CARD_WIDTH = 495
@@ -115,9 +115,14 @@ function getFallbackSurface(seed: string): { bg: string; fg: string } {
 }
 
 function getInitialGlyph(appName: string): string {
-  const first = Array.from(appName.trim())[0]
+  const first = getFirstGrapheme(appName)
   if (!first) return 'A'
   return first.toUpperCase()
+}
+
+function isSafeExternalIconUrl(url?: string): url is string {
+  if (!url) return false
+  return /^https:\/\/.+/i.test(url) && !/\.webp(\?.*)?$/i.test(url)
 }
 
 export interface RenderSquircleIconOptions {
@@ -155,7 +160,9 @@ export function renderSquircleIcon(options: RenderSquircleIconOptions): string {
     iconDataUri && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(iconDataUri)
       ? iconDataUri
       : undefined
-  const href = safeDataUri ?? (allowExternalIcons && externalUrl ? externalUrl : undefined)
+  const href =
+    safeDataUri ??
+    (allowExternalIcons && isSafeExternalIconUrl(externalUrl) ? externalUrl : undefined)
 
   let body: string
   if (href) {

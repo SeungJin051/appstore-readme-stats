@@ -8,8 +8,10 @@ describe('escapeXml', () => {
     )
   })
 
-  it('strips illegal XML 1.0 control characters', () => {
+  it('strips illegal XML 1.0 control characters, unpaired surrogates, and normalizes newlines', () => {
     expect(escapeXml('Hello\u0000\u0007World')).toBe('HelloWorld')
+    expect(escapeXml('Bad\uD800Mid\uDC00End')).toBe('BadMidEnd')
+    expect(escapeXml('Line1\r\nLine2\nLine3')).toBe('Line1 Line2 Line3')
   })
 
   it('preserves Korean, Japanese, and emoji characters safely', () => {
@@ -21,6 +23,7 @@ describe('formatCompactNumber', () => {
   it('formats small, thousand, and million numbers cleanly', () => {
     expect(formatCompactNumber(0)).toBe('0')
     expect(formatCompactNumber(-5)).toBe('0')
+    expect(formatCompactNumber(Number.NaN)).toBe('0')
     expect(formatCompactNumber(42)).toBe('42')
     expect(formatCompactNumber(999)).toBe('999')
     expect(formatCompactNumber(1000)).toBe('1K')
@@ -43,7 +46,7 @@ describe('measureVisualWidth & truncateByVisualWidth', () => {
     expect(truncateByVisualWidth('지니노트', 4)).toBe('지니노트')
   })
 
-  it('truncates long Korean + English app names without splitting surrogate pairs', () => {
+  it('truncates long Korean, ZWJ emoji, flags, and NFD strings without corrupting grapheme clusters', () => {
     const truncated = truncateByVisualWidth('가나다라마바사아자차카타파하', 6)
     expect(truncated.endsWith('…')).toBe(true)
     expect(measureVisualWidth(truncated)).toBeLessThanOrEqual(6)
@@ -51,5 +54,16 @@ describe('measureVisualWidth & truncateByVisualWidth', () => {
     const emojiText = truncateByVisualWidth('🚀🔥✨🎉💡📱🎯', 4)
     expect(emojiText).toBe('🚀🔥✨…')
     expect(measureVisualWidth(emojiText)).toBeLessThanOrEqual(4)
+
+    const zwjTruncated = truncateByVisualWidth('👨‍👩‍👧‍👦🇰🇷🇺🇸🚀✨', 3)
+    expect(zwjTruncated).toBe('👨‍👩‍👧‍👦🇰🇷…')
+
+    const nfdKorean = '가나다라마'.normalize('NFD')
+    const nfdTruncated = truncateByVisualWidth(nfdKorean, 3)
+    expect(nfdTruncated).toBe('가나…')
+
+    expect(truncateByVisualWidth('Hello', Number.NaN)).toBe('')
+    expect(truncateByVisualWidth('Hello', 0)).toBe('')
+    expect(truncateByVisualWidth('Hello', 0.5)).toBe('')
   })
 })

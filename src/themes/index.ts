@@ -17,18 +17,29 @@ export interface CardTheme {
   pillBg: string
 }
 
+export interface ThemeDefinition extends CardTheme {
+  /** Display label used automatically by the Web Builder */
+  label: string
+  /** Surface brightness used automatically by the Web Builder preview backdrop */
+  appearance: 'light' | 'dark'
+}
+
 export const THEMES = {
   'apple-light': {
+    label: 'Light',
+    appearance: 'light',
     bg: '#ffffff',
     border: '#e0e0e0',
     title: '#1d1d1f',
     textPrimary: '#1d1d1f',
-    textMuted: '#7a7a7a',
+    textMuted: '#6e6e73',
     accent: '#0066cc',
     star: '#1d1d1f',
     pillBg: '#f5f5f7',
   },
   'apple-dark': {
+    label: 'Dark',
+    appearance: 'dark',
     bg: '#272729',
     border: '#3a3a3d',
     title: '#ffffff',
@@ -39,6 +50,8 @@ export const THEMES = {
     pillBg: '#2a2a2c',
   },
   'github-dark': {
+    label: 'GitHub Dark',
+    appearance: 'dark',
     bg: '#0D1117',
     border: '#30363D',
     title: '#ffffff',
@@ -49,26 +62,28 @@ export const THEMES = {
     pillBg: '#161b22',
   },
   transparent: {
+    label: 'Transparent',
+    appearance: 'light',
     bg: 'none',
     border: 'rgba(122, 122, 122, 0.28)',
     title: '#1d1d1f',
     textPrimary: '#1d1d1f',
-    textMuted: '#6e6e73',
+    textMuted: '#5c5c61',
     accent: '#0066cc',
     star: '#1d1d1f',
     pillBg: 'rgba(142, 142, 147, 0.16)',
   },
-} as const satisfies Record<string, CardTheme>
+} as const satisfies Record<string, ThemeDefinition>
 
 /**
- * Dark-mode palette paired with `transparent` so transparent cards remain crisp on dark backgrounds.
+ * Dark-mode palette paired with `transparent` so transparent cards remain WCAG AA crisp on dark backgrounds.
  */
 export const TRANSPARENT_DARK_THEME: CardTheme = {
   bg: 'none',
   border: 'rgba(255, 255, 255, 0.2)',
   title: '#ffffff',
   textPrimary: '#f5f5f7',
-  textMuted: '#a1a1a6',
+  textMuted: '#b8b8be',
   accent: '#2997ff',
   star: '#ffffff',
   pillBg: 'rgba(255, 255, 255, 0.12)',
@@ -84,6 +99,14 @@ export const DEFAULT_THEME: ThemeName = 'auto'
 
 export function isThemeName(value: string): value is ThemeName {
   return value === 'auto' || Object.prototype.hasOwnProperty.call(THEMES, value)
+}
+
+export function getThemeLabel(name: ThemeName): string {
+  return name === 'auto' ? 'Auto (Light / Dark)' : THEMES[name].label
+}
+
+export function getThemeAppearance(name: ThemeName): 'auto' | 'light' | 'dark' {
+  return name === 'auto' ? 'auto' : THEMES[name].appearance
 }
 
 export function resolveTheme(name?: string): {

@@ -54,6 +54,10 @@ function assertValidSvg(svg: string): void {
   expect(svg.endsWith('</svg>')).toBe(true)
   expect(svg).toContain('viewBox="0 0 495 195"')
   expect(XMLValidator.validate(svg)).toBe(true)
+  // Strict XML 1.0 well-formedness: no illegal controls, unpaired surrogates, or CDATA close sequences
+  // eslint-disable-next-line no-control-regex
+  expect(svg).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/)
+  expect(svg).not.toContain(']]>')
   expect(svg).not.toContain('image/webp')
   // Apple design rule: zero decorative gradients and zero weight 500
   expect(svg).not.toContain('<linearGradient')
@@ -109,15 +113,16 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     expect(svg).toContain('2025')
   })
 
-  it('renders valid Mode A 2-app split with mixed rating and cold-start columns', () => {
+  it('renders valid Mode A 2-app split with mixed rating, Release caption, and macOS/visionOS labels', () => {
     const summary = makeSummary([
       makeApp({ trackId: 1, trackName: 'RatedApp', totalRatings: 320, weightedRating: 4.9 }),
       makeApp({
         trackId: 2,
-        trackName: 'NewApp',
+        trackName: 'MacTool',
         totalRatings: 2,
         weightedRating: 0,
-        minimumOsVersion: '17.0',
+        minimumOsVersion: '14.0',
+        platforms: ['Mac'],
       }),
     ])
 
@@ -126,9 +131,26 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     expect(svg).toContain('RatedApp')
     expect(svg).toContain('320 ratings')
     expect(svg).toContain('4.9')
-    expect(svg).toContain('NewApp')
-    expect(svg).toContain('iOS 17.0+')
+    expect(svg).toContain('MacTool')
+    expect(svg).toContain('Compatibility')
+    expect(svg).toContain('macOS 14.0+')
     expect(svg).not.toMatch(/>0\.0\b/)
+
+    const noMinOsSummary = makeSummary([
+      makeApp({ trackId: 1, trackName: 'RatedApp', totalRatings: 320, weightedRating: 4.9 }),
+      makeApp({
+        trackId: 2,
+        trackName: 'FreshApp',
+        totalRatings: 1,
+        weightedRating: 0,
+        minimumOsVersion: undefined,
+        releaseYear: 2025,
+      }),
+    ])
+    const noMinOsSvg = renderCard(noMinOsSummary, { theme: 'apple-light' })
+    assertValidSvg(noMinOsSvg)
+    expect(noMinOsSvg).toContain('Release')
+    expect(noMinOsSvg).toContain('Since 2025')
   })
 
   it('renders valid Mode B Portfolio Dock for 8 apps with max 6 icons and +2 squircle counter', () => {
@@ -142,8 +164,9 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     )
     const summary = makeSummary(apps)
 
-    const svg = renderCard(summary, { theme: 'apple-dark' })
+    const svg = renderCard(summary, { theme: 'apple-dark', title: 'Custom Showcase' })
     assertValidSvg(svg)
+    expect(svg).toContain('aria-label="Custom Showcase')
     expect(svg).toContain('Shipped Apps')
     expect(svg).toContain('Avg Rating')
     expect(svg).toContain('Total Ratings')
@@ -169,29 +192,31 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     expect(svg).not.toContain('Total Ratings')
   })
 
-  it('enforces Guardrails #1, #2, #3: blocks external URLs, blocks WebP, and XML-escapes special chars', () => {
+  it('enforces Guardrails #1, #2, #3: blocks external/unsafe URLs, WebP, surrogates, and XML-escapes special chars', () => {
     const dangerousApp = makeApp({
-      trackName: `Notes & <Tasks> "Pro" 'KR'`,
+      trackName: `Notes & <Tasks> "Pro" 'KR'\uD800`,
       artistName: `A&B <Labs>`,
       primaryGenreName: `Photo & Video`,
-      artworkUrl100: 'https://is1-ssl.mzstatic.com/external-blocked.png',
+      artworkUrl100: 'javascript:alert(1)',
       iconDataUri: 'data:image/webp;base64,UklGRh4AAABXRUJQ',
     })
     const summary = makeSummary([dangerousApp], { developerName: `A&B <Labs>` })
 
-    const svg = renderCard(summary, { title: `Genie & <Friends>` })
+    const svg = renderCard(summary, { title: `Genie & <Friends>`, allowExternalIcons: true })
     assertValidSvg(svg)
-    expect(svg).not.toContain('https://is1-ssl.mzstatic.com/external-blocked.png')
+    expect(svg).not.toContain('javascript:')
     expect(svg).not.toContain('image/webp')
     expect(svg).toContain('&amp;')
     expect(svg).toContain('&lt;')
   })
 
-  it('renders valid fallback error card for empty results and explicit error calls', () => {
+  it('renders valid fallback error card with colorScheme support for empty results and explicit errors', () => {
     const emptySummary = makeSummary([], { totalApps: 0, apps: [] })
-    const emptySvg = renderCard(emptySummary)
+    const emptySvg = renderCard(emptySummary, { theme: 'auto', colorScheme: 'dark' })
     assertValidSvg(emptySvg)
     expect(emptySvg).toContain('No App Store Apps Found')
+    expect(emptySvg).toContain('#0D1117')
+    expect(emptySvg).not.toContain('<style>')
 
     const errSvg = renderErrorCard({
       message: 'Failed fetching <iTunes> & API',

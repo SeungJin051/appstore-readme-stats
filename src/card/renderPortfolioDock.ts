@@ -1,6 +1,11 @@
 import type { PortfolioSummary } from '@/services/itunes/aggregator'
 import { MAX_DOCK_ICONS } from '@/services/itunes/schema'
-import { escapeXml, formatCompactNumber, truncateByVisualWidth } from '@/shared/xml'
+import {
+  escapeXml,
+  formatCompactNumber,
+  measureVisualWidth,
+  truncateByVisualWidth,
+} from '@/shared/xml'
 import type { RenderLayoutOptions } from './renderSpotlight'
 import {
   buildAutoThemeStyle,
@@ -52,7 +57,7 @@ function buildPortfolioStats(
     if (!hide.has('genre')) {
       columns.push({
         caption: 'Category',
-        value: truncateByVisualWidth(summary.topGenre, 8.5),
+        value: truncateByVisualWidth(summary.topGenre, 7.2),
       })
     } else if (columns.length < 4) {
       columns.push({
@@ -69,7 +74,7 @@ function buildPortfolioStats(
     if (!hide.has('genre')) {
       columns.push({
         caption: 'Category',
-        value: truncateByVisualWidth(summary.topGenre, 9.5),
+        value: truncateByVisualWidth(summary.topGenre, 8.2),
       })
     }
 
@@ -98,8 +103,6 @@ export function renderPortfolioDockCard(
 ): string {
   const { theme, darkTheme, isAuto, title, hide, allowExternalIcons } = options
 
-  const displayName = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 22))
-
   const rightMetaParts: string[] = []
   if (!hide.has('since') && summary.sinceYear) {
     rightMetaParts.push(`Since ${summary.sinceYear}`)
@@ -108,7 +111,12 @@ export function renderPortfolioDockCard(
   if (stores) {
     rightMetaParts.push(stores)
   }
-  const rightMeta = escapeXml(rightMetaParts.join(' · '))
+  const rightMetaRaw = rightMetaParts.join(' · ')
+  const rightMeta = escapeXml(rightMetaRaw)
+
+  const displayOwner = title ?? summary.developerName
+  const headerBudget = Math.max(9.5, 22 - measureVisualWidth(rightMetaRaw) * 0.68)
+  const displayName = escapeXml(truncateByVisualWidth(displayOwner, headerBudget))
 
   const stats = buildPortfolioStats(summary, options)
   const stripLeft = 24
@@ -131,7 +139,8 @@ export function renderPortfolioDockCard(
           `<text class="as-primary" x="${(cx + 8).toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(stat.value)}</text>`,
         ].join('')
       } else {
-        const fontSize = stat.value.length > 9 ? 15.5 : stat.value.length > 6 ? 17 : 21
+        const visualUnits = measureVisualWidth(stat.value)
+        const fontSize = visualUnits > 6.5 ? 14.5 : visualUnits > 4.6 ? 16.5 : 21
         const fontFam = fontSize >= 19 ? FONT_DISPLAY : FONT_TEXT
         valueSvg = `<text class="as-primary" x="${cx.toFixed(1)}" y="104" text-anchor="middle" fill="${theme.textPrimary}" font-family="${fontFam}" font-size="${fontSize}" font-weight="600" letter-spacing="-0.32">${escapeXml(stat.value)}</text>`
       }
@@ -182,7 +191,7 @@ export function renderPortfolioDockCard(
   const ecosystemSvg = `<text class="as-muted" x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
   const ariaLabel = escapeXml(
-    `${summary.developerName} App Store portfolio — ${summary.totalApps} shipped apps`
+    `${displayOwner} App Store portfolio — ${summary.totalApps} shipped apps`
   )
 
   return [

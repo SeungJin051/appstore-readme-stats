@@ -29,9 +29,10 @@ export function renderCard(summary: PortfolioSummary, options: RenderCardOptions
     const stores = summary.countriesQueried.map(c => c.toUpperCase()).join(', ') || 'US'
     return renderErrorCard({
       theme: options.theme,
+      colorScheme: options.colorScheme,
       title: 'No App Store Apps Found',
-      message: `Could not find any software apps in storefronts: ${stores}.`,
-      hint: 'If your app is regional (e.g. Korea), set countries: kr,us in your workflow.',
+      message: `No apps found in: ${stores}.`,
+      hint: 'For regional apps, set countries: kr,us.',
     })
   }
 
