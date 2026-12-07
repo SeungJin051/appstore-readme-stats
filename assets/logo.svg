@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <path d="M 17.92,0 L 46.08,0 C 57.92,0 64,6.08 64,17.92 L 64,46.08 C 64,57.92 57.92,64 46.08,64 L 17.92,64 C 6.08,64 0,57.92 0,46.08 L 0,17.92 C 0,6.08 6.08,0 17.92,0 Z" fill="#0066cc"/>
-  <rect x="17" y="31" width="7" height="17" rx="3.5" fill="#ffffff"/>
-  <rect x="28.5" y="23" width="7" height="25" rx="3.5" fill="#ffffff"/>
-  <rect x="40" y="16" width="7" height="32" rx="3.5" fill="#ffffff"/>
+  <style>
+    .bg{fill:#18181b;stroke:#27272a}
+    @media (prefers-color-scheme:dark){.bg{fill:#18181b;stroke:#3f3f46}}
+  </style>
+  <path class="bg" d="M 17.92,0.75 L 46.08,0.75 C 57.5,0.75 63.25,6.5 63.25,17.92 L 63.25,46.08 C 63.25,57.5 57.5,63.25 46.08,63.25 L 17.92,63.25 C 6.5,63.25 0.75,57.5 0.75,46.08 L 0.75,17.92 C 0.75,6.5 6.5,0.75 17.92,0.75 Z" fill="#18181b" stroke="#27272a" stroke-width="1.5"/>
+  <path d="M 19 46 L 32 17 L 45 46" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 25.5 37.5 H 38.5" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round" stroke-opacity="0.72"/>
 </svg>

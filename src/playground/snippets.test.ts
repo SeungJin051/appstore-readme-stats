@@ -72,4 +72,58 @@ describe('playground snippet generators', () => {
       'https://github.com/SeungJin051/SeungJin051/edit/main/README.md'
     )
   })
+
+  it('supports App Store card click destination and optional App Store links row below card', () => {
+    const baseOpts = {
+      githubUsername: 'SeungJin051',
+      artistId: '362057950',
+      apps: ['6473753684', '6448311069'],
+      countries: ['kr', 'us'],
+      themes: ['auto'] as const,
+      hide: [],
+      targetBranch: 'appstore-stats',
+      appLinks: [
+        { trackId: 6473753684, trackName: 'Claude by Anthropic' },
+        { trackId: 6448311069, trackName: 'ChatGPT' },
+      ],
+    }
+
+    const mdWithRepoAndAppLinks = generateReadmeMarkdownSnippet(
+      { ...baseOpts, themes: [...baseOpts.themes], cardLinkTarget: 'repo', includeAppLinks: true },
+      'auto'
+    )
+    expect(mdWithRepoAndAppLinks).toContain(`](${REPO_URL})`)
+    expect(mdWithRepoAndAppLinks).toContain(
+      '[Claude by Anthropic](https://apps.apple.com/kr/app/id6473753684) · [ChatGPT](https://apps.apple.com/kr/app/id6448311069)'
+    )
+
+    const mdWithDevLink = generateReadmeMarkdownSnippet(
+      { ...baseOpts, themes: [...baseOpts.themes], cardLinkTarget: 'appstore' },
+      'auto'
+    )
+    expect(mdWithDevLink).toContain('](https://apps.apple.com/kr/developer/id362057950)')
+
+    const mdWithSingleAppLink = generateReadmeMarkdownSnippet(
+      {
+        ...baseOpts,
+        artistId: undefined,
+        apps: ['6754769898'],
+        themes: [...baseOpts.themes],
+        cardLinkTarget: 'appstore',
+      },
+      'auto'
+    )
+    expect(mdWithSingleAppLink).toContain('](https://apps.apple.com/kr/app/id6754769898)')
+
+    const pictureWithAppLinks = generateReadmePictureSnippet({
+      ...baseOpts,
+      themes: ['apple-light', 'github-dark'],
+      cardLinkTarget: 'repo',
+      includeAppLinks: true,
+    })
+    expect(pictureWithAppLinks).toContain(`<a href="${REPO_URL}">`)
+    expect(pictureWithAppLinks).toContain(
+      '<a href="https://apps.apple.com/kr/app/id6473753684">Claude by Anthropic</a>'
+    )
+  })
 })

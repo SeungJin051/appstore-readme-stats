@@ -56,6 +56,10 @@ export interface PlaygroundCopy {
   tabPicture: string
   tabMarkdown: string
   tabSideBySide: string
+  cardLinkLabel: string
+  cardLinkRepo: string
+  cardLinkAppStore: string
+  includeAppLinksLabel: string
   copySnippet: string
   faqTitle: string
   faqs: Array<{ q: string; a: string }>
@@ -129,6 +133,10 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     tabPicture: 'GitHub Theme Sync (<picture>)',
     tabMarkdown: 'Markdown (1-Line Auto)',
     tabSideBySide: '2-Column Side-by-Side',
+    cardLinkLabel: 'Card click link:',
+    cardLinkRepo: 'Project Repo',
+    cardLinkAppStore: 'App Store',
+    includeAppLinksLabel: 'Add App Store links under card',
     copySnippet: 'Copy Snippet',
     faqTitle: 'Quick troubleshooting',
     faqs: [
@@ -214,6 +222,10 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     tabPicture: 'GitHub 테마 연동 (<picture>)',
     tabMarkdown: 'Markdown (1줄 자동 전환)',
     tabSideBySide: '2열 나란히 배치',
+    cardLinkLabel: '카드 클릭 이동:',
+    cardLinkRepo: '프로젝트 레포',
+    cardLinkAppStore: 'App Store',
+    includeAppLinksLabel: '카드 아래 앱스토어 링크 줄 추가',
     copySnippet: '코드 복사',
     faqTitle: '자주 겪는 문제 빠른 해결',
     faqs: [

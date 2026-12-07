@@ -14,6 +14,8 @@ import {
   generateSideBySideSnippet,
   generateWorkflowYaml,
   REPO_URL,
+  resolveAppLinkEntries,
+  type CardLinkTarget,
 } from './snippets'
 
 const THEME_LABELS: Record<ThemeName, string> = {
@@ -43,6 +45,8 @@ export function App() {
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>(SAMPLE_PRESETS[0]!.id)
   const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
+  const [cardLinkTarget, setCardLinkTarget] = useState<CardLinkTarget>('repo')
+  const [includeAppLinks, setIncludeAppLinks] = useState(false)
 
   // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
@@ -205,6 +209,15 @@ export function App() {
       title: customTitle.trim() || undefined,
       hide: hideOptions,
       targetBranch,
+      cardLinkTarget,
+      includeAppLinks,
+      appLinks:
+        hasValidLiveIds && !liveSummary
+          ? []
+          : previewSummary.apps.map(app => ({
+              trackId: app.trackId,
+              trackName: app.trackName,
+            })),
     }),
     [
       githubUsername,
@@ -216,8 +229,15 @@ export function App() {
       customTitle,
       hideOptions,
       targetBranch,
+      cardLinkTarget,
+      includeAppLinks,
+      hasValidLiveIds,
+      liveSummary,
+      previewSummary.apps,
     ]
   )
+
+  const previewAppLinks = useMemo(() => resolveAppLinkEntries(snippetConfig), [snippetConfig])
 
   const workflowYaml = useMemo(() => generateWorkflowYaml(snippetConfig), [snippetConfig])
   const readmeHtml = useMemo(() => generateReadmePictureSnippet(snippetConfig), [snippetConfig])
@@ -287,8 +307,40 @@ export function App() {
       {/* Global Nav — ultra-thin pure black (#000000, 44px) */}
       <nav className="apple-global-nav" aria-label="Global">
         <div className="mx-auto max-w-[980px] h-full px-5 flex items-center justify-between">
-          <a href="#hero" className="text-white no-underline font-semibold">
-            appstore-readme-stats
+          <a
+            href="#hero"
+            className="inline-flex items-center gap-2 text-white no-underline font-semibold"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <path
+                d="M 17.92,1 L 46.08,1 C 57.3,1 63,6.7 63,17.92 L 63,46.08 C 63,57.3 57.3,63 46.08,63 L 17.92,63 C 6.7,63 1,57.3 1,46.08 L 1,17.92 C 1,6.7 6.7,1 17.92,1 Z"
+                fill="#18181b"
+                stroke="#3f3f46"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M 19 46 L 32 17 L 45 46"
+                stroke="#ffffff"
+                strokeWidth="5.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 25.5 37.5 H 38.5"
+                stroke="#ffffff"
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                strokeOpacity="0.72"
+              />
+            </svg>
+            <span>appstore-readme-stats</span>
           </a>
           <div className="flex items-center gap-5">
             <a href="#configure" className="text-[#cccccc] hover:text-white no-underline">
@@ -373,7 +425,7 @@ export function App() {
             {/* Product Artifact Stage */}
             <div className="mt-12 sm:mt-14 flex flex-col items-center">
               <div
-                className="w-full max-w-[620px] rounded-[18px] px-6 py-10 flex items-center justify-center transition-colors duration-200"
+                className="w-full max-w-[620px] rounded-[18px] px-6 py-10 flex flex-col items-center justify-center transition-colors duration-200"
                 style={{
                   backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
                 }}
@@ -382,6 +434,27 @@ export function App() {
                   className="svg-stage w-full max-w-[495px]"
                   dangerouslySetInnerHTML={{ __html: previewSvg }}
                 />
+                {includeAppLinks && previewAppLinks.length > 0 && (
+                  <div
+                    className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] max-w-[495px]"
+                    style={{ color: backdrop === 'dark' ? '#8b949e' : '#7a7a7a' }}
+                  >
+                    {previewAppLinks.map((entry, idx) => (
+                      <span key={entry.url} className="inline-flex items-center gap-2">
+                        {idx > 0 && <span aria-hidden="true">·</span>}
+                        <a
+                          href={entry.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="no-underline hover:underline"
+                          style={{ color: backdrop === 'dark' ? '#2997ff' : '#0066cc' }}
+                        >
+                          {entry.label}
+                        </a>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Quiet preset & download controls directly below the artifact */}
@@ -824,6 +897,48 @@ export function App() {
                       >
                         {t.tabSideBySide}
                       </button>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[#cccccc]">
+                      <div className="inline-flex items-center gap-2">
+                        <span className="text-[#999999]">{t.cardLinkLabel}</span>
+                        <button
+                          type="button"
+                          id="link-target-repo"
+                          onClick={() => setCardLinkTarget('repo')}
+                          className={`cursor-pointer bg-transparent border-0 p-0 ${
+                            cardLinkTarget === 'repo'
+                              ? 'text-[#2997ff] font-semibold'
+                              : 'text-[#cccccc] font-normal'
+                          }`}
+                        >
+                          {t.cardLinkRepo}
+                        </button>
+                        <span className="text-white/25">/</span>
+                        <button
+                          type="button"
+                          id="link-target-appstore"
+                          onClick={() => setCardLinkTarget('appstore')}
+                          className={`cursor-pointer bg-transparent border-0 p-0 ${
+                            cardLinkTarget === 'appstore'
+                              ? 'text-[#2997ff] font-semibold'
+                              : 'text-[#cccccc] font-normal'
+                          }`}
+                        >
+                          {t.cardLinkAppStore}
+                        </button>
+                      </div>
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          id="toggle-app-links"
+                          type="checkbox"
+                          checked={includeAppLinks}
+                          onChange={e => setIncludeAppLinks(e.target.checked)}
+                          className="accent-[#0071e3] cursor-pointer"
+                        />
+                        <span className={includeAppLinks ? 'text-white font-semibold' : ''}>
+                          {t.includeAppLinksLabel}
+                        </span>
+                      </label>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
