@@ -1,4 +1,9 @@
-import { parseActionConfig, writeGitHubOutputs } from './config'
+import {
+  escapeGitHubCommandData,
+  formatActionError,
+  parseActionConfig,
+  writeGitHubOutputs,
+} from './config'
 import { runCardGeneration } from './runner'
 
 async function main(): Promise<void> {
@@ -10,8 +15,7 @@ async function main(): Promise<void> {
       app_count: String(result.summary?.totalApps ?? 0),
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    console.error(`::error::${message}`)
+    console.error(`::error::${escapeGitHubCommandData(formatActionError(error))}`)
     process.exitCode = 1
   }
 }

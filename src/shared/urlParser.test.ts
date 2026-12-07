@@ -40,4 +40,20 @@ describe('parseAppStoreInput', () => {
       unrecognized: ['not-a-url'],
     })
   })
+
+  it('supports geo.itunes.apple.com, /artist/ URLs, surrounding punctuation, and custom maxApps', () => {
+    const result = parseAppStoreInput(
+      '(https://geo.itunes.apple.com/us/artist/google/id281956209), <https://geo.apps.apple.com/gb/app/demo/id999888777>.'
+    )
+    expect(result).toEqual({
+      artistId: '281956209',
+      apps: ['999888777'],
+      countries: ['us', 'gb'],
+      unrecognized: [],
+    })
+
+    const manyIds = Array.from({ length: 20 }, (_, i) => String(10000 + i)).join(', ')
+    expect(parseAppStoreInput(manyIds).apps).toHaveLength(15)
+    expect(parseAppStoreInput(manyIds, { maxApps: 50 }).apps).toHaveLength(20)
+  })
 })

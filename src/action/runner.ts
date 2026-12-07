@@ -6,7 +6,7 @@ import { fetchPortfolioSummary, type PortfolioSummary } from '@/services/itunes/
 import { inlineTopAppIcons } from '@/services/itunes/iconFetcher'
 import type { ActionConfig } from './config'
 import {
-  buildAuthenticatedRemoteUrl,
+  buildRemoteUrl,
   publishSvgsToBranch,
   type GeneratedSvgAsset,
   type PublishBranchResult,
@@ -49,20 +49,27 @@ export async function runCardGeneration(
     )
 
     const appsWithIcons = await inlineTopAppIcons(rawSummary.apps, { fetchImpl })
-    summary = {
+    const enrichedSummary: PortfolioSummary = {
       ...rawSummary,
       apps: appsWithIcons,
     }
+    summary = enrichedSummary
 
-    if (summary.totalApps === 0 && !config.fallbackOnError) {
-      throw new Error(
-        `No App Store software apps found in storefronts (${config.countries.join(', ')}). Verify artist_id/apps and countries.`
+    if (enrichedSummary.totalApps === 0) {
+      if (!config.fallbackOnError) {
+        throw new Error(
+          `No App Store software apps found in storefronts (${config.countries.join(', ')}). Verify artist_id/apps and countries.`
+        )
+      }
+      usedFallback = true
+      logger.warn(
+        `[appstore-readme-stats] No apps found in storefronts (${config.countries.join(', ')}); writing fallback status card.`
       )
     }
 
     assets = config.themes.map(theme => ({
       filename: `appstore-${theme}.svg`,
-      content: renderCard(summary!, {
+      content: renderCard(enrichedSummary, {
         theme,
         title: config.title,
         hide: config.hide,
@@ -100,11 +107,16 @@ export async function runCardGeneration(
 
   let publishResult: PublishBranchResult | undefined
   if (config.targetBranch) {
+    if (config.targetBranch === 'main' || config.targetBranch === 'master') {
+      logger.warn(
+        `[appstore-readme-stats] target_branch is set to "${config.targetBranch}". Using a dedicated branch like "appstore-stats" is strongly recommended.`
+      )
+    }
+
+    const usesDefaultRemote = !options.remoteUrlOverride
     const remoteUrl =
       options.remoteUrlOverride ??
-      (config.repository && config.token
-        ? buildAuthenticatedRemoteUrl(config.serverUrl, config.repository, config.token)
-        : '')
+      (config.repository && config.token ? buildRemoteUrl(config.serverUrl, config.repository) : '')
 
     if (!remoteUrl) {
       throw new Error(
@@ -117,6 +129,8 @@ export async function runCardGeneration(
       targetBranch: config.targetBranch,
       commitMessage: config.commitMessage,
       remoteUrl,
+      authServerUrl: usesDefaultRemote ? config.serverUrl : undefined,
+      authToken: usesDefaultRemote ? config.token : undefined,
       secretToMask: config.token || undefined,
     })
 

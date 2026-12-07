@@ -1,20 +1,24 @@
-import { z } from 'zod'
+import * as z from 'zod'
+import {
+  MAX_APPS_INPUT,
+  MAX_COUNTRIES,
+  MAX_DOCK_ICONS,
+  MAX_EXCLUDE_APPS_INPUT,
+} from '@/shared/constants'
 import { DEFAULT_THEME, isThemeName, type ThemeName } from '@/themes'
 
-export const MAX_COUNTRIES = 5
-export const MAX_APPS_INPUT = 15
-export const MAX_DOCK_ICONS = 6
+export { MAX_APPS_INPUT, MAX_COUNTRIES, MAX_DOCK_ICONS, MAX_EXCLUDE_APPS_INPUT }
 
 export const HIDE_OPTIONS = ['ratings', 'reviews', 'genre', 'since'] as const
 export type HideOption = (typeof HIDE_OPTIONS)[number]
 
-const NUMERIC_ID_REGEX = /^\d+$/
+const NUMERIC_ID_REGEX = /^[1-9]\d{0,14}$/
 const COUNTRY_CODE_REGEX = /^[a-z]{2}$/
 
 function splitCommaList(value: string | string[] | undefined): string[] {
   if (!value) return []
-  const items = Array.isArray(value) ? value : value.split(/[\s,]+/)
-  return items.map(s => s.trim()).filter(Boolean)
+  const items = Array.isArray(value) ? value : String(value).split(/[\s,]+/)
+  return items.map(s => String(s).trim()).filter(Boolean)
 }
 
 function dedupePreserveOrder<T>(items: T[]): T[] {
@@ -28,6 +32,15 @@ function dedupePreserveOrder<T>(items: T[]): T[] {
   }
   return result
 }
+
+const httpsUrlOptional = z
+  .string()
+  .url()
+  .refine(value => /^https:\/\//i.test(value), { message: 'Artwork URL must use https://' })
+  .optional()
+  .catch(undefined)
+
+const optionalNonEmptyString = z.string().min(1).optional().catch(undefined)
 
 export interface RawPortfolioInput {
   artistId?: string
@@ -64,8 +77,8 @@ export const PortfolioInputSchema = z
           message: 'Each excluded app ID must be numeric (e.g. 123456789)',
         })
       )
-      .max(50, {
-        message: 'At most 50 excluded app IDs are supported',
+      .max(MAX_EXCLUDE_APPS_INPUT, {
+        message: `At most ${MAX_EXCLUDE_APPS_INPUT} excluded app IDs are supported`,
       }),
     countries: z
       .array(
@@ -87,7 +100,8 @@ export const PortfolioInputSchema = z
     title: z
       .string()
       .trim()
-      .max(80, { message: 'title must be 80 characters or fewer' })
+      .transform(v => v.replace(/[\r\n]+/g, ' ').trim())
+      .refine(v => v.length <= 80, { message: 'title must be 80 characters or fewer' })
       .optional()
       .transform(v => (v === '' ? undefined : v)),
     hide: z.array(z.enum(HIDE_OPTIONS)),
@@ -122,9 +136,9 @@ export function parsePortfolioInput(raw: RawPortfolioInput): PortfolioInput {
 
 export const ItunesArtistRecordSchema = z.object({
   wrapperType: z.literal('artist'),
-  artistId: z.number().optional(),
+  artistId: z.number().optional().catch(undefined),
   artistName: z.string().min(1),
-  primaryGenreName: z.string().optional(),
+  primaryGenreName: optionalNonEmptyString,
 })
 
 export const ItunesSoftwareRecordSchema = z.object({
@@ -132,26 +146,21 @@ export const ItunesSoftwareRecordSchema = z.object({
   kind: z.enum(['software', 'mac-software']),
   trackId: z.number().int().positive(),
   trackName: z.string().min(1),
-  artistId: z.number().optional(),
-  artistName: z.string().optional(),
-  sellerName: z.string().optional(),
-  artworkUrl100: z.string().url().optional(),
-  artworkUrl512: z.string().url().optional(),
-  artworkUrl60: z.string().url().optional(),
-  primaryGenreName: z.string().optional(),
-  genres: z.array(z.string()).optional(),
-  version: z.string().optional(),
-  minimumOsVersion: z.string().optional(),
-  releaseDate: z.string().optional(),
-  currentVersionReleaseDate: z.string().optional(),
-  averageUserRating: z.number().min(0).max(5).optional(),
-  averageUserRatingForCurrentVersion: z.number().min(0).max(5).optional(),
-  userRatingCount: z.number().int().nonnegative().optional(),
-  userRatingCountForCurrentVersion: z.number().int().nonnegative().optional(),
-  supportedDevices: z.array(z.string()).optional(),
-  formattedPrice: z.string().optional(),
-  languageCodesISO2A: z.array(z.string()).optional(),
-  fileSizeBytes: z.union([z.string(), z.number()]).optional(),
+  artistId: z.number().optional().catch(undefined),
+  artistName: optionalNonEmptyString,
+  sellerName: optionalNonEmptyString,
+  artworkUrl100: httpsUrlOptional,
+  artworkUrl512: httpsUrlOptional,
+  artworkUrl60: httpsUrlOptional,
+  primaryGenreName: optionalNonEmptyString,
+  genres: z.array(z.string()).optional().catch(undefined),
+  version: optionalNonEmptyString,
+  minimumOsVersion: optionalNonEmptyString,
+  releaseDate: optionalNonEmptyString,
+  currentVersionReleaseDate: optionalNonEmptyString,
+  averageUserRating: z.number().min(0).max(5).optional().catch(undefined),
+  userRatingCount: z.number().int().nonnegative().optional().catch(undefined),
+  supportedDevices: z.array(z.string()).optional().catch(undefined),
 })
 
 export type ItunesArtistRecord = z.infer<typeof ItunesArtistRecordSchema>

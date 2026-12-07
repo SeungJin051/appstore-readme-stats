@@ -136,4 +136,35 @@ describe('iconFetcher (Safari-safe Base64 inlining)', () => {
     expect(requested).toEqual([upgradedUrl, thumbUrl])
     expect(uri).toMatch(/^data:image\/jpeg;base64,/)
   })
+
+  it('rejects spoofed HTML, truncated 4-byte PNG, http: URLs, >256 KiB payloads, and avoids upgrading non-mzstatic hosts', async () => {
+    const htmlBytes = new TextEncoder().encode('<html><body>not an image</body></html>')
+    expect(detectSupportedImageMime(htmlBytes, 'image/png')).toBeNull()
+
+    const fakeShortPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x00])
+    expect(detectSupportedImageMime(fakeShortPng, 'image/png')).toBeNull()
+
+    // Non-mzstatic URL should never be rewritten even if it contains mzstatic in query/path
+    const fakeHostUrl = 'https://evil.example/mzstatic.com/100x100bb.jpg'
+    expect(upgradeAppleArtworkUrl(fakeHostUrl)).toBe(fakeHostUrl)
+
+    const mockFetch = vi.fn(async () => new Response(PNG_BYTES, { status: 200 }))
+    expect(
+      await fetchIconAsDataUri('http://is1-ssl.mzstatic.com/100x100bb.png', {
+        fetchImpl: mockFetch as typeof fetch,
+      })
+    ).toBeUndefined()
+    expect(mockFetch).not.toHaveBeenCalled()
+
+    const oversized = new Uint8Array(260 * 1024)
+    oversized.set(PNG_BYTES, 0)
+    const oversizedFetch = vi.fn(
+      async () => new Response(oversized, { status: 200, headers: { 'content-type': 'image/png' } })
+    )
+    expect(
+      await fetchIconAsDataUri('https://is1-ssl.mzstatic.com/large.png', {
+        fetchImpl: oversizedFetch as typeof fetch,
+      })
+    ).toBeUndefined()
+  })
 })

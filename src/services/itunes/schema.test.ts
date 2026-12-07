@@ -50,4 +50,17 @@ describe('parsePortfolioInput', () => {
       /Unsupported theme/i
     )
   })
+
+  it('sanitizes control chars in title and enforces max 50 excludeApps', () => {
+    const parsed = parsePortfolioInput({
+      apps: '123',
+      title: 'Hello\r\nWorld',
+    })
+    expect(parsed.title).toBe('Hello World')
+
+    const fiftyOneExcluded = Array.from({ length: 51 }, (_, i) => String(1000 + i)).join(',')
+    expect(() => parsePortfolioInput({ apps: '123', excludeApps: fiftyOneExcluded })).toThrow(
+      /50 excluded/i
+    )
+  })
 })

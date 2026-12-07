@@ -4,7 +4,9 @@ import {
   buildItunesLookupUrls,
   extractPlatforms,
   fetchPortfolioSummary,
+  recomputeSummaryFromApps,
 } from './aggregator'
+import { ItunesLookupResponseSchema } from './schema'
 
 describe('extractPlatforms', () => {
   it('extracts iPhone, iPad, Mac, and Vision in Apple ecosystem order', () => {
@@ -300,5 +302,118 @@ describe('buildItunesLookupUrls & fetchPortfolioSummary', () => {
     // (4.8*100 + 4.4*100) / 200 = 4.6
     expect(summary.weightedRating).toBe(4.6)
     expect(mockFetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('requests limit=200 for artistId lookups and does not retry permanent 4xx errors', async () => {
+    const urls = buildItunesLookupUrls({ artistId: '281956209', apps: [] }, 'us')
+    expect(urls).toEqual([
+      'https://itunes.apple.com/lookup?id=281956209&country=us&entity=software&limit=200',
+    ])
+
+    const mockFetch404 = vi.fn(async () => new Response('Not Found', { status: 404 }))
+    await expect(
+      fetchPortfolioSummary(
+        { artistId: '281956209', apps: [], countries: ['us'] },
+        { fetchImpl: mockFetch404 as typeof fetch, sleepImpl: async () => {}, maxRetries: 2 }
+      )
+    ).rejects.toThrow(/HTTP 404/i)
+    expect(mockFetch404).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not dilute weighted rating when primary storefront has count > 0 with missing/0 averageUserRating', () => {
+    const summary = aggregateStorefrontResults([
+      {
+        country: 'kr',
+        results: [
+          {
+            wrapperType: 'software',
+            kind: 'software',
+            trackId: 7001,
+            trackName: 'GlobalApp',
+            artistName: 'Dev',
+            averageUserRating: 0,
+            userRatingCount: 50,
+          },
+        ],
+      },
+      {
+        country: 'us',
+        results: [
+          {
+            wrapperType: 'software',
+            kind: 'software',
+            trackId: 7001,
+            trackName: 'GlobalApp',
+            artistName: 'Dev',
+            averageUserRating: 4.8,
+            userRatingCount: 100,
+          },
+        ],
+      },
+    ])
+    expect(summary.totalRatings).toBe(100)
+    expect(summary.weightedRating).toBe(4.8)
+    expect(summary.apps[0]?.weightedRating).toBe(4.8)
+  })
+
+  it('survives null optional fields from Apple iTunes API and recomputes summary after filtering', () => {
+    const parsed = ItunesLookupResponseSchema.parse({
+      resultCount: 1,
+      results: [
+        {
+          wrapperType: 'software',
+          kind: 'software',
+          trackId: 8001,
+          trackName: 'NullSafeApp',
+          artistName: null,
+          primaryGenreName: null,
+          artworkUrl100: 'http://insecure.example/icon.png',
+          averageUserRating: null,
+          userRatingCount: null,
+          supportedDevices: null,
+        },
+      ],
+    })
+    expect(parsed.results).toHaveLength(1)
+    const summary = aggregateStorefrontResults([{ country: 'us', results: parsed.results }])
+    expect(summary.totalApps).toBe(1)
+    expect(summary.apps[0]?.artworkUrl100).toBe('')
+
+    const twoAppSummary = aggregateStorefrontResults([
+      {
+        country: 'us',
+        results: [
+          {
+            wrapperType: 'software',
+            kind: 'software',
+            trackId: 1,
+            trackName: 'Alpha',
+            primaryGenreName: 'Games',
+            releaseDate: '2020-01-01T00:00:00Z',
+            averageUserRating: 4.0,
+            userRatingCount: 100,
+            supportedDevices: ['iPhone15-iPhone15', 'MacDesktop-MacDesktop'],
+          },
+          {
+            wrapperType: 'software',
+            kind: 'software',
+            trackId: 2,
+            trackName: 'Beta',
+            primaryGenreName: 'Productivity',
+            releaseDate: '2024-06-01T00:00:00Z',
+            averageUserRating: 5.0,
+            userRatingCount: 100,
+            supportedDevices: ['iPhone15-iPhone15'],
+          },
+        ],
+      },
+    ])
+    const onlyBeta = twoAppSummary.apps.filter(a => a.trackId === 2)
+    const recomputed = recomputeSummaryFromApps(onlyBeta, twoAppSummary)
+    expect(recomputed.totalApps).toBe(1)
+    expect(recomputed.topGenre).toBe('Productivity')
+    expect(recomputed.sinceYear).toBe(2024)
+    expect(recomputed.platforms).toEqual(['iPhone'])
+    expect(recomputed.weightedRating).toBe(5)
   })
 })

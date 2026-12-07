@@ -1,4 +1,4 @@
-import { MAX_DOCK_ICONS } from './schema'
+import { MAX_DOCK_ICONS } from '@/shared/constants'
 import type { AggregatedApp } from './aggregator'
 
 export interface IconFetchOptions {
@@ -7,15 +7,21 @@ export interface IconFetchOptions {
   maxIcons?: number
 }
 
+export const MAX_ICON_BYTES = 256 * 1024
+
 type SupportedImageMime = 'image/png' | 'image/jpeg'
 
 /**
- * Inspects binary magic bytes to enforce Safari SVG compatibility (PNG/JPEG only; strictly blocks WebP).
+ * Inspects binary magic bytes strictly to enforce Safari SVG compatibility (PNG/JPEG only; blocks WebP & spoofed headers).
  */
 export function detectSupportedImageMime(
   bytes: Uint8Array,
   headerContentType?: string | null
 ): SupportedImageMime | null {
+  if (headerContentType?.toLowerCase().includes('webp')) {
+    return null
+  }
+
   // Reject WebP explicitly (RIFF....WEBP)
   if (
     bytes.length >= 12 &&
@@ -31,13 +37,17 @@ export function detectSupportedImageMime(
     return null
   }
 
-  // PNG magic header: 89 50 4E 47 0D 0A 1A 0A
+  // Full 8-byte PNG signature: 89 50 4E 47 0D 0A 1A 0A
   if (
     bytes.length >= 8 &&
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
     bytes[2] === 0x4e &&
-    bytes[3] === 0x47
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
   ) {
     return 'image/png'
   }
@@ -46,11 +56,6 @@ export function detectSupportedImageMime(
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return 'image/jpeg'
   }
-
-  // Fallback to header ONLY when header explicitly states png/jpeg (never webp)
-  const mime = headerContentType?.split(';')[0]?.trim().toLowerCase()
-  if (mime === 'image/png') return 'image/png'
-  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'image/jpeg'
 
   return null
 }
@@ -66,10 +71,35 @@ export function normalizeArtworkUrlForSafari(url: string): string {
  * Upgrades Apple CDN 60x60/100x100 thumb artwork URLs to 200x200 for crisp 3x Retina rendering.
  */
 export function upgradeAppleArtworkUrl(url: string): string {
-  if (!/mzstatic\.com\/image\/thumb\//i.test(url)) {
+  try {
+    const parsed = new URL(url)
+    if (
+      parsed.protocol !== 'https:' ||
+      !/(^|\.)mzstatic\.com$/i.test(parsed.hostname) ||
+      !parsed.pathname.startsWith('/image/thumb/')
+    ) {
+      return url
+    }
+    const upgradedPath = parsed.pathname.replace(
+      /\/(60x60|100x100)bb\.(jpg|jpeg|png)$/i,
+      '/200x200bb.$2'
+    )
+    if (upgradedPath === parsed.pathname) {
+      return url
+    }
+    parsed.pathname = upgradedPath
+    return parsed.toString()
+  } catch {
     return url
   }
-  return url.replace(/\/(60x60|100x100)bb\.(jpg|jpeg|png)(\?.*)?$/i, '/200x200bb.$2$3')
+}
+
+function isAllowedHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 async function tryFetchDataUri(
@@ -77,6 +107,10 @@ async function tryFetchDataUri(
   fetchImpl: typeof fetch,
   timeoutMs: number
 ): Promise<string | undefined> {
+  if (!isAllowedHttpsUrl(url)) {
+    return undefined
+  }
+
   try {
     const response = await fetchImpl(url, {
       headers: {
@@ -94,8 +128,17 @@ async function tryFetchDataUri(
       return undefined
     }
 
+    const contentLengthHeader = response.headers.get('content-length')
+    if (contentLengthHeader) {
+      const declaredBytes = Number(contentLengthHeader)
+      if (Number.isFinite(declaredBytes) && declaredBytes > MAX_ICON_BYTES) {
+        await response.body?.cancel().catch(() => undefined)
+        return undefined
+      }
+    }
+
     const buffer = await response.arrayBuffer()
-    if (buffer.byteLength === 0) {
+    if (buffer.byteLength === 0 || buffer.byteLength > MAX_ICON_BYTES) {
       return undefined
     }
 
@@ -140,7 +183,7 @@ export async function inlineTopAppIcons(
   apps: AggregatedApp[],
   options: IconFetchOptions = {}
 ): Promise<AggregatedApp[]> {
-  const maxIcons = Math.min(options.maxIcons ?? MAX_DOCK_ICONS, MAX_DOCK_ICONS)
+  const maxIcons = Math.max(0, Math.min(options.maxIcons ?? MAX_DOCK_ICONS, MAX_DOCK_ICONS))
   const targets = apps.slice(0, maxIcons)
 
   const settled = await Promise.allSettled(

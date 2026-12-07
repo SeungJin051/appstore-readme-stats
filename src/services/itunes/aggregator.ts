@@ -9,6 +9,9 @@ import {
 export type ApplePlatform = 'iPhone' | 'iPad' | 'Mac' | 'Vision'
 
 const PLATFORM_ORDER: ApplePlatform[] = ['iPhone', 'iPad', 'Mac', 'Vision']
+const MAX_CONCURRENT_REQUESTS = 3
+const ARTIST_LOOKUP_LIMIT = 200
+const MAX_RETRY_AFTER_MS = 5000
 
 export interface AggregatedApp {
   trackId: number
@@ -54,6 +57,13 @@ export interface FetchOptions {
 
 const ITUNES_LOOKUP_BASE = 'https://itunes.apple.com/lookup'
 
+class NonRetryableItunesError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'NonRetryableItunesError'
+  }
+}
+
 export function extractPlatforms(
   supportedDevices?: string[],
   kind?: 'software' | 'mac-software'
@@ -86,10 +96,11 @@ export function extractPlatforms(
 
 function parseReleaseYear(isoDate?: string): number | undefined {
   if (!isoDate) return undefined
-  const match = /^(\d{4})/.exec(isoDate)
+  const match = /^(\d{4})-\d{2}-\d{2}/.exec(isoDate)
   if (!match) return undefined
   const year = Number(match[1])
-  return Number.isFinite(year) && year >= 2008 && year <= 2100 ? year : undefined
+  const maxYear = new Date().getUTCFullYear() + 1
+  return Number.isFinite(year) && year >= 2008 && year <= maxYear ? year : undefined
 }
 
 function roundToOneDecimal(value: number): number {
@@ -106,6 +117,7 @@ interface InternalAppAccumulator {
   trackId: number
   trackName: string
   artistName: string
+  hasExplicitArtistName: boolean
   primaryGenreName: string
   artworkUrl100: string
   version: string
@@ -131,9 +143,7 @@ export function aggregateStorefrontResults(
   const appMap = new Map<number, InternalAppAccumulator>()
   const countriesQueried: string[] = []
   const queriedSet = new Set<string>()
-  const excludedTrackIds = new Set<number>(
-    (options.excludeApps ?? []).map(id => Number(id)).filter(n => Number.isFinite(n))
-  )
+  const excludedTrackIds = new Set<string>((options.excludeApps ?? []).map(id => String(id).trim()))
 
   for (const payload of payloads) {
     const country = payload.country.toLowerCase()
@@ -162,24 +172,26 @@ export function aggregateStorefrontResults(
       }
 
       const track: ItunesSoftwareRecord = trackParsed.data
-      if (excludedTrackIds.has(track.trackId) || seenTrackIdsInCountry.has(track.trackId)) {
+      if (excludedTrackIds.has(String(track.trackId)) || seenTrackIdsInCountry.has(track.trackId)) {
         continue
       }
       seenTrackIdsInCountry.add(track.trackId)
 
       const count = track.userRatingCount ?? 0
       const rating = track.averageUserRating ?? 0
+      const hasValidRating = count > 0 && rating > 0
       const platforms = extractPlatforms(track.supportedDevices, track.kind)
       const releaseYear = parseReleaseYear(track.releaseDate)
       const artworkUrl = track.artworkUrl100 ?? track.artworkUrl60 ?? track.artworkUrl512 ?? ''
 
       const existing = appMap.get(track.trackId)
       if (!existing) {
+        const explicitArtist = track.artistName ?? track.sellerName
         const acc: InternalAppAccumulator = {
           trackId: track.trackId,
           trackName: track.trackName,
-          artistName:
-            track.artistName ?? track.sellerName ?? primaryArtistName ?? 'App Store Developer',
+          artistName: explicitArtist ?? primaryArtistName ?? 'App Store Developer',
+          hasExplicitArtistName: Boolean(explicitArtist),
           primaryGenreName: track.primaryGenreName ?? track.genres?.[0] ?? 'Utilities',
           artworkUrl100: artworkUrl,
           version: track.version ?? '1.0',
@@ -189,15 +201,15 @@ export function aggregateStorefrontResults(
           currentVersionReleaseDate: track.currentVersionReleaseDate ?? track.releaseDate,
           platforms: new Set(platforms),
           countriesSeen: new Set([country]),
-          ratingWeightedSum: count > 0 && rating > 0 ? rating * count : 0,
-          totalRatings: count > 0 ? count : 0,
+          ratingWeightedSum: hasValidRating ? rating * count : 0,
+          totalRatings: hasValidRating ? count : 0,
         }
         appMap.set(track.trackId, acc)
       } else {
         // Trap B: Same trackId in another storefront — do NOT increment app count; merge platforms & weighted ratings
         if (!existing.countriesSeen.has(country)) {
           existing.countriesSeen.add(country)
-          if (count > 0 && rating > 0) {
+          if (hasValidRating) {
             existing.ratingWeightedSum += rating * count
             existing.totalRatings += count
           }
@@ -208,6 +220,16 @@ export function aggregateStorefrontResults(
         if (!existing.artworkUrl100 && artworkUrl) {
           existing.artworkUrl100 = artworkUrl
         }
+        if (!existing.minimumOsVersion && track.minimumOsVersion) {
+          existing.minimumOsVersion = track.minimumOsVersion
+        }
+        if (
+          track.currentVersionReleaseDate &&
+          parseTimestamp(track.currentVersionReleaseDate) >
+            parseTimestamp(existing.currentVersionReleaseDate)
+        ) {
+          existing.currentVersionReleaseDate = track.currentVersionReleaseDate
+        }
         if (
           releaseYear !== undefined &&
           (existing.releaseYear === undefined || releaseYear < existing.releaseYear)
@@ -215,6 +237,15 @@ export function aggregateStorefrontResults(
           existing.releaseYear = releaseYear
           existing.releaseDate = track.releaseDate
         }
+      }
+    }
+  }
+
+  // Backfill artistName for software records seen before a trailing artist record
+  if (primaryArtistName) {
+    for (const acc of appMap.values()) {
+      if (!acc.hasExplicitArtistName) {
+        acc.artistName = primaryArtistName
       }
     }
   }
@@ -246,7 +277,7 @@ export function aggregateStorefrontResults(
   }))
 
   // Sort apps: if explicit preferred order covers all apps (e.g. Spotlight apps=id1,id2), honor it;
-  // otherwise rank by totalRatings desc, then latest update date desc.
+  // otherwise rank by totalRatings desc, latest update date desc, then deterministic trackId asc.
   const honorPreferredOrder =
     preferredOrderMap.size > 0 &&
     aggregatedApps.length <= 2 &&
@@ -259,7 +290,12 @@ export function aggregateStorefrontResults(
     if (b.totalRatings !== a.totalRatings) {
       return b.totalRatings - a.totalRatings
     }
-    return parseTimestamp(b.currentVersionReleaseDate) - parseTimestamp(a.currentVersionReleaseDate)
+    const tsDiff =
+      parseTimestamp(b.currentVersionReleaseDate) - parseTimestamp(a.currentVersionReleaseDate)
+    if (tsDiff !== 0) {
+      return tsDiff
+    }
+    return a.trackId - b.trackId
   })
 
   // Portfolio-wide weighted average using unrounded per-app weighted sums
@@ -270,29 +306,30 @@ export function aggregateStorefrontResults(
 
   const genreStats = new Map<string, { count: number; ratings: number; firstSeen: number }>()
 
-  let idx = 0
-  for (const acc of appMap.values()) {
-    portfolioTotalRatings += acc.totalRatings
-    portfolioWeightedSum += acc.ratingWeightedSum
-    for (const p of acc.platforms) {
+  aggregatedApps.forEach((app, idx) => {
+    const acc = appMap.get(app.trackId)
+    if (acc) {
+      portfolioTotalRatings += acc.totalRatings
+      portfolioWeightedSum += acc.ratingWeightedSum
+    }
+    for (const p of app.platforms) {
       allPlatforms.add(p)
     }
-    if (acc.releaseYear !== undefined && (sinceYear === undefined || acc.releaseYear < sinceYear)) {
-      sinceYear = acc.releaseYear
+    if (app.releaseYear !== undefined && (sinceYear === undefined || app.releaseYear < sinceYear)) {
+      sinceYear = app.releaseYear
     }
-    const prev = genreStats.get(acc.primaryGenreName)
+    const prev = genreStats.get(app.primaryGenreName)
     if (!prev) {
-      genreStats.set(acc.primaryGenreName, {
+      genreStats.set(app.primaryGenreName, {
         count: 1,
-        ratings: acc.totalRatings,
+        ratings: app.totalRatings,
         firstSeen: idx,
       })
     } else {
       prev.count += 1
-      prev.ratings += acc.totalRatings
+      prev.ratings += app.totalRatings
     }
-    idx += 1
-  }
+  })
 
   let topGenre = 'Apps'
   let bestGenreStat: { count: number; ratings: number; firstSeen: number } | undefined
@@ -328,6 +365,83 @@ export function aggregateStorefrontResults(
   }
 }
 
+/**
+ * Recomputes portfolio summary stats from a filtered subset of AggregatedApp records (used by Playground exclude_apps).
+ */
+export function recomputeSummaryFromApps(
+  apps: AggregatedApp[],
+  base: PortfolioSummary
+): PortfolioSummary {
+  let totalRatings = 0
+  let weightedSum = 0
+  const allPlatforms = new Set<ApplePlatform>()
+  let sinceYear: number | undefined
+  const genreStats = new Map<string, { count: number; ratings: number; firstSeen: number }>()
+
+  apps.forEach((app, idx) => {
+    if (app.totalRatings > 0 && app.weightedRating > 0) {
+      totalRatings += app.totalRatings
+      weightedSum += app.weightedRating * app.totalRatings
+    }
+    for (const p of app.platforms) {
+      allPlatforms.add(p)
+    }
+    if (app.releaseYear !== undefined && (sinceYear === undefined || app.releaseYear < sinceYear)) {
+      sinceYear = app.releaseYear
+    }
+    const prev = genreStats.get(app.primaryGenreName)
+    if (!prev) {
+      genreStats.set(app.primaryGenreName, {
+        count: 1,
+        ratings: app.totalRatings,
+        firstSeen: idx,
+      })
+    } else {
+      prev.count += 1
+      prev.ratings += app.totalRatings
+    }
+  })
+
+  let topGenre = 'Apps'
+  let bestGenreStat: { count: number; ratings: number; firstSeen: number } | undefined
+  for (const [genre, stat] of genreStats.entries()) {
+    if (
+      !bestGenreStat ||
+      stat.count > bestGenreStat.count ||
+      (stat.count === bestGenreStat.count && stat.ratings > bestGenreStat.ratings) ||
+      (stat.count === bestGenreStat.count &&
+        stat.ratings === bestGenreStat.ratings &&
+        stat.firstSeen < bestGenreStat.firstSeen)
+    ) {
+      topGenre = genre
+      bestGenreStat = stat
+    }
+  }
+
+  return {
+    ...base,
+    totalApps: apps.length,
+    weightedRating: totalRatings > 0 ? roundToOneDecimal(weightedSum / totalRatings) : 0,
+    totalRatings,
+    topGenre,
+    platforms: PLATFORM_ORDER.filter(p => allPlatforms.has(p)),
+    sinceYear,
+    apps,
+  }
+}
+
+function computeRetryDelayMs(attempt: number, retryAfterHeader?: string | null): number {
+  if (retryAfterHeader) {
+    const seconds = Number(retryAfterHeader.trim())
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(Math.round(seconds * 1000), MAX_RETRY_AFTER_MS)
+    }
+  }
+  const baseMs = 350 * 2 ** attempt
+  const jitter = 0.75 + Math.random() * 0.5
+  return Math.round(baseMs * jitter)
+}
+
 async function fetchItunesEndpoint(
   url: string,
   options: Required<FetchOptions>
@@ -342,35 +456,70 @@ async function fetchItunesEndpoint(
       })
 
       if (response.status === 429 || response.status >= 500) {
+        const retryAfter = response.headers.get('retry-after')
+        await response.body?.cancel().catch(() => undefined)
         lastError = new Error(`iTunes Lookup HTTP ${response.status}`)
         if (attempt < options.maxRetries) {
-          await options.sleepImpl(350 * 2 ** attempt)
+          await options.sleepImpl(computeRetryDelayMs(attempt, retryAfter))
           continue
         }
         throw lastError
       }
 
       if (!response.ok) {
-        throw new Error(`iTunes Lookup HTTP ${response.status}`)
+        await response.body?.cancel().catch(() => undefined)
+        throw new NonRetryableItunesError(`iTunes Lookup HTTP ${response.status}`)
       }
 
-      const json: unknown = await response.json()
+      let json: unknown
+      try {
+        json = await response.json()
+      } catch {
+        throw new NonRetryableItunesError('Invalid JSON returned by iTunes Lookup API')
+      }
+
       const parsed = ItunesLookupResponseSchema.safeParse(json)
       if (!parsed.success) {
-        throw new Error('Unexpected iTunes Lookup response payload')
+        throw new NonRetryableItunesError('Unexpected iTunes Lookup response payload')
       }
 
       return parsed.data.results
     } catch (error) {
+      if (error instanceof NonRetryableItunesError) {
+        throw error
+      }
       lastError = error
       if (attempt < options.maxRetries) {
-        await options.sleepImpl(350 * 2 ** attempt)
+        await options.sleepImpl(computeRetryDelayMs(attempt))
         continue
       }
     }
   }
 
   throw lastError instanceof Error ? lastError : new Error('Failed to fetch iTunes Lookup API')
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+
+  async function consume(): Promise<void> {
+    while (nextIndex < items.length) {
+      const current = nextIndex++
+      const item = items[current]
+      if (item !== undefined) {
+        results[current] = await worker(item, current)
+      }
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => consume())
+  await Promise.all(workers)
+  return results
 }
 
 export function buildItunesLookupUrls(
@@ -382,7 +531,7 @@ export function buildItunesLookupUrls(
 
   if (input.artistId) {
     urls.push(
-      `${ITUNES_LOOKUP_BASE}?id=${encodeURIComponent(input.artistId)}&country=${cc}&entity=software&limit=50`
+      `${ITUNES_LOOKUP_BASE}?id=${encodeURIComponent(input.artistId)}&country=${cc}&entity=software&limit=${ARTIST_LOOKUP_LIMIT}`
     )
   }
 
@@ -396,7 +545,7 @@ export function buildItunesLookupUrls(
 }
 
 /**
- * Fetches and aggregates App Store portfolio data across requested storefronts in parallel.
+ * Fetches and aggregates App Store portfolio data across requested storefronts with bounded concurrency.
  */
 export async function fetchPortfolioSummary(
   input: Pick<PortfolioInput, 'artistId' | 'apps' | 'countries'> & { excludeApps?: string[] },
@@ -409,16 +558,33 @@ export async function fetchPortfolioSummary(
     maxRetries: options.maxRetries ?? 2,
   }
 
-  const payloads = await Promise.all(
-    input.countries.map(async country => {
-      const urls = buildItunesLookupUrls(input, country)
-      const batches = await Promise.all(urls.map(url => fetchItunesEndpoint(url, resolvedOptions)))
-      return {
-        country,
-        results: batches.flat(),
-      }
-    })
-  )
+  const jobs: Array<{ country: string; url: string }> = []
+  for (const country of input.countries) {
+    for (const url of buildItunesLookupUrls(input, country)) {
+      jobs.push({ country, url })
+    }
+  }
+
+  const jobResults = await runWithConcurrency(jobs, MAX_CONCURRENT_REQUESTS, async job => ({
+    country: job.country,
+    results: await fetchItunesEndpoint(job.url, resolvedOptions),
+  }))
+
+  const grouped = new Map<string, unknown[]>()
+  for (const country of input.countries) {
+    grouped.set(country, [])
+  }
+  for (const item of jobResults) {
+    const bucket = grouped.get(item.country)
+    if (bucket) {
+      bucket.push(...item.results)
+    }
+  }
+
+  const payloads: StorefrontPayload[] = input.countries.map(country => ({
+    country,
+    results: grouped.get(country) ?? [],
+  }))
 
   return aggregateStorefrontResults(payloads, {
     preferredAppOrder: input.artistId ? undefined : input.apps,

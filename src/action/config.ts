@@ -1,5 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
+import path from 'node:path'
+import * as z from 'zod'
 import { parsePortfolioInput, type PortfolioInput } from '@/services/itunes/schema'
+import { validateBranchName } from '@/shared/branch'
+
+export { validateBranchName }
 
 export interface ActionConfig extends PortfolioInput {
   outputDir: string
@@ -11,20 +17,28 @@ export interface ActionConfig extends PortfolioInput {
   serverUrl: string
 }
 
-const VALID_BRANCH_REGEX = /^[A-Za-z0-9._/-]+$/
+export interface ParseActionConfigOptions {
+  /** Allow absolute or outside-cwd outputDir (used for local CLI / test tmp directories). */
+  allowOutsideCwd?: boolean
+}
 
-export function validateBranchName(branch: string): string {
-  const trimmed = branch.trim()
-  if (trimmed === '') return ''
-  if (
-    !VALID_BRANCH_REGEX.test(trimmed) ||
-    trimmed.startsWith('-') ||
-    trimmed.startsWith('/') ||
-    trimmed.endsWith('/') ||
-    trimmed.includes('..') ||
-    trimmed.endsWith('.lock')
-  ) {
-    throw new Error(`Invalid target_branch name: "${trimmed}"`)
+export function validateOutputDir(
+  outputDir: string,
+  options: ParseActionConfigOptions = {}
+): string {
+  const trimmed = outputDir.trim()
+  if (!trimmed) {
+    return 'dist/appstore-stats'
+  }
+  if (/[\0\r\n]/.test(trimmed)) {
+    throw new Error('Invalid output_dir: control characters and newlines are not allowed')
+  }
+  if (!options.allowOutsideCwd) {
+    const resolved = path.resolve(trimmed)
+    const rel = path.relative(process.cwd(), resolved)
+    if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+      throw new Error(`Invalid output_dir: "${trimmed}" must stay inside the workspace directory`)
+    }
   }
   return trimmed
 }
@@ -36,10 +50,30 @@ function getEnvInput(env: NodeJS.ProcessEnv, name: string, fallback = ''): strin
 }
 
 function parseBooleanInput(value: string): boolean {
-  return value.trim().toLowerCase() === 'true'
+  const normalized = value.trim().toLowerCase()
+  if (normalized === '' || normalized === 'false') return false
+  if (normalized === 'true') return true
+  throw new Error(`Invalid boolean input "${value}" (expected "true" or "false")`)
 }
 
-export function parseActionConfig(env: NodeJS.ProcessEnv = process.env): ActionConfig {
+function validateServerUrl(rawUrl: string): string {
+  const cleaned = (rawUrl.trim() || 'https://github.com').replace(/\/+$/, '')
+  let parsed: URL
+  try {
+    parsed = new URL(cleaned)
+  } catch {
+    throw new Error(`Invalid GITHUB_SERVER_URL: "${rawUrl}"`)
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error(`Invalid GITHUB_SERVER_URL protocol: "${parsed.protocol}"`)
+  }
+  return cleaned
+}
+
+export function parseActionConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  options: ParseActionConfigOptions = {}
+): ActionConfig {
   const portfolio = parsePortfolioInput({
     artistId: getEnvInput(env, 'artist_id'),
     apps: getEnvInput(env, 'apps'),
@@ -50,15 +84,19 @@ export function parseActionConfig(env: NodeJS.ProcessEnv = process.env): ActionC
     hide: getEnvInput(env, 'hide'),
   })
 
-  const outputDir = getEnvInput(env, 'output_dir', 'dist/appstore-stats') || 'dist/appstore-stats'
+  const outputDir = validateOutputDir(
+    getEnvInput(env, 'output_dir', 'dist/appstore-stats'),
+    options
+  )
   const targetBranch = validateBranchName(getEnvInput(env, 'target_branch', 'appstore-stats'))
   const commitMessage =
-    getEnvInput(env, 'commit_message', 'chore: update App Store stats card') ||
-    'chore: update App Store stats card'
+    getEnvInput(env, 'commit_message', 'chore: update App Store stats card')
+      .replace(/[\r\n]+/g, ' ')
+      .trim() || 'chore: update App Store stats card'
   const token = getEnvInput(env, 'token') || env.GITHUB_TOKEN?.trim() || ''
   const fallbackOnError = parseBooleanInput(getEnvInput(env, 'fallback_on_error', 'false'))
   const repository = env.GITHUB_REPOSITORY?.trim() ?? ''
-  const serverUrl = (env.GITHUB_SERVER_URL?.trim() || 'https://github.com').replace(/\/+$/, '')
+  const serverUrl = validateServerUrl(env.GITHUB_SERVER_URL ?? 'https://github.com')
 
   return {
     ...portfolio,
@@ -84,7 +122,7 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     } else {
       const key = arg.slice(2).replace(/-/g, '_')
       const next = argv[i + 1]
-      if (next && !next.startsWith('--')) {
+      if (next !== undefined && !next.startsWith('--')) {
         flags[key] = next
         i += 1
       } else {
@@ -104,10 +142,14 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_OUTPUT_DIR: flags.output_dir ?? 'tmp/preview',
     INPUT_TARGET_BRANCH: flags.target_branch ?? '',
     INPUT_COMMIT_MESSAGE: flags.commit_message ?? 'chore: update App Store stats card',
+    INPUT_TOKEN: flags.token ?? '',
     INPUT_FALLBACK_ON_ERROR: flags.fallback_on_error ?? 'false',
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    GITHUB_REPOSITORY: process.env.GITHUB_REPOSITORY,
+    GITHUB_SERVER_URL: process.env.GITHUB_SERVER_URL,
   }
 
-  return parseActionConfig(envLike)
+  return parseActionConfig(envLike, { allowOutsideCwd: true })
 }
 
 export function writeGitHubOutputs(
@@ -115,14 +157,33 @@ export function writeGitHubOutputs(
   githubOutputPath = process.env.GITHUB_OUTPUT
 ): void {
   if (!githubOutputPath) return
-  const delimiter = 'EOF_APPSTORE_STATS'
   const lines: string[] = []
   for (const [key, value] of Object.entries(outputs)) {
-    if (value.includes('\n')) {
+    if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(key)) {
+      throw new Error(`Invalid GitHub output key: "${key}"`)
+    }
+    if (/[\r\n]/.test(value)) {
+      let delimiter = `ghadelimiter_${randomUUID()}`
+      while (value.includes(delimiter)) {
+        delimiter = `ghadelimiter_${randomUUID()}`
+      }
       lines.push(`${key}<<${delimiter}\n${value}\n${delimiter}\n`)
     } else {
       lines.push(`${key}=${value}\n`)
     }
   }
   appendFileSync(githubOutputPath, lines.join(''), 'utf8')
+}
+
+export function escapeGitHubCommandData(value: string): string {
+  return value.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+}
+
+export function formatActionError(error: unknown): string {
+  if (error instanceof z.ZodError) {
+    return error.issues
+      .map(issue => `${issue.path.join('.') || 'input'}: ${issue.message}`)
+      .join('; ')
+  }
+  return error instanceof Error ? error.message : String(error)
 }

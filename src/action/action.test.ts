@@ -4,8 +4,16 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { XMLValidator } from 'fast-xml-parser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseActionConfig, parseCliArgs, validateBranchName, writeGitHubOutputs } from './config'
-import { publishSvgsToBranch, sanitizeSecret } from './publish'
+import {
+  escapeGitHubCommandData,
+  formatActionError,
+  parseActionConfig,
+  parseCliArgs,
+  validateBranchName,
+  validateOutputDir,
+  writeGitHubOutputs,
+} from './config'
+import { buildGitAuthEnv, buildRemoteUrl, publishSvgsToBranch, sanitizeSecret } from './publish'
 import { runCardGeneration } from './runner'
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01])
@@ -48,18 +56,54 @@ describe('action config & outputs', () => {
     expect(cfg.token).toBe('ghs_secret_123')
   })
 
-  it('rejects unsafe branch names', () => {
-    expect(() => validateBranchName('--force')).toThrow(/Invalid target_branch/i)
-    expect(() => validateBranchName('a..b')).toThrow(/Invalid target_branch/i)
+  it('rejects unsafe branch names and git check-ref-format edge cases', () => {
+    for (const invalid of [
+      '--force',
+      'a..b',
+      'HEAD',
+      '@',
+      'branch.lock',
+      'foo/.bar',
+      'foo//bar',
+      'foo/bar/',
+      'foo@{0}',
+    ]) {
+      expect(() => validateBranchName(invalid)).toThrow(/Invalid target_branch/i)
+    }
     expect(validateBranchName('appstore-stats')).toBe('appstore-stats')
+    expect(validateBranchName('stats/v1')).toBe('stats/v1')
     expect(validateBranchName('')).toBe('')
   })
 
-  it('parses CLI flags and writes multiline GITHUB_OUTPUT cleanly', () => {
-    const cfg = parseCliArgs(['--apps=123456', '--countries=kr', '--themes=apple-dark'])
+  it('rejects output_dir path traversal outside workspace unless explicitly allowed', () => {
+    expect(() => validateOutputDir('../escape')).toThrow(/must stay inside the workspace/i)
+    expect(() => validateOutputDir('/tmp/outside')).toThrow(/must stay inside the workspace/i)
+    expect(() => validateOutputDir('dist\nbad')).toThrow(/control characters/i)
+    expect(validateOutputDir('dist/cards')).toBe('dist/cards')
+    expect(validateOutputDir('/tmp/outside', { allowOutsideCwd: true })).toBe('/tmp/outside')
+  })
+
+  it('rejects invalid boolean and server URL inputs cleanly', () => {
+    expect(() =>
+      parseActionConfig({ INPUT_APPS: '123456', INPUT_FALLBACK_ON_ERROR: 'yes' })
+    ).toThrow(/Invalid boolean input/i)
+    expect(() =>
+      parseActionConfig({ INPUT_APPS: '123456', GITHUB_SERVER_URL: 'file:///etc/passwd' })
+    ).toThrow(/Invalid GITHUB_SERVER_URL protocol/i)
+  })
+
+  it('parses CLI flags including empty values and writes random-delimited GITHUB_OUTPUT cleanly', () => {
+    const cfg = parseCliArgs([
+      '--apps=123456',
+      '--countries=kr',
+      '--themes=apple-dark',
+      '--title',
+      '',
+    ])
     expect(cfg.apps).toEqual(['123456'])
     expect(cfg.countries).toEqual(['kr'])
     expect(cfg.themes).toEqual(['apple-dark'])
+    expect(cfg.title).toBeUndefined()
     expect(cfg.targetBranch).toBe('')
 
     const outDir = makeTempDir('gh-output-')
@@ -68,28 +112,84 @@ describe('action config & outputs', () => {
     writeGitHubOutputs({ app_count: '3', files: 'a.svg\nb.svg' }, outFile)
     const written = readFileSync(outFile, 'utf8')
     expect(written).toContain('app_count=3\n')
-    expect(written).toContain('files<<EOF_APPSTORE_STATS\na.svg\nb.svg\nEOF_APPSTORE_STATS\n')
+    expect(written).toMatch(/files<<(ghadelimiter_[0-9a-f-]+)\na\.svg\nb\.svg\n\1\n/)
+    expect(() => writeGitHubOutputs({ 'bad key': '1' }, outFile)).toThrow(
+      /Invalid GitHub output key/i
+    )
+  })
+
+  it('formats ZodError into concise single-line GitHub Action command output', () => {
+    let caught: unknown
+    try {
+      parseActionConfig({})
+    } catch (err) {
+      caught = err
+    }
+    const formatted = formatActionError(caught)
+    expect(formatted).not.toContain('\n')
+    expect(formatted).toContain('Provide at least one of artistId or apps')
+    expect(escapeGitHubCommandData('100%\r\nline2')).toBe('100%25%0D%0Aline2')
+  })
+})
+
+describe('git auth & secret sanitization', () => {
+  it('builds credential-free remote URLs and appends GIT_CONFIG_COUNT Basic Auth header', () => {
+    expect(buildRemoteUrl('https://github.com/', 'SeungJin051/SeungJin051')).toBe(
+      'https://github.com/SeungJin051/SeungJin051.git'
+    )
+    expect(() => buildRemoteUrl('https://github.com', '../bad/repo')).toThrow(
+      /Invalid GITHUB_REPOSITORY/i
+    )
+
+    const env = buildGitAuthEnv('https://github.com/', 'ghs_tok+123', {
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'safe.directory',
+      GIT_CONFIG_VALUE_0: '*',
+    })
+    expect(env.GIT_CONFIG_COUNT).toBe('2')
+    expect(env.GIT_CONFIG_KEY_0).toBe('safe.directory')
+    expect(env.GIT_CONFIG_KEY_1).toBe('http.https://github.com/.extraHeader')
+    const expectedB64 = Buffer.from('x-access-token:ghs_tok+123').toString('base64')
+    expect(env.GIT_CONFIG_VALUE_1).toBe(`AUTHORIZATION: basic ${expectedB64}`)
+  })
+
+  it('masks raw, WHATWG URL.password, encodeURIComponent, and Base64 Basic Auth variants', () => {
+    const secret = 'ghs_a/b+c:d@e'
+    const encoded = encodeURIComponent(secret)
+    const basic = Buffer.from(`x-access-token:${secret}`).toString('base64')
+    const log = `raw=${secret} enc=${encoded} auth=basic ${basic} url=https://user:other@github.com`
+    const masked = sanitizeSecret(log, secret)
+    expect(masked).not.toContain(secret)
+    expect(masked).not.toContain(encoded)
+    expect(masked).not.toContain(basic)
+    expect(masked).toContain('https://user:***@github.com')
   })
 })
 
 describe('publishSvgsToBranch (real local bare git remote)', () => {
-  it('creates orphan branch, skips no-op commits, and preserves unrelated existing files', () => {
+  it('creates orphan branch, skips no-op commits, preserves unrelated files, ignores .gitignore & same-named tags', () => {
     const bareDir = makeTempDir('bare-repo-')
     execFileSync('git', ['init', '--bare', '-q'], { cwd: bareDir })
 
-    // 1. Seed an existing unrelated file on branch "output" (simulating Platane/snk snake SVG)
+    // 1. Seed existing files (.gitignore ignoring *.svg + unrelated snake SVG) and an identically named tag
     const seedDir = makeTempDir('seed-repo-')
     execFileSync('git', ['init', '-q'], { cwd: seedDir })
     execFileSync('git', ['config', 'user.name', 'tester'], { cwd: seedDir })
     execFileSync('git', ['config', 'user.email', 'tester@example.com'], { cwd: seedDir })
     execFileSync('git', ['checkout', '--orphan', 'output'], { cwd: seedDir })
+    writeFileSync(path.join(seedDir, '.gitignore'), '*.svg\n', 'utf8')
     writeFileSync(path.join(seedDir, 'github-contribution-grid-snake.svg'), '<svg/>', 'utf8')
-    execFileSync('git', ['add', '.'], { cwd: seedDir })
+    execFileSync('git', ['add', '-f', '.gitignore', 'github-contribution-grid-snake.svg'], {
+      cwd: seedDir,
+    })
     execFileSync('git', ['commit', '-m', 'seed snake'], { cwd: seedDir })
+    execFileSync('git', ['tag', 'output'], { cwd: seedDir })
     execFileSync('git', ['remote', 'add', 'origin', bareDir], { cwd: seedDir })
-    execFileSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/output'], { cwd: seedDir })
+    execFileSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/output', 'refs/tags/output'], {
+      cwd: seedDir,
+    })
 
-    // 2. Publish App Store SVGs to the same branch -> must preserve snake SVG
+    // 2. Publish App Store SVGs to the same branch -> must bypass .gitignore, disambiguate tag, and preserve snake SVG
     const first = publishSvgsToBranch({
       files: [
         { filename: 'appstore-apple-light.svg', content: '<svg id="light"/>' },
@@ -109,6 +209,7 @@ describe('publishSvgsToBranch (real local bare git remote)', () => {
       .split('\n')
       .sort()
     expect(treeFiles).toEqual([
+      '.gitignore',
       'appstore-apple-light.svg',
       'appstore-github-dark.svg',
       'github-contribution-grid-snake.svg',
@@ -134,9 +235,6 @@ describe('publishSvgsToBranch (real local bare git remote)', () => {
       remoteUrl: bareDir,
     })
     expect(fresh.changed).toBe(true)
-    expect(sanitizeSecret('https://x-access-token:tok123@github.com', 'tok123')).toBe(
-      'https://x-access-token:***@github.com'
-    )
   })
 })
 
@@ -176,13 +274,16 @@ describe('runCardGeneration end-to-end', () => {
       return new Response(PNG_BYTES, { status: 200, headers: { 'content-type': 'image/png' } })
     })
 
-    const config = parseActionConfig({
-      INPUT_APPS: '123456',
-      INPUT_COUNTRIES: 'kr',
-      INPUT_THEMES: 'apple-light,github-dark',
-      INPUT_OUTPUT_DIR: outDir,
-      INPUT_TARGET_BRANCH: 'appstore-stats',
-    })
+    const config = parseActionConfig(
+      {
+        INPUT_APPS: '123456',
+        INPUT_COUNTRIES: 'kr',
+        INPUT_THEMES: 'apple-light,github-dark',
+        INPUT_OUTPUT_DIR: outDir,
+        INPUT_TARGET_BRANCH: 'appstore-stats',
+      },
+      { allowOutsideCwd: true }
+    )
 
     const result = await runCardGeneration(config, {
       fetchImpl: mockFetch as typeof fetch,
@@ -203,26 +304,44 @@ describe('runCardGeneration end-to-end', () => {
     }
   })
 
-  it('writes valid fallback error cards when fallback_on_error is true', async () => {
+  it('writes valid fallback error cards when fallback_on_error is true (on HTTP 503 and on 0 apps)', async () => {
     const outDir = makeTempDir('fallback-cards-')
-    const mockFetch = vi.fn(async () => new Response('Server down', { status: 503 }))
+    const mockFetch503 = vi.fn(async () => new Response('Server down', { status: 503 }))
 
-    const config = parseActionConfig({
-      INPUT_APPS: '999999',
-      INPUT_THEMES: 'apple-light',
-      INPUT_OUTPUT_DIR: outDir,
-      INPUT_TARGET_BRANCH: '',
-      INPUT_FALLBACK_ON_ERROR: 'true',
-    })
+    const config = parseActionConfig(
+      {
+        INPUT_APPS: '999999',
+        INPUT_THEMES: 'apple-light',
+        INPUT_OUTPUT_DIR: outDir,
+        INPUT_TARGET_BRANCH: '',
+        INPUT_FALLBACK_ON_ERROR: 'true',
+      },
+      { allowOutsideCwd: true }
+    )
 
-    const result = await runCardGeneration(config, {
-      fetchImpl: mockFetch as typeof fetch,
+    const result503 = await runCardGeneration(config, {
+      fetchImpl: mockFetch503 as typeof fetch,
       logger: { info: () => {}, warn: () => {}, error: () => {} },
     })
 
-    expect(result.usedFallback).toBe(true)
-    const svg = readFileSync(result.writtenPaths[0]!, 'utf8')
-    expect(XMLValidator.validate(svg)).toBe(true)
-    expect(svg).toContain('App Store Stats Unavailable')
+    expect(result503.usedFallback).toBe(true)
+    const svg503 = readFileSync(result503.writtenPaths[0]!, 'utf8')
+    expect(XMLValidator.validate(svg503)).toBe(true)
+    expect(svg503).toContain('App Store Stats Unavailable')
+
+    const mockFetchEmpty = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ resultCount: 0, results: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+    )
+    const warnings: string[] = []
+    const resultEmpty = await runCardGeneration(config, {
+      fetchImpl: mockFetchEmpty as typeof fetch,
+      logger: { info: () => {}, warn: msg => warnings.push(msg), error: () => {} },
+    })
+    expect(resultEmpty.usedFallback).toBe(true)
+    expect(warnings.some(w => /No apps found/i.test(w))).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { MAX_APPS_INPUT, MAX_COUNTRIES } from '@/services/itunes/schema'
+import { MAX_APPS_INPUT, MAX_COUNTRIES } from './constants'
 
 export interface ParsedAppStoreInput {
   artistId?: string
@@ -7,10 +7,14 @@ export interface ParsedAppStoreInput {
   unrecognized: string[]
 }
 
-const APP_STORE_URL_REGEX =
-  /^(?:https?:\/\/)?(?:apps|itunes)\.apple\.com\/(?:([a-z]{2})\/)?(app|developer)\/(?:[^/?#]+\/)?id(\d+)(?:[/?#].*)?$/i
+export interface ParseAppStoreOptions {
+  maxApps?: number
+}
 
-const RAW_ID_REGEX = /^(?:id)?(\d{5,15})$/i
+const APP_STORE_URL_REGEX =
+  /^(?:https?:\/\/)?(?:geo\.)?(?:apps|itunes)\.apple\.com\/(?:([a-z]{2})\/)?(app|developer|artist)\/(?:[^/?#]+\/)?id([1-9]\d{4,14})(?:[/?#].*)?$/i
+
+const RAW_ID_REGEX = /^(?:id)?([1-9]\d{4,14})$/i
 
 function pushUnique(list: string[], value: string, limit: number): void {
   if (!list.includes(value) && list.length < limit) {
@@ -18,14 +22,22 @@ function pushUnique(list: string[], value: string, limit: number): void {
   }
 }
 
+function stripSurroundingPunctuation(token: string): string {
+  return token.replace(/^[("'<>[\]]+|[.,;:!?)"'<>[\]]+$/g, '')
+}
+
 /**
- * Parses one or more pasted App Store URLs (app pages, developer pages, or raw numeric IDs)
+ * Parses one or more pasted App Store URLs (app pages, developer/artist pages, or raw numeric IDs)
  * and extracts normalized artistId, trackId list, and storefront country codes.
  */
-export function parseAppStoreInput(rawText: string): ParsedAppStoreInput {
+export function parseAppStoreInput(
+  rawText: string,
+  options: ParseAppStoreOptions = {}
+): ParsedAppStoreInput {
+  const maxApps = options.maxApps ?? MAX_APPS_INPUT
   const tokens = rawText
     .split(/[\n,\s]+/)
-    .map(t => t.trim())
+    .map(t => stripSurroundingPunctuation(t.trim()))
     .filter(Boolean)
 
   let artistId: string | undefined
@@ -44,12 +56,12 @@ export function parseAppStoreInput(rawText: string): ParsedAppStoreInput {
         pushUnique(countries, country, MAX_COUNTRIES)
       }
       if (id) {
-        if (kind === 'developer') {
+        if (kind === 'developer' || kind === 'artist') {
           if (!artistId) {
             artistId = id
           }
         } else {
-          pushUnique(apps, id, MAX_APPS_INPUT)
+          pushUnique(apps, id, maxApps)
         }
       }
       continue
@@ -57,7 +69,7 @@ export function parseAppStoreInput(rawText: string): ParsedAppStoreInput {
 
     const rawIdMatch = RAW_ID_REGEX.exec(token)
     if (rawIdMatch?.[1]) {
-      pushUnique(apps, rawIdMatch[1], MAX_APPS_INPUT)
+      pushUnique(apps, rawIdMatch[1], maxApps)
       continue
     }
 
