@@ -52,7 +52,7 @@ name: Update App Store Stats
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '17 0 * * *'
   workflow_dispatch:
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
   update-card:
     runs-on: ubuntu-latest
     steps:
-      - uses: SeungJin051/appstore-readme-stats@main
+      - uses: SeungJin051/appstore-readme-stats@v1
         with:
           # Use artist_id, apps, or both
           artist_id: '281956209'
@@ -101,16 +101,18 @@ Optional: add App Store links underneath (or link the card itself directly to `a
 | :------------------ | :----------------------------------- | :-------------------------------------------------------------------------------- |
 | `artist_id`         | `''`                                 | Developer ID to fetch all shipped apps (`artist_id` or `apps` required)           |
 | `apps`              | `''`                                 | Comma-separated app IDs (max 15); merged and deduplicated with `artist_id`        |
-| `exclude_apps`      | `''`                                 | Comma-separated app IDs to exclude from `artist_id`                               |
+| `exclude_apps`      | `''`                                 | Comma-separated app IDs to exclude from `artist_id` (max 50)                      |
 | `countries`         | `us`                                 | Up to 5 ISO-2 storefronts (e.g. `kr,us,jp`); first sets title locale, ratings sum |
 | `themes`            | `auto`                               | Comma-separated themes (`appstore-{theme}.svg`)                                   |
 | `title`             | Auto                                 | Custom card header title                                                          |
 | `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                           |
 | `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)               |
-| `output_dir`        | `dist/appstore-stats`                | Local output directory                                                            |
+| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                       |
 | `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                 |
 | `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                               |
 | `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                    |
+
+Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs) and `app_count` (total unique apps aggregated).
 
 <details>
 <summary>More workflow examples</summary>
@@ -118,7 +120,7 @@ Optional: add App Store links underneath (or link the card itself directly to `a
 **Personal account + extra apps (with exclusions):**
 
 ```yaml
-- uses: SeungJin051/appstore-readme-stats@main
+- uses: SeungJin051/appstore-readme-stats@v1
   with:
     artist_id: '1668000336'
     apps: '6473753684'
@@ -130,7 +132,7 @@ Optional: add App Store links underneath (or link the card itself directly to `a
 **Multi-country ratings (up to 5 storefronts):**
 
 ```yaml
-- uses: SeungJin051/appstore-readme-stats@main
+- uses: SeungJin051/appstore-readme-stats@v1
   with:
     artist_id: '281956209'
     countries: 'us,kr,jp,gb,de'
@@ -149,7 +151,7 @@ Layout adapts automatically by app count: **1 app** renders the product sheet, *
   <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
 </p>
 
-Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG. Built-in static themes:
+Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG, and `transparent` adapts its text colors to your OS light/dark theme with no card fill. Built-in themes:
 
 <!-- prettier-ignore -->
 <p align="center">
@@ -163,7 +165,7 @@ Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside
   <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>transparent</code></sub>
 </p>
 
-To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) and rebuild `dist/index.js` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <details>
 <summary>Sync with GitHub's theme setting (<code>&lt;picture&gt;</code>)</summary>
@@ -196,8 +198,9 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 
 </details>
 
-## Troubleshooting
+## Troubleshooting & FAQ
 
+- **Why are download counts not shown?**: Apple's public iTunes Lookup API does not expose download/install numbers; those require private App Store Connect API `.p8` credentials. `appstore-readme-stats` intentionally stays zero-secret and public-API-only in v1.
 - **Broken image**: Check that the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename matches `themes:`.
 - **`403 Permission denied`**: Enable **Read and write permissions** in `Settings → Actions → General → Workflow permissions`.
 - **App not found**: Lookup defaults to `us`. For regional apps, include your storefront (e.g. `countries: 'kr,us'`).
@@ -212,4 +215,6 @@ pnpm test      # Unit & integration tests
 pnpm generate --artist-id=281956209 --countries=us --themes=auto
 ```
 
-[MIT](LICENSE)
+---
+
+<sub>[MIT License](LICENSE) · Apple and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. This project is not affiliated with or endorsed by Apple Inc.</sub>

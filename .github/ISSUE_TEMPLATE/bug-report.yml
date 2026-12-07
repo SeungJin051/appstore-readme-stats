@@ -17,8 +17,8 @@ body:
       placeholder: |
         artist_id: '...'
         apps: '...'
-        countries: 'kr,us'
-        themes: 'apple-light,github-dark'
+        countries: 'us'
+        themes: 'auto'
     validations:
       required: false
   - type: textarea

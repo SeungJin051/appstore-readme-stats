@@ -52,7 +52,7 @@ name: Update App Store Stats
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '17 0 * * *'
   workflow_dispatch:
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
   update-card:
     runs-on: ubuntu-latest
     steps:
-      - uses: SeungJin051/appstore-readme-stats@main
+      - uses: SeungJin051/appstore-readme-stats@v1
         with:
           # artist_id, apps 중 하나 또는 둘 다 사용 가능
           artist_id: '281956209'
@@ -101,16 +101,18 @@ ID 확인 방법:
 | :------------------ | :----------------------------------- | :----------------------------------------------------------------------- |
 | `artist_id`         | `''`                                 | 개발자 ID로 출시 앱 전체 수집 (`artist_id` 또는 `apps` 중 1개 필수)      |
 | `apps`              | `''`                                 | 콤마 구분 앱 ID (최대 15개), `artist_id`와 병행 시 중복 제거 후 합산     |
-| `exclude_apps`      | `''`                                 | `artist_id` 결과에서 제외할 앱 ID 목록                                   |
+| `exclude_apps`      | `''`                                 | `artist_id` 결과에서 제외할 앱 ID 목록 (최대 50개)                       |
 | `countries`         | `us`                                 | 최대 5개 ISO-2 국가 코드 (예: `kr,us,jp`). 첫 국가명 우선, 평점 가중합산 |
 | `themes`            | `auto`                               | 생성할 테마 목록 (`appstore-{theme}.svg`)                                |
 | `title`             | 자동                                 | 카드 상단 타이틀 지정                                                    |
 | `hide`              | `''`                                 | 숨길 지표: `ratings`, `reviews`, `genre`, `since`                        |
 | `target_branch`     | `appstore-stats`                     | SVG를 커밋할 전용 브랜치 (기존 타 파일 유지, `''`이면 푸시 생략)         |
-| `output_dir`        | `dist/appstore-stats`                | 로컬 SVG 출력 경로                                                       |
+| `output_dir`        | `dist/appstore-stats`                | 워크스페이스 내 로컬 SVG 출력 경로                                       |
 | `commit_message`    | `chore: update App Store stats card` | `target_branch` 커밋 메시지                                              |
 | `token`             | `${{ github.token }}`                | `contents: write` 권한 토큰                                              |
 | `fallback_on_error` | `false`                              | `true`면 조회 실패 시 잡 실패 대신 상태 SVG 생성                         |
+
+후속 스텝에서 사용할 수 있는 출력(Outputs): `files`(생성된 SVG 경로 목록, 줄바꿈 구분) 및 `app_count`(중복 제거 후 집계된 총 앱 수).
 
 <details>
 <summary>워크플로 예시 더 보기</summary>
@@ -118,7 +120,7 @@ ID 확인 방법:
 **개인 계정 + 회사/동아리 앱 합산 + 구작 제외:**
 
 ```yaml
-- uses: SeungJin051/appstore-readme-stats@main
+- uses: SeungJin051/appstore-readme-stats@v1
   with:
     artist_id: '1668000336'
     apps: '6473753684'
@@ -130,7 +132,7 @@ ID 확인 방법:
 **다국가 평점 합산 (최대 5개국):**
 
 ```yaml
-- uses: SeungJin051/appstore-readme-stats@main
+- uses: SeungJin051/appstore-readme-stats@v1
   with:
     artist_id: '281956209'
     countries: 'kr,us,jp,gb,de'
@@ -149,7 +151,7 @@ ID 확인 방법:
   <sub>2열 분할 레이아웃 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
 </p>
 
-기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환합니다. 기본 제공 정적 테마:
+기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환하며, `transparent`는 배경 채움 없이 OS 라이트/다크 모드에 맞춰 텍스트 색상을 전환합니다. 기본 제공 테마:
 
 <!-- prettier-ignore -->
 <p align="center">
@@ -163,7 +165,7 @@ ID 확인 방법:
   <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>transparent</code></sub>
 </p>
 
-새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts) 하나만 수정하면 됩니다 ([CONTRIBUTING.md](CONTRIBUTING.md) 참고).
+새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts)에 팔레트를 추가하고 `dist/index.js`를 다시 빌드하면 됩니다([CONTRIBUTING.md](CONTRIBUTING.md) 참고).
 
 <details>
 <summary>GitHub 테마 설정에 100% 맞추기 (<code>&lt;picture&gt;</code>)</summary>
@@ -196,8 +198,9 @@ OS와 GitHub 테마 설정을 다르게 쓰는 경우 워크플로에 `themes: '
 
 </details>
 
-## 문제 해결
+## 문제 해결 및 FAQ
 
+- **왜 다운로드 수는 표시되지 않나요?**: Apple 공개 iTunes Lookup API는 다운로드/설치 수를 제공하지 않으며, 이를 조회하려면 비공개 App Store Connect API `.p8` 키가 필요합니다. `appstore-readme-stats` v1은 키 설정 없이 누구나 안전하게 쓸 수 있도록 공개 API만 사용합니다.
 - **이미지 엑박**: 워크플로를 1회 실행해 `appstore-stats` 브랜치가 생겼는지, 프로필 레포가 **Public**인지, 파일명이 `themes:` 값과 같은지 확인하세요.
 - **`403 Permission denied`**: `Settings → Actions → General → Workflow permissions`에서 **Read and write permissions**를 켜세요.
 - **앱을 못 찾음**: 기본 조회 국가는 `us`입니다. 한국 앱은 `countries: 'kr,us'`처럼 국가 코드를 포함하세요.
@@ -212,4 +215,6 @@ pnpm test      # 테스트 실행
 pnpm generate --artist-id=281956209 --countries=us --themes=auto
 ```
 
-[MIT](LICENSE)
+---
+
+<sub>[MIT License](LICENSE) · Apple 및 App Store는 미국 및 기타 국가에 등록된 Apple Inc.의 상표입니다. 이 프로젝트는 Apple Inc.와 제휴하거나 공식 보증을 받지 않았습니다.</sub>

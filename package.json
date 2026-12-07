@@ -1,17 +1,32 @@
 {
   "name": "appstore-readme-stats",
   "version": "1.0.0",
-  "private": false,
+  "private": true,
   "type": "module",
   "description": "Zero-server GitHub Action & static playground that generates Apple App Store Developer Summary SVG cards for GitHub profile READMEs.",
+  "author": "SeungJin051",
   "license": "MIT",
+  "homepage": "https://seungjin051.github.io/appstore-readme-stats/",
+  "bugs": {
+    "url": "https://github.com/SeungJin051/appstore-readme-stats/issues"
+  },
+  "keywords": [
+    "github-actions",
+    "github-profile-readme",
+    "app-store",
+    "ios",
+    "swift",
+    "svg",
+    "itunes-api",
+    "readme-stats"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/SeungJin051/appstore-readme-stats.git"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=22.0.0",
     "pnpm": ">=12.0.0"
   },
   "scripts": {
@@ -25,7 +40,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "react": "^19.3.1",
