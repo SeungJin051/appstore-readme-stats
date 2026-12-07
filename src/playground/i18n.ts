@@ -12,7 +12,7 @@ export interface PlaygroundCopy {
   heroCaption: string
   ctaConfigure: string
   ctaGitHub: string
-  downloadSvg: string
+  jumpToSetup: string
   configTitle: string
   configSubtitle: string
   urlsLabel: string
@@ -25,6 +25,7 @@ export interface PlaygroundCopy {
   ignoredLabel: string
   usernameLabel: string
   usernameHint: string
+  advancedBranchToggle: string
   branchLabel: string
   branchHint: string
   storefrontsLabel: string
@@ -67,7 +68,6 @@ export interface PlaygroundCopy {
   customCountryPlaceholder: string
   customCountryAria: string
   addCountryBtn: string
-  downloadingSvg: string
   copySnippet: string
   faqTitle: string
   faqs: Array<{ q: string; a: string }>
@@ -91,7 +91,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       'Uses Apple’s public iTunes Lookup API inside GitHub Actions. No external server or .p8 key.',
     ctaConfigure: 'Configure',
     ctaGitHub: 'GitHub',
-    downloadSvg: 'Download SVG',
+    jumpToSetup: 'Get Setup Code ↓',
     configTitle: 'Configure',
     configSubtitle:
       'Paste App Store links to preview your card and generate workflow & README snippets.',
@@ -104,9 +104,11 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `Live preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
     ignoredLabel: 'Ignored:',
     usernameLabel: 'GitHub Username',
-    usernameHint: 'Exact profile repo handle',
-    branchLabel: 'Output Branch',
-    branchHint: 'Keeps main branch clean',
+    usernameHint: 'Your public profile repo handle (e.g. SeungJin051 for SeungJin051/SeungJin051)',
+    advancedBranchToggle: 'Advanced: SVG storage branch',
+    branchLabel: 'SVG Storage Branch',
+    branchHint:
+      'Auto-created by GitHub Actions so your main branch stays clean. Leave default unless needed.',
     storefrontsLabel: 'Storefronts',
     storefrontsLimit: count => `${count} / 5 selected`,
     customTitleLabel: 'Custom Title',
@@ -130,9 +132,9 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       'Click "Create file on GitHub ↗" to open GitHub with the path and YAML pre-filled — just commit to main (or copy the YAML manually).',
     step1Link: 'Create file on GitHub ↗',
     copyYaml: 'Copy YAML',
-    step2Title: '2. Run the workflow once',
+    step2Title: '2. Wait ~15s for the first run (or run manually)',
     step2Desc:
-      'Open the Actions tab → select "Update App Store Stats" → click "Run workflow". After ~15 seconds, the output branch and SVGs are ready. After that, it auto-updates every day.',
+      'Committing Step 1 starts the workflow automatically and creates the SVG branch in ~15 seconds. You can also trigger "Run workflow" anytime from the Actions tab.',
     step2Note:
       'If the job fails with 403 Permission denied, enable "Read and write permissions" under Settings → Actions → General.',
     step2ActionsLink: 'Open Actions tab ↗',
@@ -154,13 +156,12 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     customCountryPlaceholder: 'FR',
     customCountryAria: 'Add 2-letter ISO country code (e.g. FR)',
     addCountryBtn: 'Add',
-    downloadingSvg: 'Inlining icons…',
     copySnippet: 'Copy Snippet',
     faqTitle: 'Quick troubleshooting',
     faqs: [
       {
         q: 'Image shows a broken icon in README',
-        a: 'Verify 3 things: (1) Your profile repository (username/username) is Public, (2) you ran "Run workflow" at least once in Step 2, and (3) the username in the URL matches your exact GitHub handle.',
+        a: 'Verify 3 things: (1) Your profile repository (username/username) is Public, (2) the workflow succeeded at least once in Step 2, and (3) the SVG filename in your README matches themes: in Step 1.',
       },
       {
         q: 'My regional app (e.g. Korea-only) is not found',
@@ -190,7 +191,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       '공개 iTunes Lookup API와 GitHub Actions만 사용합니다. 외부 서버나 .p8 키가 필요 없습니다.',
     ctaConfigure: '설정하기',
     ctaGitHub: 'GitHub',
-    downloadSvg: 'SVG 다운로드',
+    jumpToSetup: '적용 코드 보러 가기 ↓',
     configTitle: '카드 설정',
     configSubtitle:
       'App Store 링크를 붙여넣으면 실시간 미리보기와 워크플로·README 코드를 생성합니다.',
@@ -203,9 +204,11 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `실시간 조회 완료 (${count}개 앱)`,
     ignoredLabel: '인식되지 않은 입력:',
     usernameLabel: 'GitHub 아이디',
-    usernameHint: '프로필 레포 이름과 정확히 일치',
-    branchLabel: '출력 브랜치',
-    branchHint: 'main 브랜치는 유지됩니다',
+    usernameHint: '본인 Public 프로필 레포 아이디 (예: SeungJin051/SeungJin051 → SeungJin051)',
+    advancedBranchToggle: '고급 설정: SVG 저장 브랜치',
+    branchLabel: 'SVG 저장 전용 브랜치',
+    branchHint:
+      'GitHub Actions가 생성한 SVG만 저장하기 위해 자동 생성하는 브랜치입니다(main 유지). 기본값 유지를 권장합니다.',
     storefrontsLabel: '조회 국가 스토어',
     storefrontsLimit: count => `${count} / 5 선택`,
     customTitleLabel: '커스텀 타이틀',
@@ -228,9 +231,9 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       '"GitHub에서 파일 바로 만들기 ↗"를 누르면 파일 경로와 YAML 내용이 자동으로 채워져 열립니다. 그대로 커밋하거나 YAML을 직접 복사해 붙여넣으세요.',
     step1Link: 'GitHub에서 파일 바로 만들기 ↗',
     copyYaml: 'YAML 복사',
-    step2Title: '2. Actions 탭에서 최초 1회 실행',
+    step2Title: '2. 약 15초 대기 (커밋 즉시 자동 실행)',
     step2Desc:
-      '프로필 레포의 Actions 탭 → "Update App Store Stats" → "Run workflow"를 클릭하세요. 약 15초 뒤 appstore-stats 브랜치에 SVG가 생성되며, 이후 매일 자동 갱신됩니다.',
+      '1단계 파일을 커밋하면 워크플로가 자동으로 실행되어 SVG 저장 브랜치를 생성합니다. 원할 때 Actions 탭에서 "Run workflow"로 수동 갱신할 수도 있습니다.',
     step2Note:
       '만약 403 권한 오류가 나면 레포 Settings → Actions → General → Workflow permissions에서 "Read and write permissions"를 켜주세요.',
     step2ActionsLink: 'Actions 탭 바로 열기 ↗',
@@ -252,7 +255,6 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     customCountryPlaceholder: 'FR',
     customCountryAria: '2자리 ISO 국가 코드 추가 (예: FR)',
     addCountryBtn: '추가',
-    downloadingSvg: '아이콘 인라인 중…',
     copySnippet: '코드 복사',
     faqTitle: '자주 겪는 문제 빠른 해결',
     faqs: [

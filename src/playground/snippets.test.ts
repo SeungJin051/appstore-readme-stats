@@ -24,6 +24,7 @@ describe('playground snippet generators', () => {
     })
 
     expect(yaml).toContain(`uses: ${ACTION_REF}`)
+    expect(yaml).toContain("'.github/workflows/appstore-stats.yml'")
     expect(yaml).toContain("artist_id: '123456'")
     expect(yaml).toContain("apps: '789012'")
     expect(yaml).toContain("exclude_apps: '999000'")

@@ -51,6 +51,9 @@ In your **public** profile repo (`<YOUR_USERNAME>/<YOUR_USERNAME>`), create `.gi
 name: Update App Store Stats
 
 on:
+  push:
+    paths:
+      - '.github/workflows/appstore-stats.yml'
   schedule:
     - cron: '17 0 * * *'
   workflow_dispatch:
@@ -75,9 +78,9 @@ Where to find IDs:
 - **Developer ID (`artist_id`)**: digits after `/id` in a developer URL (`apps.apple.com/us/developer/google/id`**`281956209`**)
 - **App ID (`apps`)**: digits after `/id` in an app URL (`apps.apple.com/us/app/claude/id`**`6473753684`**)
 
-### 2. Run it once
+### 2. Wait ~15s for the first run
 
-Open **Actions → Update App Store Stats → Run workflow**. After ~15s, `appstore-auto.svg` is written to the `appstore-stats` branch (`main` stays untouched).
+Committing the workflow triggers it automatically (or click **Actions → Update App Store Stats → Run workflow** manually). After ~15s, `appstore-auto.svg` is written to the `appstore-stats` branch (`main` stays untouched).
 
 ### 3. Paste into your README
 

@@ -6,7 +6,7 @@ import { isValidBranchName } from '@/shared/branch'
 import { parseAppStoreInput } from '@/shared/urlParser'
 import { getThemeAppearance, getThemeLabel, THEME_NAMES, THEMES, type ThemeName } from '@/themes'
 import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
-import { inlineIconsInBrowser, lookupPortfolioInBrowser } from './liveLookup'
+import { lookupPortfolioInBrowser } from './liveLookup'
 import { SAMPLE_PRESETS } from './presets'
 import {
   buildGitHubQuickLinks,
@@ -44,7 +44,6 @@ export function App() {
   const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
   const [cardLinkTarget, setCardLinkTarget] = useState<CardLinkTarget>('repo')
   const [includeAppLinks, setIncludeAppLinks] = useState(false)
-  const [isDownloadingSvg, setIsDownloadingSvg] = useState(false)
 
   // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
@@ -324,33 +323,12 @@ export function App() {
     }
   }
 
-  async function handleDownloadSvg() {
-    if (isDownloadingSvg) return
-    setIsDownloadingSvg(true)
-    try {
-      const appsWithBase64 = await inlineIconsInBrowser(previewSummary.apps)
-      const svg = renderCard(
-        {
-          ...previewSummary,
-          apps: appsWithBase64,
-        },
-        {
-          theme: selectedTheme,
-          title: customTitle.trim() || undefined,
-          hide: hideOptions,
-          allowExternalIcons: false,
-        }
-      )
-      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `appstore-${selectedTheme}.svg`
-      link.click()
-      URL.revokeObjectURL(url)
-    } finally {
-      setIsDownloadingSvg(false)
-    }
+  function handleJumpToSetup() {
+    const installSection = document.getElementById('install')
+    installSection?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    window.setTimeout(() => {
+      document.getElementById('copy-workflow')?.focus({ preventScroll: true })
+    }, 350)
   }
 
   return (
@@ -531,12 +509,11 @@ export function App() {
                   })}
                 <button
                   type="button"
-                  id="download-svg"
-                  disabled={isDownloadingSvg}
-                  onClick={() => void handleDownloadSvg()}
-                  className="btn-pearl-capsule disabled:opacity-60 disabled:cursor-wait"
+                  id="jump-to-setup"
+                  onClick={handleJumpToSetup}
+                  className="btn-pearl-capsule"
                 >
-                  {isDownloadingSvg ? t.downloadingSvg : t.downloadSvg}
+                  {t.jumpToSetup}
                 </button>
               </div>
             </div>
@@ -606,54 +583,28 @@ export function App() {
               </div>
 
               {/* Utility Card 2: GitHub Repository, Storefronts & Optional Overrides */}
-              <div className="store-utility-card flex flex-col justify-between gap-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div>
-                    <label
-                      htmlFor="github-username"
-                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                    >
-                      {t.usernameLabel}
-                    </label>
-                    <input
-                      id="github-username"
-                      type="text"
-                      value={githubUsername}
-                      onChange={e => setGithubUsername(e.target.value)}
-                      placeholder="SeungJin051"
-                      className="apple-input h-[40px] rounded-[11px] px-3.5"
-                    />
-                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                      {t.usernameHint}
-                    </p>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="target-branch"
-                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                    >
-                      {t.branchLabel}
-                    </label>
-                    <input
-                      id="target-branch"
-                      type="text"
-                      value={targetBranch}
-                      onChange={e => setTargetBranch(e.target.value)}
-                      placeholder="appstore-stats"
-                      aria-invalid={hasInvalidBranch}
-                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
-                    />
-                    <p
-                      className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
-                        hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'
-                      }`}
-                    >
-                      {hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
-                    </p>
-                  </div>
+              <div className="store-utility-card flex flex-col justify-between gap-4">
+                <div>
+                  <label
+                    htmlFor="github-username"
+                    className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5"
+                  >
+                    {t.usernameLabel}
+                  </label>
+                  <input
+                    id="github-username"
+                    type="text"
+                    value={githubUsername}
+                    onChange={e => setGithubUsername(e.target.value)}
+                    placeholder="SeungJin051"
+                    className="apple-input h-[40px] rounded-[11px] px-3.5"
+                  />
+                  <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                    {t.usernameHint}
+                  </p>
                 </div>
 
-                <div className="border-t border-[#ececef] pt-5">
+                <div className="border-t border-[#ececef] pt-4">
                   <div className="flex items-baseline justify-between gap-2 mb-2.5">
                     <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
                       {t.storefrontsLabel}
@@ -713,7 +664,7 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="border-t border-[#ececef] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div>
                     <label
                       htmlFor="custom-title"
@@ -759,6 +710,47 @@ export function App() {
                     )}
                   </div>
                 </div>
+
+                <details className="border-t border-[#ececef] pt-3.5 group">
+                  <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f]">
+                    <span>
+                      {t.advancedBranchToggle}{' '}
+                      <code className="font-mono text-[#1d1d1f]">
+                        ({targetBranch.trim() || 'appstore-stats'})
+                      </code>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-[11px] transition-transform group-open:rotate-180"
+                    >
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="mt-3">
+                    <label
+                      htmlFor="target-branch"
+                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5"
+                    >
+                      {t.branchLabel}
+                    </label>
+                    <input
+                      id="target-branch"
+                      type="text"
+                      value={targetBranch}
+                      onChange={e => setTargetBranch(e.target.value)}
+                      placeholder="appstore-stats"
+                      aria-invalid={hasInvalidBranch}
+                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
+                    />
+                    <p
+                      className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
+                        hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'
+                      }`}
+                    >
+                      {hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
+                    </p>
+                  </div>
+                </details>
               </div>
 
               {/* Utility Card 3: Theme & Backdrop */}

@@ -51,6 +51,9 @@ Apple 공개 iTunes Lookup API만 사용하며, 본인 레포의 GitHub Actions�
 name: Update App Store Stats
 
 on:
+  push:
+    paths:
+      - '.github/workflows/appstore-stats.yml'
   schedule:
     - cron: '17 0 * * *'
   workflow_dispatch:
@@ -75,9 +78,9 @@ ID 확인 방법:
 - **개발자 ID (`artist_id`)**: 개발자 페이지 링크의 `/id` 뒤 숫자 (`apps.apple.com/us/developer/google/id`**`281956209`**)
 - **앱 ID (`apps`)**: App Store 앱 링크의 `/id` 뒤 숫자 (`apps.apple.com/us/app/claude/id`**`6473753684`**)
 
-### 2. 최초 1회 실행
+### 2. 약 15초 대기 (커밋 시 자동 실행)
 
-**Actions → Update App Store Stats → Run workflow**를 누릅니다. 약 15초 뒤 `appstore-stats` 브랜치에 `appstore-auto.svg`가 생성됩니다(`main` 브랜치는 건드리지 않습니다).
+워크플로 파일을 커밋하면 자동으로 첫 실행이 시작됩니다(수동 실행은 **Actions → Update App Store Stats → Run workflow**). 약 15초 뒤 `appstore-stats` 브랜치에 `appstore-auto.svg`가 생성됩니다(`main` 브랜치는 건드리지 않습니다).
 
 ### 3. README에 붙여넣기
 
