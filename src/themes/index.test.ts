@@ -35,6 +35,12 @@ describe('themes registry', () => {
     expect(darkResolved.name).toBe('github-dark')
     expect(darkResolved.isAuto).toBe(false)
 
+    const transparentResolved = resolveTheme('transparent')
+    expect(transparentResolved.name).toBe('transparent')
+    expect(transparentResolved.isAuto).toBe(true)
+    expect(transparentResolved.darkTheme?.bg).toBe('none')
+    expect(transparentResolved.darkTheme?.title).toBe('#ffffff')
+
     expect(resolveTheme('invalid').name).toBe('apple-light')
     expect(resolveTheme(undefined).name).toBe('apple-light')
   })

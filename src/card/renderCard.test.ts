@@ -76,10 +76,24 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
       if (theme === 'auto') {
         expect(svg).toContain('@media (prefers-color-scheme:dark)')
         expect(svg).toContain('#0D1117')
+      } else if (theme === 'transparent') {
+        expect(svg).toContain('@media (prefers-color-scheme:dark)')
+        expect(svg).toContain('.as-shell{fill:none')
+        expect(svg).toContain('.as-title{fill:#ffffff}')
+        expect(svg).toContain('.as-accent{fill:#2997ff}')
       } else {
         expect(svg).not.toContain('<style>')
       }
     }
+
+    const forcedDarkTransparent = renderCard(summary, {
+      theme: 'transparent',
+      colorScheme: 'dark',
+    })
+    assertValidSvg(forcedDarkTransparent)
+    expect(forcedDarkTransparent).toContain('fill="none"')
+    expect(forcedDarkTransparent).toContain('fill="#ffffff"')
+    expect(forcedDarkTransparent).not.toContain('<style>')
   })
 
   it('applies Cold-Start Defense for 1 app with < 5 reviews (never shows 0.0 or 평가 부족)', () => {

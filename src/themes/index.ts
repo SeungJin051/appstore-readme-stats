@@ -53,12 +53,26 @@ export const THEMES = {
     border: 'rgba(122, 122, 122, 0.28)',
     title: '#1d1d1f',
     textPrimary: '#1d1d1f',
-    textMuted: '#7a7a7a',
+    textMuted: '#6e6e73',
     accent: '#0066cc',
-    star: '#7a7a7a',
-    pillBg: 'rgba(210, 210, 215, 0.36)',
+    star: '#1d1d1f',
+    pillBg: 'rgba(142, 142, 147, 0.16)',
   },
 } as const satisfies Record<string, CardTheme>
+
+/**
+ * Dark-mode palette paired with `transparent` so transparent cards remain crisp on dark backgrounds.
+ */
+export const TRANSPARENT_DARK_THEME: CardTheme = {
+  bg: 'none',
+  border: 'rgba(255, 255, 255, 0.2)',
+  title: '#ffffff',
+  textPrimary: '#f5f5f7',
+  textMuted: '#a1a1a6',
+  accent: '#2997ff',
+  star: '#ffffff',
+  pillBg: 'rgba(255, 255, 255, 0.12)',
+}
 
 export type StaticThemeName = keyof typeof THEMES
 export type ThemeName = 'auto' | StaticThemeName
@@ -75,11 +89,25 @@ export function isThemeName(value: string): value is ThemeName {
 export function resolveTheme(name?: string): {
   name: ThemeName
   theme: CardTheme
+  darkTheme?: CardTheme
   isAuto: boolean
 } {
   const normalized = name?.trim().toLowerCase() ?? ''
   if (normalized === 'auto') {
-    return { name: 'auto', theme: THEMES['apple-light'], isAuto: true }
+    return {
+      name: 'auto',
+      theme: THEMES['apple-light'],
+      darkTheme: THEMES['github-dark'],
+      isAuto: true,
+    }
+  }
+  if (normalized === 'transparent') {
+    return {
+      name: 'transparent',
+      theme: THEMES.transparent,
+      darkTheme: TRANSPARENT_DARK_THEME,
+      isAuto: true,
+    }
   }
   if (Object.prototype.hasOwnProperty.call(THEMES, normalized)) {
     const key = normalized as StaticThemeName

@@ -18,6 +18,7 @@ import {
 
 export interface RenderLayoutOptions {
   theme: CardTheme
+  darkTheme?: CardTheme
   isAuto?: boolean
   title?: string
   hide: ReadonlySet<HideOption>
@@ -214,7 +215,7 @@ export function renderSpotlightCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, isAuto } = options
+  const { theme, darkTheme, isAuto } = options
   const iconSize = summary.apps.length === 1 ? 68 : 50
   const body =
     summary.apps.length === 1
@@ -228,7 +229,7 @@ export function renderSpotlightCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
-    isAuto ? buildAutoThemeStyle() : '',
+    isAuto ? buildAutoThemeStyle(theme, darkTheme) : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
     body,

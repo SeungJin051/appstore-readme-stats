@@ -96,7 +96,7 @@ export function renderPortfolioDockCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, isAuto, title, hide, allowExternalIcons } = options
+  const { theme, darkTheme, isAuto, title, hide, allowExternalIcons } = options
 
   const displayName = escapeXml(truncateByVisualWidth(title ?? summary.developerName, 22))
 
@@ -188,7 +188,7 @@ export function renderPortfolioDockCard(
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
     `<title>${ariaLabel}</title>`,
-    isAuto ? buildAutoThemeStyle() : '',
+    isAuto ? buildAutoThemeStyle(theme, darkTheme) : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
     `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,

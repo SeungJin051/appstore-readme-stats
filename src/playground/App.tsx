@@ -162,19 +162,17 @@ export function App() {
     }
   }, [hasValidLiveIds, liveSummary, activePreset.summary, parsedExcluded, simulateColdStart])
 
-  // For live preview of `auto`, reflect the selected Light/Dark README preview surface directly
-  const visualPreviewTheme: ThemeName =
-    selectedTheme === 'auto' ? (backdrop === 'dark' ? 'github-dark' : 'apple-light') : selectedTheme
-
+  // For live preview of adaptive themes (`auto`, `transparent`), reflect the selected Light/Dark README preview surface directly
   const previewSvg = useMemo(
     () =>
       renderCard(previewSummary, {
-        theme: visualPreviewTheme,
+        theme: selectedTheme,
+        colorScheme: backdrop,
         title: customTitle.trim() || undefined,
         hide: hideOptions,
         allowExternalIcons: true,
       }),
-    [previewSummary, visualPreviewTheme, customTitle, hideOptions]
+    [previewSummary, selectedTheme, backdrop, customTitle, hideOptions]
   )
 
   const downloadableSvg = useMemo(

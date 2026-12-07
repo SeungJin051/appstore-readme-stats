@@ -156,7 +156,7 @@ ID 확인 방법:
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a>
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></picture></a>
 </p>
 
 <p align="center">

@@ -7,6 +7,8 @@ import { renderSpotlightCard } from './renderSpotlight'
 
 export interface RenderCardOptions {
   theme?: ThemeName | string
+  /** Optional explicit color scheme override for adaptive themes (`auto`, `transparent`) */
+  colorScheme?: 'auto' | 'light' | 'dark'
   title?: string
   hide?: HideOption[]
   /**
@@ -33,11 +35,16 @@ export function renderCard(summary: PortfolioSummary, options: RenderCardOptions
     })
   }
 
-  const { theme, isAuto } = resolveTheme(options.theme)
+  const resolved = resolveTheme(options.theme)
+  const scheme = options.colorScheme ?? 'auto'
+  const effectiveTheme =
+    scheme === 'dark' && resolved.darkTheme ? resolved.darkTheme : resolved.theme
+  const effectiveDarkTheme = scheme === 'auto' ? resolved.darkTheme : undefined
   const hide = new Set<HideOption>(options.hide ?? [])
   const layoutOptions = {
-    theme,
-    isAuto,
+    theme: effectiveTheme,
+    darkTheme: effectiveDarkTheme,
+    isAuto: Boolean(effectiveDarkTheme),
     title: options.title,
     hide,
     allowExternalIcons: options.allowExternalIcons ?? false,

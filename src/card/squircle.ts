@@ -54,12 +54,13 @@ export function buildSquircleClipDef(size: number): string {
 }
 
 /**
- * Emits responsive light/dark CSS rules (apple-light -> github-dark) for single-SVG `theme: 'auto'`.
+ * Emits responsive light/dark CSS rules for adaptive themes (`auto` and `transparent`).
  * Uses class selectors (not CSS var() attributes) for universal Safari/Chrome/Firefox standalone SVG support.
  */
-export function buildAutoThemeStyle(): string {
-  const light = THEMES['apple-light']
-  const dark = THEMES['github-dark']
+export function buildAutoThemeStyle(
+  light: CardTheme = THEMES['apple-light'],
+  dark: CardTheme = THEMES['github-dark']
+): string {
   return [
     '<style>',
     `.as-shell{fill:${light.bg};stroke:${light.border}}`,

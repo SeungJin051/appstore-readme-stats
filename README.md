@@ -156,7 +156,7 @@ Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a>
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>
   <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></a>
+  <a href="https://apps.apple.com/us/app/id6473753684"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></picture></a>
 </p>
 
 <p align="center">
