@@ -22,6 +22,8 @@
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/">웹 빌더</a>
   ·
+  <a href="#데모-및-테마">데모</a>
+  ·
   <a href="#사용법">사용법</a>
   ·
   <a href="https://github.com/SeungJin051/appstore-readme-stats/issues/new?template=bug-report.yml">버그 제보</a>
@@ -32,17 +34,32 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
-    <img alt="포트폴리오 카드 데모" src="./assets/demo-dock-light.svg" />
-  </picture>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
+      <img width="48%" alt="포트폴리오 Dock 카드 데모" src="./assets/demo-dock-light.svg" />
+    </picture>
+  </a>
   &nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
-    <img alt="단일 앱 카드 데모" src="./assets/demo-spotlight-light.svg" />
-  </picture>
+  <a href="https://apps.apple.com/us/app/id6473753684">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
+      <img width="48%" alt="Claude by Anthropic App Store 카드 데모" src="./assets/demo-spotlight-light.svg" />
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/id6473753684">Claude</a> ·
+  <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> ·
+  <a href="https://apps.apple.com/us/app/id333903271">X</a> ·
+  <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> ·
+  <a href="https://apps.apple.com/us/app/id1232780281">Notion</a> ·
+  <a href="https://apps.apple.com/us/app/id324684580">Spotify</a> ·
+  <a href="https://apps.apple.com/us/app/id1477376905">GitHub</a> ·
+  <a href="https://apps.apple.com/us/app/id1152747299">Figma</a>
 </p>
 
 Apple 공개 iTunes Lookup API만 사용하며, 본인 레포의 GitHub Actions가 `495×195` SVG 카드를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 외부 서버나 `.p8` 키가 필요 없습니다.
@@ -50,7 +67,7 @@ Apple 공개 iTunes Lookup API만 사용하며, 본인 레포의 GitHub Actions�
 ## 사용법
 
 > [!TIP]
-> 실시간 프리뷰와 원클릭 설정 링크가 필요하다면 [웹 빌더](https://seungjin051.github.io/appstore-readme-stats/)를 이용하세요.
+> 실시간 프리뷰, App Store 링크 줄 자동 생성, 원클릭 설정 링크가 필요하다면 [웹 빌더](https://seungjin051.github.io/appstore-readme-stats/)를 이용하세요.
 
 ### 1. 워크플로 추가
 
@@ -96,6 +113,14 @@ ID 확인 방법:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
+원하면 카드 아래에 App Store 바로가기 링크를 덧붙이거나, 카드 클릭 링크 자체를 `https://apps.apple.com/kr/app/id...` 또는 개발자 페이지로 연결할 수 있습니다:
+
+```markdown
+[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
+
+[Claude](https://apps.apple.com/us/app/id6473753684) · [ChatGPT](https://apps.apple.com/us/app/id6448311069) · [X](https://apps.apple.com/us/app/id333903271)
+```
+
 ## 옵션
 
 | 입력                | 기본값                               | 설명                                                                     |
@@ -112,9 +137,6 @@ ID 확인 방법:
 | `commit_message`    | `chore: update App Store stats card` | `target_branch` 커밋 메시지                                              |
 | `token`             | `${{ github.token }}`                | `contents: write` 권한 토큰                                              |
 | `fallback_on_error` | `false`                              | `true`면 조회 실패 시 잡 실패 대신 상태 SVG 생성                         |
-
-> [!NOTE]
-> 앱이 1~2개면 상세 시트, 3개 이상이면 아이콘 Dock(최대 6개 + `+N`)으로 자동 전환됩니다. 리뷰가 5개 미만인 초기 앱은 `0.0 ★` 대신 `Shipping Since`와 `Latest v{버전}`을 표시합니다.
 
 <details>
 <summary>워크플로 예시 더 보기</summary>
@@ -142,15 +164,29 @@ ID 확인 방법:
 
 </details>
 
-## 테마
+## 데모 및 테마
 
-| 테마          | 배경                  | 설명                             |
-| :------------ | :-------------------- | :------------------------------- |
-| `auto`        | `#FFFFFF` ↔ `#0D1117` | 기본값. OS 라이트/다크 자동 전환 |
-| `apple-light` | `#FFFFFF`             | 라이트 카드                      |
-| `apple-dark`  | `#272729`             | Apple 다크 표면                  |
-| `github-dark` | `#0D1117`             | GitHub 다크 배경 매칭            |
-| `transparent` | `none`                | 투명 배경                        |
+앱 개수에 따라 레이아웃이 자동 전환됩니다: **1개**는 단일 제품 시트, **2개**는 2열 분할, **3개 이상**은 아이콘 Dock(최대 6개 + `+N`)으로 표시됩니다. 리뷰가 5개 미만인 초기 앱은 `0.0 ★` 대신 `Shipping Since`와 `Latest v{버전}`을 보여줍니다.
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/id6448311069">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" />
+      <img alt="2열 분할 카드 데모 (ChatGPT & X)" src="./assets/demo-two-light.svg" />
+    </picture>
+  </a>
+  <br />
+  <sub>2열 분할 레이아웃: <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> · <a href="https://apps.apple.com/us/app/id333903271">X</a></sub>
+</p>
+
+기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환합니다. 기본 제공 정적 테마:
+
+|                                                          `apple-light`                                                          |                                                           `apple-dark`                                                            |
+| :-----------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
+| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a> |  <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>  |
+|                                                        **`github-dark`**                                                        |                                                         **`transparent`**                                                         |
+| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>  | <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></a> |
 
 새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts) 하나만 수정하면 됩니다 ([CONTRIBUTING.md](CONTRIBUTING.md) 참고).
 

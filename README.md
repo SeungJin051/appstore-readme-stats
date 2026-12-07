@@ -22,6 +22,8 @@
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/">Web Builder</a>
   ·
+  <a href="#demos--themes">Demos</a>
+  ·
   <a href="#usage">Usage</a>
   ·
   <a href="https://github.com/SeungJin051/appstore-readme-stats/issues/new?template=bug-report.yml">Report Bug</a>
@@ -32,17 +34,32 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
-    <img alt="Portfolio card demo" src="./assets/demo-dock-light.svg" />
-  </picture>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" />
+      <img width="48%" alt="Portfolio Dock card demo" src="./assets/demo-dock-light.svg" />
+    </picture>
+  </a>
   &nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
-    <img alt="Single app card demo" src="./assets/demo-spotlight-light.svg" />
-  </picture>
+  <a href="https://apps.apple.com/us/app/id6473753684">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" />
+      <img width="48%" alt="Claude by Anthropic App Store card demo" src="./assets/demo-spotlight-light.svg" />
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/id6473753684">Claude</a> ·
+  <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> ·
+  <a href="https://apps.apple.com/us/app/id333903271">X</a> ·
+  <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> ·
+  <a href="https://apps.apple.com/us/app/id1232780281">Notion</a> ·
+  <a href="https://apps.apple.com/us/app/id324684580">Spotify</a> ·
+  <a href="https://apps.apple.com/us/app/id1477376905">GitHub</a> ·
+  <a href="https://apps.apple.com/us/app/id1152747299">Figma</a>
 </p>
 
 Uses Apple's public iTunes Lookup API inside your own repository's GitHub Actions and commits `495×195` SVG cards to a separate branch (`appstore-stats`). No external server, no `.p8` key.
@@ -50,7 +67,7 @@ Uses Apple's public iTunes Lookup API inside your own repository's GitHub Action
 ## Usage
 
 > [!TIP]
-> Want a live preview and pre-filled setup links? Use the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
+> Want a live preview, clickable App Store link bar, and pre-filled setup links? Use the [Web Builder](https://seungjin051.github.io/appstore-readme-stats/).
 
 ### 1. Add the workflow
 
@@ -96,6 +113,14 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
+Optional: add direct App Store links underneath (or point the card link itself to `https://apps.apple.com/us/app/id6473753684` or `https://apps.apple.com/us/developer/id...`):
+
+```markdown
+[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
+
+[Claude](https://apps.apple.com/us/app/id6473753684) · [ChatGPT](https://apps.apple.com/us/app/id6448311069) · [X](https://apps.apple.com/us/app/id333903271)
+```
+
 ## Options
 
 | Input               | Default                              | Description                                                                       |
@@ -112,9 +137,6 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 | `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                 |
 | `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                               |
 | `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                    |
-
-> [!NOTE]
-> Layout adapts automatically: 1–2 apps render the detail sheet, 3+ apps render the icon dock (up to 6 icons + `+N`). Apps with fewer than 5 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
 
 <details>
 <summary>More workflow examples</summary>
@@ -142,15 +164,29 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 
 </details>
 
-## Themes
+## Demos & Themes
 
-| Theme         | Background            | Notes                                  |
-| :------------ | :-------------------- | :------------------------------------- |
-| `auto`        | `#FFFFFF` ↔ `#0D1117` | Default; single SVG following OS theme |
-| `apple-light` | `#FFFFFF`             | Light card                             |
-| `apple-dark`  | `#272729`             | Apple dark surface                     |
-| `github-dark` | `#0D1117`             | Matches GitHub dark background         |
-| `transparent` | `none`                | Transparent background                 |
+Layout adapts automatically by app count: **1 app** renders the product sheet, **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 5 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/id6448311069">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" />
+      <img alt="Two-App Split card demo (ChatGPT & X)" src="./assets/demo-two-light.svg" />
+    </picture>
+  </a>
+  <br />
+  <sub>Two-App Split: <a href="https://apps.apple.com/us/app/id6448311069">ChatGPT</a> · <a href="https://apps.apple.com/us/app/id333903271">X</a></sub>
+</p>
+
+Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG. Built-in static themes:
+
+|                                                          `apple-light`                                                           |                                                            `apple-dark`                                                            |
+| :------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
+| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a> |  <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>  |
+|                                                        **`github-dark`**                                                         |                                                         **`transparent`**                                                          |
+| <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>  | <a href="https://apps.apple.com/us/app/id6473753684"><img src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></a> |
 
 To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
