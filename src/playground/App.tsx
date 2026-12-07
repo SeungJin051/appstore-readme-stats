@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { renderCard } from '@/card/renderCard'
-import type { PortfolioSummary } from '@/services/itunes/aggregator'
-import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
+import { recomputeSummaryFromApps, type PortfolioSummary } from '@/services/itunes/aggregator'
+import { HIDE_OPTIONS, MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
+import { isValidBranchName } from '@/shared/branch'
 import { parseAppStoreInput } from '@/shared/urlParser'
-import { THEME_NAMES, THEMES, type ThemeName } from '@/themes'
+import { getThemeAppearance, getThemeLabel, THEME_NAMES, THEMES, type ThemeName } from '@/themes'
 import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
-import { lookupPortfolioInBrowser } from './liveLookup'
+import { inlineIconsInBrowser, lookupPortfolioInBrowser } from './liveLookup'
 import { SAMPLE_PRESETS } from './presets'
 import {
   buildGitHubQuickLinks,
@@ -17,14 +18,6 @@ import {
   resolveAppLinkEntries,
   type CardLinkTarget,
 } from './snippets'
-
-const THEME_LABELS: Record<ThemeName, string> = {
-  auto: 'Auto (Light / Dark)',
-  'apple-light': 'Light',
-  'apple-dark': 'Dark',
-  'github-dark': 'GitHub Dark',
-  transparent: 'Transparent',
-}
 
 const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
 
@@ -41,12 +34,17 @@ export function App() {
   const [selectedTheme, setSelectedTheme] = useState<ThemeName>('auto')
   const [backdrop, setBackdrop] = useState<BackdropMode>('light')
   const [hideOptions, setHideOptions] = useState<HideOption[]>([])
-  const [manualCountries, setManualCountries] = useState<string[]>(['kr', 'us'])
+  const [manualCountries, setManualCountries] = useState<string[]>(['us'])
+  const [dismissedUrlCountries, setDismissedUrlCountries] = useState<string[]>([])
+  const [customCountryInput, setCustomCountryInput] = useState('')
   const [simulateColdStart, setSimulateColdStart] = useState(false)
-  const [activePresetId, setActivePresetId] = useState<string>(SAMPLE_PRESETS[0]!.id)
+  const [activePresetId, setActivePresetId] = useState<string>(
+    SAMPLE_PRESETS[0]?.id ?? 'portfolio-dock'
+  )
   const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
   const [cardLinkTarget, setCardLinkTarget] = useState<CardLinkTarget>('repo')
   const [includeAppLinks, setIncludeAppLinks] = useState(false)
+  const [isDownloadingSvg, setIsDownloadingSvg] = useState(false)
 
   // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
@@ -58,21 +56,41 @@ export function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
   const t = PLAYGROUND_COPY[lang]
   const parsedInput = useMemo(() => parseAppStoreInput(urlInput), [urlInput])
-  const parsedExcluded = useMemo(() => parseAppStoreInput(excludeInput).apps, [excludeInput])
+  const parsedExcludeResult = useMemo(
+    () => parseAppStoreInput(excludeInput, { maxApps: MAX_EXCLUDE_APPS_INPUT }),
+    [excludeInput]
+  )
+  const parsedExcluded = parsedExcludeResult.apps
   const quickLinks = useMemo(() => buildGitHubQuickLinks(githubUsername), [githubUsername])
+  const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
 
   const effectiveCountries = useMemo(() => {
+    const activeUrlCountries = parsedInput.countries.filter(c => !dismissedUrlCountries.includes(c))
     const merged: string[] = []
-    for (const c of [...parsedInput.countries, ...manualCountries]) {
+    for (const c of [...activeUrlCountries, ...manualCountries]) {
       const normalized = c.toLowerCase()
       if (/^[a-z]{2}$/.test(normalized) && !merged.includes(normalized) && merged.length < 5) {
         merged.push(normalized)
       }
     }
     return merged.length > 0 ? merged : ['us']
-  }, [parsedInput.countries, manualCountries])
+  }, [parsedInput.countries, dismissedUrlCountries, manualCountries])
+
+  const displayedCountries = useMemo(() => {
+    const list: string[] = [...POPULAR_COUNTRIES]
+    for (const code of effectiveCountries) {
+      if (!list.includes(code)) {
+        list.push(code)
+      }
+    }
+    return list
+  }, [effectiveCountries])
 
   const hasValidLiveIds = Boolean(parsedInput.artistId) || parsedInput.apps.length > 0
 
@@ -135,21 +153,16 @@ export function App() {
 
   const previewSummary = useMemo<PortfolioSummary>(() => {
     const rawBase = hasValidLiveIds && liveSummary ? liveSummary : activePreset.summary
-    const excludedSet = new Set(parsedExcluded.map(Number))
+    const excludedSet = new Set(parsedExcluded)
     const filteredApps =
       excludedSet.size > 0
-        ? rawBase.apps.filter(app => !excludedSet.has(app.trackId))
+        ? rawBase.apps.filter(app => !excludedSet.has(String(app.trackId)))
         : rawBase.apps
 
     const base: PortfolioSummary =
       filteredApps.length === rawBase.apps.length
         ? rawBase
-        : {
-            ...rawBase,
-            totalApps: filteredApps.length,
-            apps: filteredApps,
-            totalRatings: filteredApps.reduce((sum, app) => sum + app.totalRatings, 0),
-          }
+        : recomputeSummaryFromApps(filteredApps, rawBase)
 
     if (!simulateColdStart) {
       return base
@@ -175,22 +188,15 @@ export function App() {
     [previewSummary, selectedTheme, backdrop, customTitle, hideOptions]
   )
 
-  const downloadableSvg = useMemo(
-    () =>
-      renderCard(previewSummary, {
-        theme: selectedTheme,
-        title: customTitle.trim() || undefined,
-        hide: hideOptions,
-        allowExternalIcons: true,
-      }),
-    [previewSummary, selectedTheme, customTitle, hideOptions]
-  )
-
   // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
     if (readmeTab === 'picture') {
-      if (selectedTheme === 'apple-dark') return ['apple-light', 'apple-dark']
-      if (selectedTheme === 'transparent') return ['transparent', 'github-dark']
+      if (selectedTheme !== 'auto' && selectedTheme !== 'transparent') {
+        if (getThemeAppearance(selectedTheme) === 'dark') {
+          return ['apple-light', selectedTheme]
+        }
+        return [selectedTheme, 'github-dark']
+      }
       return ['apple-light', 'github-dark']
     }
     return [selectedTheme]
@@ -209,6 +215,8 @@ export function App() {
       targetBranch,
       cardLinkTarget,
       includeAppLinks,
+      sampleArtistId: hasValidLiveIds ? undefined : activePreset.sampleArtistId,
+      sampleApps: hasValidLiveIds ? undefined : activePreset.sampleApps,
       appLinks:
         hasValidLiveIds && !liveSummary
           ? []
@@ -230,6 +238,8 @@ export function App() {
       cardLinkTarget,
       includeAppLinks,
       hasValidLiveIds,
+      activePreset.sampleArtistId,
+      activePreset.sampleApps,
       liveSummary,
       previewSummary.apps,
     ]
@@ -253,9 +263,10 @@ export function App() {
 
   function handleSelectTheme(theme: ThemeName) {
     setSelectedTheme(theme)
-    if (theme === 'apple-dark' || theme === 'github-dark') {
+    const appearance = getThemeAppearance(theme)
+    if (appearance === 'dark') {
       setBackdrop('dark')
-    } else if (theme === 'apple-light' || theme === 'transparent') {
+    } else if (appearance === 'light') {
       setBackdrop('light')
     }
   }
@@ -267,47 +278,86 @@ export function App() {
   }
 
   function toggleCountry(code: string) {
-    setManualCountries(prev => {
-      if (prev.includes(code)) {
-        const next = prev.filter(c => c !== code)
-        return next.length > 0 ? next : ['us']
+    const normalized = code.toLowerCase()
+    const isCurrentlyActive = effectiveCountries.includes(normalized)
+
+    if (isCurrentlyActive) {
+      if (effectiveCountries.length <= 1) return
+      setManualCountries(prev => prev.filter(c => c !== normalized))
+      if (parsedInput.countries.includes(normalized)) {
+        setDismissedUrlCountries(prev => (prev.includes(normalized) ? prev : [...prev, normalized]))
       }
-      if (prev.length >= 5) return prev
-      return [...prev, code]
-    })
+      return
+    }
+
+    if (effectiveCountries.length >= 5) return
+    setDismissedUrlCountries(prev => prev.filter(c => c !== normalized))
+    setManualCountries(prev => (prev.includes(normalized) ? prev : [...prev, normalized]))
+  }
+
+  function handleAddCustomCountry() {
+    const normalized = customCountryInput.trim().toLowerCase()
+    if (!/^[a-z]{2}$/.test(normalized)) return
+    if (!effectiveCountries.includes(normalized) && effectiveCountries.length < 5) {
+      setDismissedUrlCountries(prev => prev.filter(c => c !== normalized))
+      setManualCountries(prev => (prev.includes(normalized) ? prev : [...prev, normalized]))
+    }
+    setCustomCountryInput('')
+  }
+
+  function showToast(msg: string) {
+    setToastMessage(msg)
+    window.setTimeout(() => {
+      setToastMessage(current => (current === msg ? null : current))
+    }, 4200)
   }
 
   async function copyToClipboard(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text)
-      const msg = `${label} ${t.copiedSuffix}`
-      setToastMessage(msg)
-      window.setTimeout(() => {
-        setToastMessage(current => (current === msg ? null : current))
-      }, 4200)
+      showToast(`${label} ${t.copiedSuffix}`)
     } catch {
-      setToastMessage(t.copyFailed)
+      showToast(t.copyFailed)
     }
   }
 
-  function handleDownloadSvg() {
-    const blob = new Blob([downloadableSvg], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `appstore-${selectedTheme}.svg`
-    link.click()
-    URL.revokeObjectURL(url)
+  async function handleDownloadSvg() {
+    if (isDownloadingSvg) return
+    setIsDownloadingSvg(true)
+    try {
+      const appsWithBase64 = await inlineIconsInBrowser(previewSummary.apps)
+      const svg = renderCard(
+        {
+          ...previewSummary,
+          apps: appsWithBase64,
+        },
+        {
+          theme: selectedTheme,
+          title: customTitle.trim() || undefined,
+          hide: hideOptions,
+          allowExternalIcons: false,
+        }
+      )
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `appstore-${selectedTheme}.svg`
+      link.click()
+      URL.revokeObjectURL(url)
+    } finally {
+      setIsDownloadingSvg(false)
+    }
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       {/* Global Nav — ultra-thin pure black (#000000, 44px) */}
       <nav className="apple-global-nav" aria-label="Global">
-        <div className="mx-auto max-w-[980px] h-full px-5 flex items-center justify-between">
+        <div className="mx-auto max-w-[980px] h-full px-4 sm:px-5 flex items-center justify-between gap-2">
           <a
             href="#hero"
-            className="inline-flex items-center gap-2 text-white no-underline font-semibold"
+            className="inline-flex items-center gap-2 text-white no-underline font-semibold whitespace-nowrap shrink-0"
           >
             <svg
               width="18"
@@ -340,7 +390,7 @@ export function App() {
             </svg>
             <span>appstore-readme-stats</span>
           </a>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 sm:gap-5 whitespace-nowrap">
             <a href="#configure" className="text-[#cccccc] hover:text-white no-underline">
               {t.navConfigure}
             </a>
@@ -369,11 +419,11 @@ export function App() {
 
       {/* Frosted Sub-Nav (52px parchment 80% + backdrop blur) */}
       <header className="apple-sub-nav sticky top-0 z-20">
-        <div className="mx-auto max-w-[980px] h-full px-5 flex items-center justify-between">
-          <span className="font-display text-[21px] font-semibold leading-[1.19] tracking-[0.231px] text-[#1d1d1f]">
+        <div className="mx-auto max-w-[980px] h-full px-4 sm:px-5 flex items-center justify-between gap-2">
+          <span className="font-display text-[20px] sm:text-[21px] font-semibold leading-[1.19] tracking-[0.231px] text-[#1d1d1f] truncate">
             {t.subNavTitle}
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5 shrink-0">
             <a
               href="#configure"
               className="hidden sm:inline text-[14px] font-normal tracking-[-0.224px] text-[#1d1d1f] no-underline"
@@ -402,7 +452,7 @@ export function App() {
             <p className="mt-3 text-[20px] sm:text-[26px] font-normal leading-[1.18] tracking-[0.196px] text-[#1d1d1f] max-w-[700px] mx-auto">
               {t.heroLead}
             </p>
-            <p className="mt-2 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
+            <p className="mt-2 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
               {t.heroCaption}
             </p>
 
@@ -435,7 +485,7 @@ export function App() {
                 {includeAppLinks && previewAppLinks.length > 0 && (
                   <div
                     className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] max-w-[495px]"
-                    style={{ color: backdrop === 'dark' ? '#8b949e' : '#7a7a7a' }}
+                    style={{ color: backdrop === 'dark' ? '#8b949e' : '#6e6e73' }}
                   >
                     {previewAppLinks.map((entry, idx) => (
                       <span key={entry.url} className="inline-flex items-center gap-2">
@@ -465,6 +515,7 @@ export function App() {
                         key={preset.id}
                         type="button"
                         id={`preset-${preset.id}`}
+                        aria-pressed={active}
                         onClick={() => setActivePresetId(preset.id)}
                         className={`option-chip px-3.5 py-1.5 ${active ? 'option-chip-selected' : ''}`}
                       >
@@ -475,10 +526,11 @@ export function App() {
                 <button
                   type="button"
                   id="download-svg"
-                  onClick={handleDownloadSvg}
-                  className="btn-pearl-capsule"
+                  disabled={isDownloadingSvg}
+                  onClick={() => void handleDownloadSvg()}
+                  className="btn-pearl-capsule disabled:opacity-60 disabled:cursor-wait"
                 >
-                  {t.downloadSvg}
+                  {isDownloadingSvg ? t.downloadingSvg : t.downloadSvg}
                 </button>
               </div>
             </div>
@@ -492,7 +544,7 @@ export function App() {
               <h2 className="font-display text-[32px] sm:text-[40px] font-semibold leading-[1.1] tracking-[-0.28px] text-[#1d1d1f]">
                 {t.configTitle}
               </h2>
-              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#7a7a7a]">
+              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#6e6e73]">
                 {t.configSubtitle}
               </p>
             </div>
@@ -507,7 +559,7 @@ export function App() {
                   >
                     {t.urlsLabel}
                   </label>
-                  <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
+                  <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
                     {t.urlsDesc}
                   </p>
                   <textarea
@@ -522,14 +574,14 @@ export function App() {
                   />
 
                   {/* Compact ID finder micro-guide */}
-                  <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#7a7a7a] space-y-1">
+                  <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73] space-y-1">
                     <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
                     <div>• {t.urlsHowToApp}</div>
                     <div>• {t.urlsHowToDev}</div>
                   </div>
                 </div>
 
-                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#7a7a7a] min-h-[18px]">
+                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px]">
                   {lookupStatus === 'loading' && <span>{t.fetchingLive}</span>}
                   {lookupStatus === 'loaded' && liveSummary && (
                     <span className="text-[#0066cc] font-semibold">
@@ -537,7 +589,7 @@ export function App() {
                     </span>
                   )}
                   {lookupStatus === 'error' && (
-                    <span className="text-[#1d1d1f]">{lookupError}</span>
+                    <span className="text-[#b42318] font-medium">{lookupError}</span>
                   )}
                   {parsedInput.unrecognized.length > 0 && (
                     <span className="block mt-1">
@@ -565,7 +617,7 @@ export function App() {
                       placeholder="SeungJin051"
                       className="apple-input rounded-full px-4 py-2"
                     />
-                    <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#7a7a7a]">
+                    <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#6e6e73]">
                       {t.usernameHint}
                     </p>
                   </div>
@@ -582,8 +634,14 @@ export function App() {
                       value={targetBranch}
                       onChange={e => setTargetBranch(e.target.value)}
                       placeholder="appstore-stats"
+                      aria-invalid={hasInvalidBranch}
                       className="apple-input rounded-full px-4 py-2 font-mono text-[13px]"
                     />
+                    {hasInvalidBranch && (
+                      <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#b42318]">
+                        {t.invalidBranchWarning}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -591,14 +649,15 @@ export function App() {
                   <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
                     {t.storefrontsLabel}
                   </span>
-                  <div className="flex flex-wrap gap-2">
-                    {POPULAR_COUNTRIES.map(code => {
+                  <div className="flex flex-wrap items-center gap-2">
+                    {displayedCountries.map(code => {
                       const selected = effectiveCountries.includes(code)
                       return (
                         <button
                           key={code}
                           type="button"
                           id={`country-${code}`}
+                          aria-pressed={selected}
                           onClick={() => toggleCountry(code)}
                           className={`option-chip px-3.5 py-1.5 uppercase ${selected ? 'option-chip-selected' : ''}`}
                         >
@@ -606,6 +665,38 @@ export function App() {
                         </button>
                       )
                     })}
+                    <div className="inline-flex items-center gap-1.5">
+                      <input
+                        id="custom-country"
+                        type="text"
+                        maxLength={2}
+                        value={customCountryInput}
+                        onChange={e =>
+                          setCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
+                        }
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleAddCustomCountry()
+                          }
+                        }}
+                        placeholder={t.customCountryPlaceholder}
+                        aria-label={t.customCountryPlaceholder}
+                        className="apple-input !w-[74px] rounded-full px-2.5 py-1 text-center font-mono text-[12px] uppercase"
+                      />
+                      <button
+                        type="button"
+                        id="add-custom-country"
+                        disabled={
+                          effectiveCountries.length >= 5 ||
+                          !/^[a-z]{2}$/i.test(customCountryInput.trim())
+                        }
+                        onClick={handleAddCustomCountry}
+                        className="option-chip px-2.5 py-1 text-[12px] disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {t.addCountryBtn}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -616,7 +707,7 @@ export function App() {
                       className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
                     >
                       {t.customTitleLabel}{' '}
-                      <span className="font-normal text-[#7a7a7a]">{t.optionalTag}</span>
+                      <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
                     </label>
                     <input
                       id="custom-title"
@@ -634,7 +725,7 @@ export function App() {
                       className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-1.5"
                     >
                       {t.excludeLabel}{' '}
-                      <span className="font-normal text-[#7a7a7a]">{t.optionalTag}</span>
+                      <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
                     </label>
                     <input
                       id="exclude-apps"
@@ -644,6 +735,11 @@ export function App() {
                       placeholder={t.excludePlaceholder}
                       className="apple-input rounded-full px-4 py-2 font-mono text-[13px]"
                     />
+                    {parsedExcludeResult.unrecognized.length > 0 && (
+                      <p className="mt-1 text-[12px] tracking-[-0.12px] text-[#6e6e73]">
+                        {t.ignoredLabel} {parsedExcludeResult.unrecognized.slice(0, 3).join(', ')}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -668,6 +764,7 @@ export function App() {
                           key={name}
                           type="button"
                           id={`theme-${name}`}
+                          aria-pressed={active}
                           onClick={() => handleSelectTheme(name)}
                           className={`option-chip px-3.5 py-2 inline-flex items-center gap-2 ${active ? 'option-chip-selected' : ''}`}
                         >
@@ -675,7 +772,7 @@ export function App() {
                             className="h-3.5 w-3.5 rounded-full border border-black/20 shrink-0"
                             style={{ background: swatchBg }}
                           />
-                          <span>{THEME_LABELS[name]}</span>
+                          <span>{getThemeLabel(name)}</span>
                         </button>
                       )
                     })}
@@ -690,6 +787,7 @@ export function App() {
                     <button
                       type="button"
                       id="backdrop-light"
+                      aria-pressed={backdrop === 'light'}
                       onClick={() => setBackdrop('light')}
                       className={`option-chip px-4 py-1.5 ${backdrop === 'light' ? 'option-chip-selected' : ''}`}
                     >
@@ -698,6 +796,7 @@ export function App() {
                     <button
                       type="button"
                       id="backdrop-dark"
+                      aria-pressed={backdrop === 'dark'}
                       onClick={() => setBackdrop('dark')}
                       className={`option-chip px-4 py-1.5 ${backdrop === 'dark' ? 'option-chip-selected' : ''}`}
                     >
@@ -714,7 +813,7 @@ export function App() {
                     <span className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
                       {t.coldStartTitle}
                     </span>
-                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#7a7a7a]">
+                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
                       {t.coldStartDesc}
                     </p>
                   </div>
@@ -742,6 +841,7 @@ export function App() {
                           key={opt}
                           type="button"
                           id={`hide-${opt}`}
+                          aria-pressed={active}
                           onClick={() => toggleHideOption(opt)}
                           className={`option-chip px-3.5 py-1.5 ${active ? 'option-chip-selected' : ''}`}
                         >
@@ -856,10 +956,16 @@ export function App() {
                     <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
                       {t.step3Desc}
                     </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[14px]">
+                    <div
+                      role="tablist"
+                      aria-label="README embed format"
+                      className="mt-3 flex flex-wrap items-center gap-3 text-[14px]"
+                    >
                       <button
                         type="button"
                         id="tab-markdown"
+                        role="tab"
+                        aria-selected={readmeTab === 'markdown'}
                         onClick={() => setReadmeTab('markdown')}
                         className={`cursor-pointer bg-transparent border-0 p-0 ${
                           readmeTab === 'markdown'
@@ -869,10 +975,14 @@ export function App() {
                       >
                         {t.tabMarkdown}
                       </button>
-                      <span className="text-white/25">·</span>
+                      <span aria-hidden="true" className="text-white/25">
+                        ·
+                      </span>
                       <button
                         type="button"
                         id="tab-picture"
+                        role="tab"
+                        aria-selected={readmeTab === 'picture'}
                         onClick={() => setReadmeTab('picture')}
                         className={`cursor-pointer bg-transparent border-0 p-0 ${
                           readmeTab === 'picture'
@@ -882,10 +992,14 @@ export function App() {
                       >
                         {t.tabPicture}
                       </button>
-                      <span className="text-white/25">·</span>
+                      <span aria-hidden="true" className="text-white/25">
+                        ·
+                      </span>
                       <button
                         type="button"
                         id="tab-side-by-side"
+                        role="tab"
+                        aria-selected={readmeTab === 'side-by-side'}
                         onClick={() => setReadmeTab('side-by-side')}
                         className={`cursor-pointer bg-transparent border-0 p-0 ${
                           readmeTab === 'side-by-side'
@@ -902,6 +1016,7 @@ export function App() {
                         <button
                           type="button"
                           id="link-target-repo"
+                          aria-pressed={cardLinkTarget === 'repo'}
                           onClick={() => setCardLinkTarget('repo')}
                           className={`cursor-pointer bg-transparent border-0 p-0 ${
                             cardLinkTarget === 'repo'
@@ -911,10 +1026,13 @@ export function App() {
                         >
                           {t.cardLinkRepo}
                         </button>
-                        <span className="text-white/25">/</span>
+                        <span aria-hidden="true" className="text-white/25">
+                          /
+                        </span>
                         <button
                           type="button"
                           id="link-target-appstore"
+                          aria-pressed={cardLinkTarget === 'appstore'}
                           onClick={() => setCardLinkTarget('appstore')}
                           className={`cursor-pointer bg-transparent border-0 p-0 ${
                             cardLinkTarget === 'appstore'
@@ -938,6 +1056,14 @@ export function App() {
                         </span>
                       </label>
                     </div>
+                    {readmeTab === 'picture' && (
+                      <p
+                        role="note"
+                        className="mt-3 rounded-[10px] bg-[#2997ff]/10 border border-[#2997ff]/30 px-3 py-2 text-[12px] leading-relaxed text-[#d6e8ff] max-w-[640px]"
+                      >
+                        {t.pictureWorkflowWarning(workflowThemes.join(','))}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     {quickLinks.isReady && (
@@ -1002,7 +1128,7 @@ export function App() {
 
       {/* Parchment Footer (#f5f5f7) */}
       <footer className="bg-[#f5f5f7] py-12 px-5">
-        <div className="mx-auto max-w-[980px] border-t border-[#e0e0e0] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] font-normal leading-normal tracking-[-0.12px] text-[#7a7a7a]">
+        <div className="mx-auto max-w-[980px] border-t border-[#e0e0e0] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] font-normal leading-normal tracking-[-0.12px] text-[#6e6e73]">
           <span>
             {t.footerLeftPrefix}{' '}
             <a

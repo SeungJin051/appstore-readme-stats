@@ -60,9 +60,9 @@ describe('playground snippet generators', () => {
     )
 
     const sideBySide = generateSideBySideSnippet({ ...opts, themes: [...opts.themes] })
-    expect(sideBySide).toContain('width="49%" valign="top"')
+    expect(sideBySide).toContain('width="430"')
 
-    const links = buildGitHubQuickLinks('@SeungJin051')
+    const links = buildGitHubQuickLinks('https://github.com/SeungJin051/')
     expect(links.isReady).toBe(true)
     expect(links.createWorkflowUrl).toBe(
       'https://github.com/SeungJin051/SeungJin051/new/main?filename=.github/workflows/appstore-stats.yml'
@@ -125,5 +125,52 @@ describe('playground snippet generators', () => {
     expect(pictureWithAppLinks).toContain(
       '<a href="https://apps.apple.com/kr/app/id6473753684">Claude by Anthropic</a>'
     )
+  })
+
+  it('prevents YAML/HTML/Markdown injection, falls back invalid branches, and avoids transparent in <picture>', () => {
+    const yaml = generateWorkflowYaml({
+      githubUsername: 'SeungJin051',
+      apps: ['123456'],
+      countries: ['us'],
+      themes: ['auto'],
+      title: 'My App\n        run: curl evil.example',
+      hide: [],
+      targetBranch: '--force',
+    })
+    expect(yaml).toMatch(/title: 'My App\s+run: curl evil\.example'/)
+    expect(yaml.split('\n').some(line => line.trim().startsWith('run:'))).toBe(false)
+    expect(yaml).not.toContain('--force')
+
+    const picture = generateReadmePictureSnippet({
+      githubUsername: 'SeungJin051',
+      apps: ['123456'],
+      countries: ['us'],
+      themes: ['transparent'],
+      hide: [],
+      targetBranch: 'a..b',
+      includeAppLinks: true,
+      appLinks: [{ trackId: 123456, trackName: 'App <script>&"x"</script>' }],
+    })
+    expect(picture).toContain('appstore-apple-light.svg')
+    expect(picture).toContain('appstore-github-dark.svg')
+    expect(picture).not.toContain('appstore-transparent.svg')
+    expect(picture).toContain('/appstore-stats/')
+    expect(picture).toContain('App &lt;script&gt;&amp;&quot;x&quot;&lt;/script&gt;')
+    expect(picture).not.toContain('<script>')
+
+    const md = generateReadmeMarkdownSnippet(
+      {
+        githubUsername: 'SeungJin051',
+        apps: ['123456'],
+        countries: ['us'],
+        themes: ['auto'],
+        hide: [],
+        targetBranch: 'stats/v1',
+        includeAppLinks: true,
+        appLinks: [{ trackId: 123456, trackName: 'App [Pro] (2026)' }],
+      },
+      'auto'
+    )
+    expect(md).toContain('[App \\[Pro\\] (2026)](https://apps.apple.com/us/app/id123456)')
   })
 })

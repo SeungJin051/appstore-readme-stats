@@ -4,6 +4,8 @@ export interface SamplePreset {
   id: string
   label: string
   description: string
+  sampleArtistId?: string
+  sampleApps?: string[]
   summary: PortfolioSummary
 }
 
@@ -170,16 +172,17 @@ const GITHUB = {
 export const SAMPLE_PRESETS: SamplePreset[] = [
   {
     id: 'portfolio-dock',
-    label: 'Google (50 Apps)',
+    label: 'Google (77 Apps)',
     description:
-      'Mode B — Real artist_id: 281956209 (YouTube, Drive, Maps, Google, Chrome, Docs +44)',
+      'Mode B — Real artist_id: 281956209 (YouTube, Drive, Maps, Google, Chrome, Docs +71)',
+    sampleArtistId: '281956209',
     summary: {
       developerName: 'Google',
-      totalApps: 50,
+      totalApps: 77,
       weightedRating: 4.7,
       totalRatings: 100500000,
       topGenre: 'Productivity',
-      platforms: ['iPhone', 'iPad'],
+      platforms: ['iPhone', 'iPad', 'Mac'],
       sinceYear: 2008,
       countriesQueried: ['us'],
       apps: [YOUTUBE, GOOGLE_DRIVE, GOOGLE_MAPS, GOOGLE_APP, GOOGLE_CHROME, GOOGLE_DOCS],
@@ -189,6 +192,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     id: 'single-spotlight',
     label: 'Claude (1 App)',
     description: 'Mode A (1 App) — Claude by Anthropic App Store product sheet',
+    sampleApps: ['6473753684'],
     summary: {
       developerName: 'Anthropic PBC',
       totalApps: 1,
@@ -205,6 +209,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
     id: 'two-app-bento',
     label: 'Perplexity AI (2 Apps)',
     description: 'Mode A (2 Apps) — Real artist_id: 1668000336 (Perplexity & Comet)',
+    sampleArtistId: '1668000336',
     summary: {
       developerName: 'Perplexity AI, Inc.',
       totalApps: 2,
@@ -220,7 +225,8 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
   {
     id: 'cold-start',
     label: 'Cold-Start (< 5 Reviews)',
-    description: 'Smart Cold-Start Defense — Early release preview with engineering metrics',
+    description: 'Early release preview with engineering metrics',
+    sampleApps: ['1477376905'],
     summary: {
       developerName: 'GitHub',
       totalApps: 1,

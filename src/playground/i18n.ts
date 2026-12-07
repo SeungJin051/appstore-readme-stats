@@ -60,6 +60,11 @@ export interface PlaygroundCopy {
   cardLinkRepo: string
   cardLinkAppStore: string
   includeAppLinksLabel: string
+  pictureWorkflowWarning: (themes: string) => string
+  invalidBranchWarning: string
+  customCountryPlaceholder: string
+  addCountryBtn: string
+  downloadingSvg: string
   copySnippet: string
   faqTitle: string
   faqs: Array<{ q: string; a: string }>
@@ -138,6 +143,12 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkRepo: 'Project Repo',
     cardLinkAppStore: 'App Store',
     includeAppLinksLabel: 'Add App Store links under card',
+    pictureWorkflowWarning: themes =>
+      `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
+    invalidBranchWarning: 'Invalid git branch name — falling back to "appstore-stats" in snippets.',
+    customCountryPlaceholder: 'ISO (e.g. fr)',
+    addCountryBtn: 'Add',
+    downloadingSvg: 'Inlining icons…',
     copySnippet: 'Copy Snippet',
     faqTitle: 'Quick troubleshooting',
     faqs: [
@@ -227,6 +238,13 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkRepo: '프로젝트 레포',
     cardLinkAppStore: 'App Store',
     includeAppLinksLabel: '카드 아래 앱스토어 링크 줄 추가',
+    pictureWorkflowWarning: themes =>
+      `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
+    invalidBranchWarning:
+      '올바르지 않은 브랜치명입니다 — 스니펫에서는 기본값 "appstore-stats"로 대체됩니다.',
+    customCountryPlaceholder: '국가코드 (예: fr)',
+    addCountryBtn: '추가',
+    downloadingSvg: '아이콘 인라인 중…',
     copySnippet: '코드 복사',
     faqTitle: '자주 겪는 문제 빠른 해결',
     faqs: [
