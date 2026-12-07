@@ -28,8 +28,8 @@
 
 <!-- prettier-ignore -->
 <p align="center">
-  <a href="https://apps.apple.com/us/developer/id281956209"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" /><img width="430" alt="Google App Store 포트폴리오 카드" src="./assets/demo-dock-light.svg" /></picture></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic App Store 카드" src="./assets/demo-spotlight-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" /><img width="430" alt="Google App Store 포트폴리오 카드" src="./assets/demo-dock-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic App Store 카드" src="./assets/demo-spotlight-light.svg" /></picture></a>
 </p>
 
 <p align="center">
@@ -144,7 +144,7 @@ ID 확인 방법:
 
 <!-- prettier-ignore -->
 <p align="center">
-  <a href="https://apps.apple.com/us/developer/id1668000336"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI 2열 분할 카드" src="./assets/demo-two-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI 2열 분할 카드" src="./assets/demo-two-light.svg" /></picture></a>
   <br />
   <sub>2열 분할 레이아웃 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
 </p>
@@ -153,10 +153,10 @@ ID 확인 방법:
 
 <!-- prettier-ignore -->
 <p align="center">
-  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>
-  <a href="https://apps.apple.com/us/app/id6473753684"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></picture></a>
 </p>
 
 <p align="center">
