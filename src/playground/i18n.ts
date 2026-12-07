@@ -127,7 +127,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     usernameReminder: 'Enter your exact GitHub Username above to unlock 1-click GitHub links.',
     step1Title: '1. Create .github/workflows/appstore-stats.yml',
     step1Desc:
-      'Paste this YAML into your profile repository and commit to main. Typing "/" in GitHub automatically creates folders.',
+      'Click "Create file on GitHub ↗" to open GitHub with the path and YAML pre-filled — just commit to main (or copy the YAML manually).',
     step1Link: 'Create file on GitHub ↗',
     copyYaml: 'Copy YAML',
     step2Title: '2. Run the workflow once',
@@ -225,7 +225,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     usernameReminder: '위에서 본인 GitHub 아이디를 입력하면 바로가기 링크가 활성화됩니다.',
     step1Title: '1. .github/workflows/appstore-stats.yml 파일 만들기',
     step1Desc:
-      '프로필 레포에서 Add file → Create new file을 누르고 파일명에 경로를 그대로 입력한 뒤 아래 YAML을 붙여넣고 커밋하세요.',
+      '"GitHub에서 파일 바로 만들기 ↗"를 누르면 파일 경로와 YAML 내용이 자동으로 채워져 열립니다. 그대로 커밋하거나 YAML을 직접 복사해 붙여넣으세요.',
     step1Link: 'GitHub에서 파일 바로 만들기 ↗',
     copyYaml: 'YAML 복사',
     step2Title: '2. Actions 탭에서 최초 1회 실행',

@@ -67,7 +67,6 @@ export function App() {
     [excludeInput]
   )
   const parsedExcluded = parsedExcludeResult.apps
-  const quickLinks = useMemo(() => buildGitHubQuickLinks(githubUsername), [githubUsername])
   const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
 
   const effectiveCountries = useMemo(() => {
@@ -248,6 +247,10 @@ export function App() {
   const previewAppLinks = useMemo(() => resolveAppLinkEntries(snippetConfig), [snippetConfig])
 
   const workflowYaml = useMemo(() => generateWorkflowYaml(snippetConfig), [snippetConfig])
+  const quickLinks = useMemo(
+    () => buildGitHubQuickLinks(githubUsername, workflowYaml),
+    [githubUsername, workflowYaml]
+  )
   const readmeHtml = useMemo(() => generateReadmePictureSnippet(snippetConfig), [snippetConfig])
   const readmeMd = useMemo(
     () => generateReadmeMarkdownSnippet(snippetConfig, selectedTheme),

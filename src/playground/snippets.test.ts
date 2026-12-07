@@ -71,6 +71,11 @@ describe('playground snippet generators', () => {
     expect(links.editReadmeUrl).toBe(
       'https://github.com/SeungJin051/SeungJin051/edit/main/README.md'
     )
+
+    const prefilled = buildGitHubQuickLinks('SeungJin051', 'name: Update App Store Stats\n')
+    expect(prefilled.createWorkflowUrl).toBe(
+      'https://github.com/SeungJin051/SeungJin051/new/main?filename=.github/workflows/appstore-stats.yml&value=name%3A%20Update%20App%20Store%20Stats%0A'
+    )
   })
 
   it('supports App Store card click destination and optional App Store links row below card', () => {

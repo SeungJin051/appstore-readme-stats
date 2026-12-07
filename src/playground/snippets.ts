@@ -181,16 +181,27 @@ export interface GitHubQuickLinks {
   permissionsUrl: string
 }
 
-export function buildGitHubQuickLinks(githubUsername: string): GitHubQuickLinks {
+const MAX_PREFILL_URL_ENCODED_LEN = 4000
+
+export function buildGitHubQuickLinks(
+  githubUsername: string,
+  workflowYaml?: string
+): GitHubQuickLinks {
   const username = normalizeGitHubUsername(githubUsername)
   const isReady = GITHUB_HANDLE_REGEX.test(username)
   const user = isReady ? username : 'YOUR_USERNAME'
   const repoBase = `https://github.com/${encodeURIComponent(user)}/${encodeURIComponent(user)}`
+  const baseCreateUrl = `${repoBase}/new/main?filename=.github/workflows/appstore-stats.yml`
+  const encodedYaml = workflowYaml ? encodeURIComponent(workflowYaml) : ''
+  const createWorkflowUrl =
+    encodedYaml && encodedYaml.length <= MAX_PREFILL_URL_ENCODED_LEN
+      ? `${baseCreateUrl}&value=${encodedYaml}`
+      : baseCreateUrl
 
   return {
     isReady,
     username: user,
-    createWorkflowUrl: `${repoBase}/new/main?filename=.github/workflows/appstore-stats.yml`,
+    createWorkflowUrl,
     actionsTabUrl: `${repoBase}/actions`,
     editReadmeUrl: `${repoBase}/edit/main/README.md`,
     permissionsUrl: `${repoBase}/settings/actions`,
