@@ -172,7 +172,7 @@ describe('aggregateStorefrontResults', () => {
     expect(summary.totalRatings).toBe(40)
   })
 
-  it('tracks cold-start apps with fewer than 5 reviews accurately', () => {
+  it('tracks cold-start apps with fewer than 3 reviews accurately', () => {
     const summary = aggregateStorefrontResults([
       {
         country: 'kr',
@@ -188,14 +188,14 @@ describe('aggregateStorefrontResults', () => {
             minimumOsVersion: '17.0',
             releaseDate: '2026-02-01T00:00:00Z',
             averageUserRating: 5.0,
-            userRatingCount: 3,
+            userRatingCount: 2,
           },
         ],
       },
     ])
 
     expect(summary.totalApps).toBe(1)
-    expect(summary.totalRatings).toBe(3)
+    expect(summary.totalRatings).toBe(2)
     expect(summary.weightedRating).toBe(5)
     expect(summary.sinceYear).toBe(2026)
   })

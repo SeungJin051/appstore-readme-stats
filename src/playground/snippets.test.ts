@@ -211,4 +211,71 @@ describe('playground snippet generators', () => {
       '<a href="https://apps.apple.com/us/app/id123456"><kbd>&ensp;App [Pro] &amp; (2026) ↗&ensp;</kbd></a>'
     )
   })
+
+  it('resolves per-app storefront countries via override, pasted URL country, and countriesFound fallback', () => {
+    const md = generateReadmeMarkdownSnippet(
+      {
+        githubUsername: 'octocat',
+        apps: ['6844128533', '6754769898', '999000111'],
+        appCountries: {
+          '6844128533': 'us',
+          '6754769898': 'kr',
+        },
+        countries: ['us', 'kr', 'jp'],
+        themes: ['auto'],
+        hide: [],
+        targetBranch: 'appstore-stats',
+        includeAppLinks: true,
+        appLinks: [
+          {
+            trackId: 6844128533,
+            trackName: 'TapHide: AI Blur & Redact',
+            countriesFound: ['us', 'kr'],
+          },
+          {
+            trackId: 6754769898,
+            trackName: '동리미',
+            countriesFound: ['kr'],
+          },
+          {
+            trackId: 999000111,
+            trackName: 'Tokyo Notes',
+            country: 'jp',
+            countriesFound: ['us', 'jp'],
+          },
+        ],
+      },
+      'auto'
+    )
+
+    expect(md).toContain('https://apps.apple.com/us/app/id6844128533')
+    expect(md).toContain('https://apps.apple.com/kr/app/id6754769898')
+    expect(md).toContain('https://apps.apple.com/jp/app/id999000111')
+
+    // Regional KR-only app without explicit URL country still falls back to countriesFound[0] ('kr') instead of 'us'
+    const krOnlyMd = generateReadmeMarkdownSnippet(
+      {
+        githubUsername: 'octocat',
+        apps: ['6754769898'],
+        countries: ['us', 'kr'],
+        themes: ['auto'],
+        hide: [],
+        targetBranch: 'appstore-stats',
+        cardLinkTarget: 'appstore',
+        includeAppLinks: true,
+        appLinks: [
+          {
+            trackId: 6754769898,
+            trackName: '동리미',
+            countriesFound: ['kr'],
+          },
+        ],
+      },
+      'auto'
+    )
+    expect(krOnlyMd).toContain('<a href="https://apps.apple.com/kr/app/id6754769898"><img')
+    expect(krOnlyMd).toContain(
+      '<a href="https://apps.apple.com/kr/app/id6754769898"><kbd>&ensp;동리미 ↗&ensp;</kbd></a>'
+    )
+  })
 })

@@ -2,7 +2,9 @@ import { MAX_APPS_INPUT, MAX_COUNTRIES } from './constants'
 
 export interface ParsedAppStoreInput {
   artistId?: string
+  artistCountry?: string
   apps: string[]
+  appCountries: Record<string, string>
   countries: string[]
   unrecognized: string[]
 }
@@ -28,7 +30,7 @@ function stripSurroundingPunctuation(token: string): string {
 
 /**
  * Parses one or more pasted App Store URLs (app pages, developer/artist pages, or raw numeric IDs)
- * and extracts normalized artistId, trackId list, and storefront country codes.
+ * and extracts normalized artistId, trackId list, per-app storefront map, and storefront country codes.
  */
 export function parseAppStoreInput(
   rawText: string,
@@ -41,7 +43,9 @@ export function parseAppStoreInput(
     .filter(Boolean)
 
   let artistId: string | undefined
+  let artistCountry: string | undefined
   const apps: string[] = []
+  const appCountries: Record<string, string> = {}
   const countries: string[] = []
   const unrecognized: string[] = []
 
@@ -59,9 +63,17 @@ export function parseAppStoreInput(
         if (kind === 'developer' || kind === 'artist') {
           if (!artistId) {
             artistId = id
+            if (country) {
+              artistCountry = country
+            }
+          } else if (artistId === id && !artistCountry && country) {
+            artistCountry = country
           }
         } else {
           pushUnique(apps, id, maxApps)
+          if (country && apps.includes(id) && !appCountries[id]) {
+            appCountries[id] = country
+          }
         }
       }
       continue
@@ -78,7 +90,9 @@ export function parseAppStoreInput(
 
   return {
     artistId,
+    artistCountry,
     apps,
+    appCountries,
     countries,
     unrecognized,
   }

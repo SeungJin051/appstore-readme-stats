@@ -100,17 +100,27 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     expect(forcedDarkTransparent).not.toContain('<style>')
   })
 
-  it('applies Cold-Start Defense for 1 app with < 5 reviews (never shows 0.0 or 평가 부족)', () => {
-    const app = makeApp({ weightedRating: 0, totalRatings: 2, releaseYear: 2025 })
-    const summary = makeSummary([app], { sinceYear: 2025 })
+  it('applies Cold-Start Defense for < 3 reviews and displays ratings starting at 3 reviews', () => {
+    const coldApp = makeApp({ weightedRating: 5.0, totalRatings: 2, releaseYear: 2025 })
+    const coldSummary = makeSummary([coldApp], { sinceYear: 2025 })
 
-    const svg = renderCard(summary)
-    assertValidSvg(svg)
-    expect(svg).not.toMatch(/>0\.0\b/)
-    expect(svg).not.toContain('평가 부족')
-    expect(svg).not.toContain('Not enough ratings')
-    expect(svg).toContain('Shipping Since')
-    expect(svg).toContain('2025')
+    const coldSvg = renderCard(coldSummary)
+    assertValidSvg(coldSvg)
+    expect(coldSvg).not.toMatch(/>0\.0\b/)
+    expect(coldSvg).not.toContain('2 Ratings')
+    expect(coldSvg).not.toContain('평가 부족')
+    expect(coldSvg).not.toContain('Not enough ratings')
+    expect(coldSvg).toContain('Shipping Since')
+    expect(coldSvg).toContain('2025')
+
+    const ratedApp = makeApp({ weightedRating: 4.9, totalRatings: 3, releaseYear: 2025 })
+    const ratedSummary = makeSummary([ratedApp], { sinceYear: 2025 })
+
+    const ratedSvg = renderCard(ratedSummary)
+    assertValidSvg(ratedSvg)
+    expect(ratedSvg).toContain('3 Ratings')
+    expect(ratedSvg).toContain('4.9')
+    expect(ratedSvg).not.toContain('Shipping Since')
   })
 
   it('renders valid Mode A 2-app split with mixed rating, Release caption, and macOS/visionOS labels', () => {

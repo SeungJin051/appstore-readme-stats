@@ -10,12 +10,23 @@ export type CardLinkTarget = 'repo' | 'appstore'
 export interface AppLinkItem {
   trackId: number
   trackName: string
+  country?: string
+  countriesFound?: string[]
+}
+
+export interface AppLinkEntry {
+  trackId: string
+  label: string
+  country: string
+  url: string
 }
 
 export interface SnippetOptions {
   githubUsername: string
   artistId?: string
+  artistCountry?: string
   apps: string[]
+  appCountries?: Record<string, string>
   excludeApps?: string[]
   countries: string[]
   themes: ThemeName[]
@@ -59,9 +70,14 @@ function encodeUrlSegmentForMarkdown(segment: string): string {
   return encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29')
 }
 
+function normalizeOptionalCountry(country?: string): string | undefined {
+  if (!country) return undefined
+  const normalized = country.trim().toLowerCase()
+  return /^[a-z]{2}$/.test(normalized) ? normalized : undefined
+}
+
 function sanitizeCountry(country?: string): string {
-  const normalized = (country ?? 'us').trim().toLowerCase()
-  return /^[a-z]{2}$/.test(normalized) ? normalized : 'us'
+  return normalizeOptionalCountry(country) ?? 'us'
 }
 
 export function normalizeGitHubUsername(username: string): string {
@@ -94,6 +110,35 @@ function sanitizeNumericId(id: number | string): string | null {
   return NUMERIC_ID_REGEX.test(cleaned) ? cleaned : null
 }
 
+function resolveAppStoreCountry(
+  trackId: string,
+  options: SnippetOptions,
+  app?: Pick<AppLinkItem, 'country' | 'countriesFound'>
+): string {
+  const primaryCountry = sanitizeCountry(options.countries[0])
+  const explicitOverride = normalizeOptionalCountry(app?.country)
+  if (explicitOverride) {
+    return explicitOverride
+  }
+
+  const parsedCountry = normalizeOptionalCountry(options.appCountries?.[trackId])
+  if (parsedCountry) {
+    return parsedCountry
+  }
+
+  const found = (app?.countriesFound ?? [])
+    .map(c => normalizeOptionalCountry(c))
+    .filter((c): c is string => Boolean(c))
+  if (found.length > 0) {
+    if (found.includes(primaryCountry)) {
+      return primaryCountry
+    }
+    return found[0] ?? primaryCountry
+  }
+
+  return primaryCountry
+}
+
 export function buildAppStoreAppUrl(trackId: number | string, country = 'us'): string {
   const safeId = sanitizeNumericId(trackId)
   if (!safeId) return REPO_URL
@@ -112,48 +157,64 @@ export function resolveCardLinkUrl(options: SnippetOptions): string {
   }
   const primaryCountry = sanitizeCountry(options.countries[0])
   if (options.artistId) {
-    return buildAppStoreDeveloperUrl(options.artistId, primaryCountry)
+    return buildAppStoreDeveloperUrl(
+      options.artistId,
+      normalizeOptionalCountry(options.artistCountry) ?? primaryCountry
+    )
   }
   if (options.apps.length > 0 && options.apps[0]) {
-    return buildAppStoreAppUrl(options.apps[0], primaryCountry)
+    const safeId = sanitizeNumericId(options.apps[0])
+    if (safeId) {
+      const matchedApp = options.appLinks?.find(item => String(item.trackId) === safeId)
+      return buildAppStoreAppUrl(safeId, resolveAppStoreCountry(safeId, options, matchedApp))
+    }
   }
   if (options.sampleArtistId) {
     return buildAppStoreDeveloperUrl(options.sampleArtistId, primaryCountry)
   }
   if (options.appLinks && options.appLinks.length > 0 && options.appLinks[0]) {
-    return buildAppStoreAppUrl(options.appLinks[0].trackId, primaryCountry)
+    const safeId = sanitizeNumericId(options.appLinks[0].trackId)
+    if (safeId) {
+      return buildAppStoreAppUrl(
+        safeId,
+        resolveAppStoreCountry(safeId, options, options.appLinks[0])
+      )
+    }
   }
   return REPO_URL
 }
 
-export function resolveAppLinkEntries(
-  options: SnippetOptions
-): Array<{ label: string; url: string }> {
-  const primaryCountry = sanitizeCountry(options.countries[0])
+export function resolveAppLinkEntries(options: SnippetOptions): AppLinkEntry[] {
   if (options.appLinks && options.appLinks.length > 0) {
     return options.appLinks
       .slice(0, MAX_SNIPPET_APP_LINKS)
       .map(app => {
         const safeId = sanitizeNumericId(app.trackId)
         if (!safeId) return null
+        const country = resolveAppStoreCountry(safeId, options, app)
         return {
+          trackId: safeId,
           label: stripControlChars(app.trackName) || `App #${safeId}`,
-          url: buildAppStoreAppUrl(safeId, primaryCountry),
+          country,
+          url: buildAppStoreAppUrl(safeId, country),
         }
       })
-      .filter((item): item is { label: string; url: string } => item !== null)
+      .filter((item): item is AppLinkEntry => item !== null)
   }
   return options.apps
     .slice(0, MAX_SNIPPET_APP_LINKS)
     .map(id => {
       const safeId = sanitizeNumericId(id)
       if (!safeId) return null
+      const country = resolveAppStoreCountry(safeId, options)
       return {
+        trackId: safeId,
         label: `App #${safeId}`,
-        url: buildAppStoreAppUrl(safeId, primaryCountry),
+        country,
+        url: buildAppStoreAppUrl(safeId, country),
       }
     })
-    .filter((item): item is { label: string; url: string } => item !== null)
+    .filter((item): item is AppLinkEntry => item !== null)
 }
 
 function buildAppLinkChipsLines(options: SnippetOptions, indent = '  '): string[] {

@@ -224,7 +224,7 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
   },
   {
     id: 'cold-start',
-    label: 'Cold-Start (< 5 Reviews)',
+    label: 'Cold-Start (< 3 Reviews)',
     description: 'Early release preview with engineering metrics',
     sampleApps: ['1477376905'],
     summary: {

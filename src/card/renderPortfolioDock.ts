@@ -1,5 +1,6 @@
 import type { PortfolioSummary } from '@/services/itunes/aggregator'
 import { MAX_DOCK_ICONS } from '@/services/itunes/schema'
+import { MIN_RATINGS_FOR_DISPLAY } from '@/shared/constants'
 import {
   escapeXml,
   formatCompactNumber,
@@ -32,7 +33,7 @@ function buildPortfolioStats(
   options: RenderLayoutOptions
 ): StatColumn[] {
   const { hide } = options
-  const isColdStart = summary.totalRatings < 5 || hide.has('ratings')
+  const isColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
   const columns: StatColumn[] = [
     {
       caption: 'Shipped Apps',

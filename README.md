@@ -150,7 +150,7 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
 
 ## Demos & Themes
 
-Layout adapts automatically by app count: **1 app** renders the product sheet, **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 5 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
+Layout adapts automatically by app count: **1 app** renders the product sheet, **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 3 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
 
 <!-- prettier-ignore -->
 <p align="center">

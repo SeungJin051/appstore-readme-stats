@@ -1,5 +1,6 @@
 import type { AggregatedApp, PortfolioSummary } from '@/services/itunes/aggregator'
 import type { HideOption } from '@/services/itunes/schema'
+import { MIN_RATINGS_FOR_DISPLAY } from '@/shared/constants'
 import {
   escapeXml,
   formatCompactNumber,
@@ -45,7 +46,10 @@ function renderSingleAppSheet(
   options: RenderLayoutOptions
 ): string {
   const { theme, title, hide, allowExternalIcons } = options
-  const isColdStart = summary.totalRatings < 5 || hide.has('ratings') || app.totalRatings < 5
+  const isColdStart =
+    summary.totalRatings < MIN_RATINGS_FOR_DISPLAY ||
+    hide.has('ratings') ||
+    app.totalRatings < MIN_RATINGS_FOR_DISPLAY
 
   const iconSvg = renderSquircleIcon({
     x: 24,
@@ -156,7 +160,7 @@ function renderTwoAppSplit(
   options: RenderLayoutOptions
 ): string {
   const { theme, title, hide, allowExternalIcons } = options
-  const globalColdStart = summary.totalRatings < 5 || hide.has('ratings')
+  const globalColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
 
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const rightHeader =
@@ -189,7 +193,7 @@ function renderTwoAppSplit(
     )
 
     const versionLabel = `v${truncateByVisualWidth(app.version, 7)}`
-    const showRating = !globalColdStart && app.totalRatings >= 5
+    const showRating = !globalColdStart && app.totalRatings >= MIN_RATINGS_FOR_DISPLAY
 
     let rightSpec: string
     if (showRating) {
