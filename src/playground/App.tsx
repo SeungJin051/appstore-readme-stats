@@ -45,6 +45,7 @@ export function App() {
   const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
   const [cardLinkTarget, setCardLinkTarget] = useState<CardLinkTarget>('repo')
   const [includeAppLinks, setIncludeAppLinks] = useState(false)
+  const [appCountryOverrides, setAppCountryOverrides] = useState<Record<string, string>>({})
 
   // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
@@ -203,11 +204,26 @@ export function App() {
     return [selectedTheme]
   }, [readmeTab, selectedTheme])
 
+  const activeAppCountryOverrides = useMemo(() => {
+    const filtered: Record<string, string> = {}
+    for (const [trackId, code] of Object.entries(appCountryOverrides)) {
+      if (effectiveCountries.includes(code)) {
+        filtered[trackId] = code
+      }
+    }
+    return filtered
+  }, [appCountryOverrides, effectiveCountries])
+
   const snippetConfig = useMemo(
     () => ({
       githubUsername,
       artistId: parsedInput.artistId,
+      artistCountry: parsedInput.artistCountry,
       apps: parsedInput.apps,
+      appCountries: {
+        ...parsedInput.appCountries,
+        ...activeAppCountryOverrides,
+      },
       excludeApps: parsedExcluded,
       countries: effectiveCountries,
       themes: workflowThemes,
@@ -224,12 +240,17 @@ export function App() {
           : previewSummary.apps.map(app => ({
               trackId: app.trackId,
               trackName: app.trackName,
+              country: activeAppCountryOverrides[String(app.trackId)],
+              countriesFound: app.countriesFound,
             })),
     }),
     [
       githubUsername,
       parsedInput.artistId,
+      parsedInput.artistCountry,
       parsedInput.apps,
+      parsedInput.appCountries,
+      activeAppCountryOverrides,
       parsedExcluded,
       effectiveCountries,
       workflowThemes,
@@ -610,7 +631,7 @@ export function App() {
                     type="text"
                     value={githubUsername}
                     onChange={e => setGithubUsername(e.target.value)}
-                    placeholder="SeungJin051"
+                    placeholder={t.usernamePlaceholder}
                     aria-invalid={hasInvalidUsername}
                     className="apple-input h-[40px] rounded-[11px] px-3.5"
                   />
@@ -1098,6 +1119,44 @@ export function App() {
                         </span>
                       </label>
                     </div>
+                    {includeAppLinks &&
+                      effectiveCountries.length > 1 &&
+                      previewAppLinks.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px]">
+                          <span className="text-[#999999]">{t.appLinkStoreLabel}</span>
+                          {previewAppLinks.map(entry => {
+                            const storeOptions = effectiveCountries.includes(entry.country)
+                              ? effectiveCountries
+                              : [...effectiveCountries, entry.country]
+                            return (
+                              <span
+                                key={entry.trackId}
+                                className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/[0.04] pl-2.5 pr-1.5 py-1 text-[#f5f5f7]"
+                              >
+                                <span className="max-w-[140px] truncate">{entry.label}</span>
+                                <select
+                                  id={`app-store-${entry.trackId}`}
+                                  aria-label={`${entry.label} storefront`}
+                                  value={entry.country}
+                                  onChange={e =>
+                                    setAppCountryOverrides(prev => ({
+                                      ...prev,
+                                      [entry.trackId]: e.target.value,
+                                    }))
+                                  }
+                                  className="rounded-[5px] border border-white/15 bg-[#1d1d1f] px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-[#2997ff] cursor-pointer outline-none"
+                                >
+                                  {storeOptions.map(code => (
+                                    <option key={code} value={code} className="bg-[#1d1d1f]">
+                                      {code.toUpperCase()}
+                                    </option>
+                                  ))}
+                                </select>
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
                     {readmeTab === 'picture' && (
                       <p
                         role="note"

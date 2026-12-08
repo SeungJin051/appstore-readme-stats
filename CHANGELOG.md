@@ -4,6 +4,19 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- Per-app storefront link resolution (`us`, `kr`, etc.) in the Web Builder: preserves pasted App Store URL countries per app, automatically falls back to `countriesFound` for regional apps, and adds a compact per-app store selector when 2+ storefronts and App Store chips are enabled.
+- Native GitHub `<kbd>` button chips (`<br />` inside the card `<p>` block) for optional App Store app links across Markdown, `<picture>`, and Side-by-Side snippets, with matching Light/Dark live preview.
+
+### Changed
+
+- Lowered the Cold-Start rating display threshold from `5` to `3` reviews (`MIN_RATINGS_FOR_DISPLAY = 3`) so indie apps display ratings starting at 3 reviews while keeping `< 3` reviews protected with release/compatibility stats.
+- Broadened generated workflow `on.push.paths` to `.github/workflows/*.yml` and `.github/workflows/*.yaml` so custom workflow filenames still auto-run on commit.
+- Replaced personal handle examples in Web Builder placeholders/hints with standard open-source placeholders (`Your GitHub username`, `octocat/octocat`), added inline username validation + target profile repo verification link, and clarified **Run workflow** vs **Re-run all jobs** guidance.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

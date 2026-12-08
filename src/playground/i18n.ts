@@ -24,6 +24,7 @@ export interface PlaygroundCopy {
   liveLoaded: (count: number) => string
   ignoredLabel: string
   usernameLabel: string
+  usernamePlaceholder: string
   usernameHint: string
   usernameTargetPrefix: string
   invalidUsernameWarning: string
@@ -66,6 +67,7 @@ export interface PlaygroundCopy {
   cardLinkRepo: string
   cardLinkAppStore: string
   includeAppLinksLabel: string
+  appLinkStoreLabel: string
   pictureWorkflowWarning: (themes: string) => string
   invalidBranchWarning: string
   customCountryPlaceholder: string
@@ -107,8 +109,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `Live preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
     ignoredLabel: 'Ignored:',
     usernameLabel: 'GitHub Username',
-    usernameHint:
-      'Your exact public profile repo handle (e.g. SeungJin051 for SeungJin051/SeungJin051)',
+    usernamePlaceholder: 'Your GitHub username',
+    usernameHint: 'Your exact public profile repo handle (e.g. octocat for octocat/octocat)',
     usernameTargetPrefix: 'Target profile repo:',
     invalidUsernameWarning: 'Invalid GitHub username — enter your exact handle without spaces.',
     advancedBranchToggle: 'Advanced: SVG storage branch',
@@ -126,9 +128,9 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     previewSurfaceLabel: 'Preview Surface',
     surfaceLight: 'Light README',
     surfaceDark: 'Dark README',
-    coldStartTitle: 'Early App Preview (< 5 Reviews)',
+    coldStartTitle: 'Early App Preview (< 3 Reviews)',
     coldStartDesc:
-      'Preview how apps with fewer than 5 reviews show release year and version instead of ratings.',
+      'Preview how apps with fewer than 3 reviews show release year and version instead of ratings.',
     hideFieldsLabel: 'Hide Fields',
     installTitle: 'Setup',
     installSubtitle:
@@ -157,6 +159,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkRepo: 'Project Repo',
     cardLinkAppStore: 'App Store',
     includeAppLinksLabel: 'Add App Store chips under card',
+    appLinkStoreLabel: 'App link store:',
     pictureWorkflowWarning: themes =>
       `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
     invalidBranchWarning: 'Invalid branch name — using "appstore-stats".',
@@ -211,8 +214,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `실시간 조회 완료 (${count}개 앱)`,
     ignoredLabel: '인식되지 않은 입력:',
     usernameLabel: 'GitHub 아이디',
-    usernameHint:
-      '본인 Public 프로필 레포의 정확한 아이디 (예: SeungJin051/SeungJin051 → SeungJin051)',
+    usernamePlaceholder: 'GitHub 아이디 입력',
+    usernameHint: '본인 Public 프로필 레포의 정확한 아이디 (예: octocat/octocat → octocat)',
     usernameTargetPrefix: '대상 프로필 레포:',
     invalidUsernameWarning:
       '올바르지 않은 GitHub 아이디입니다 — 공백 없이 정확한 아이디를 입력해 주세요.',
@@ -231,8 +234,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     previewSurfaceLabel: '미리보기 배경',
     surfaceLight: 'GitHub 라이트',
     surfaceDark: 'GitHub 다크',
-    coldStartTitle: '초기 앱 미리보기 (리뷰 5개 미만)',
-    coldStartDesc: '리뷰가 5개 미만일 때 별점 대신 버전과 출시 연도로 표시되는 화면을 확인합니다.',
+    coldStartTitle: '초기 앱 미리보기 (리뷰 3개 미만)',
+    coldStartDesc: '리뷰가 3개 미만일 때 별점 대신 버전과 출시 연도로 표시되는 화면을 확인합니다.',
     hideFieldsLabel: '숨길 항목',
     installTitle: '적용 방법',
     installSubtitle:
@@ -261,6 +264,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkRepo: '프로젝트 레포',
     cardLinkAppStore: 'App Store',
     includeAppLinksLabel: '카드 아래 App Store 버튼 칩 추가',
+    appLinkStoreLabel: '앱별 링크 스토어:',
     pictureWorkflowWarning: themes =>
       `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
     invalidBranchWarning: '올바르지 않은 브랜치명 — "appstore-stats" 사용.',

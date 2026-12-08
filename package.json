@@ -1,6 +1,6 @@
 {
   "name": "appstore-readme-stats",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Zero-server GitHub Action & static playground that generates Apple App Store Developer Summary SVG cards for GitHub profile READMEs.",
