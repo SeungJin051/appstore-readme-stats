@@ -156,7 +156,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkLabel: 'Card click link:',
     cardLinkRepo: 'Project Repo',
     cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: 'Add App Store links under card',
+    includeAppLinksLabel: 'Add App Store chips under card',
     pictureWorkflowWarning: themes =>
       `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
     invalidBranchWarning: 'Invalid branch name — using "appstore-stats".',
@@ -260,7 +260,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkLabel: '카드 클릭 이동:',
     cardLinkRepo: '프로젝트 레포',
     cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: '카드 아래 앱스토어 링크 줄 추가',
+    includeAppLinksLabel: '카드 아래 App Store 버튼 칩 추가',
     pictureWorkflowWarning: themes =>
       `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
     invalidBranchWarning: '올바르지 않은 브랜치명 — "appstore-stats" 사용.',

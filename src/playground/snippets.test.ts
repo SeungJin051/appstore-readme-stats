@@ -105,9 +105,13 @@ describe('playground snippet generators', () => {
       { ...baseOpts, themes: [...baseOpts.themes], cardLinkTarget: 'repo', includeAppLinks: true },
       'auto'
     )
-    expect(mdWithRepoAndAppLinks).toContain(`](${REPO_URL})`)
+    expect(mdWithRepoAndAppLinks).toContain(`<a href="${REPO_URL}">`)
+    expect(mdWithRepoAndAppLinks).toContain('<br />')
     expect(mdWithRepoAndAppLinks).toContain(
-      '[Claude by Anthropic](https://apps.apple.com/kr/app/id6473753684) · [ChatGPT](https://apps.apple.com/kr/app/id6448311069)'
+      '<a href="https://apps.apple.com/kr/app/id6473753684"><kbd>&ensp;Claude by Anthropic ↗&ensp;</kbd></a>'
+    )
+    expect(mdWithRepoAndAppLinks).toContain(
+      '<a href="https://apps.apple.com/kr/app/id6448311069"><kbd>&ensp;ChatGPT ↗&ensp;</kbd></a>'
     )
 
     const mdWithDevLink = generateReadmeMarkdownSnippet(
@@ -134,9 +138,26 @@ describe('playground snippet generators', () => {
       cardLinkTarget: 'repo',
       includeAppLinks: true,
     })
+    expect(pictureWithAppLinks).toContain('<p>\n  <a href="')
     expect(pictureWithAppLinks).toContain(`<a href="${REPO_URL}">`)
+    expect(pictureWithAppLinks).toContain('<br />')
     expect(pictureWithAppLinks).toContain(
-      '<a href="https://apps.apple.com/kr/app/id6473753684">Claude by Anthropic</a>'
+      '<a href="https://apps.apple.com/kr/app/id6473753684"><kbd>&ensp;Claude by Anthropic ↗&ensp;</kbd></a>'
+    )
+
+    const sideBySideWithAppLinks = generateSideBySideSnippet(
+      {
+        ...baseOpts,
+        themes: [...baseOpts.themes],
+        cardLinkTarget: 'repo',
+        includeAppLinks: true,
+      },
+      'auto'
+    )
+    expect(sideBySideWithAppLinks).toContain('<p align="center">')
+    expect(sideBySideWithAppLinks).toContain('<br />')
+    expect(sideBySideWithAppLinks).toContain(
+      '<a href="https://apps.apple.com/kr/app/id6473753684"><kbd>&ensp;Claude by Anthropic ↗&ensp;</kbd></a>'
     )
   })
 
@@ -168,7 +189,9 @@ describe('playground snippet generators', () => {
     expect(picture).toContain('appstore-github-dark.svg')
     expect(picture).not.toContain('appstore-transparent.svg')
     expect(picture).toContain('/appstore-stats/')
-    expect(picture).toContain('App &lt;script&gt;&amp;&quot;x&quot;&lt;/script&gt;')
+    expect(picture).toContain(
+      '<kbd>&ensp;App &lt;script&gt;&amp;&quot;x&quot;&lt;/script&gt; ↗&ensp;</kbd>'
+    )
     expect(picture).not.toContain('<script>')
 
     const md = generateReadmeMarkdownSnippet(
@@ -180,10 +203,12 @@ describe('playground snippet generators', () => {
         hide: [],
         targetBranch: 'stats/v1',
         includeAppLinks: true,
-        appLinks: [{ trackId: 123456, trackName: 'App [Pro] (2026)' }],
+        appLinks: [{ trackId: 123456, trackName: 'App [Pro] & (2026)' }],
       },
       'auto'
     )
-    expect(md).toContain('[App \\[Pro\\] (2026)](https://apps.apple.com/us/app/id123456)')
+    expect(md).toContain(
+      '<a href="https://apps.apple.com/us/app/id123456"><kbd>&ensp;App [Pro] &amp; (2026) ↗&ensp;</kbd></a>'
+    )
   })
 })

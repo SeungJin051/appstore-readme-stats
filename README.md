@@ -91,12 +91,16 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-Optional: add App Store links underneath (or link the card itself directly to `apps.apple.com/us/developer/id...` / `app/id...`):
+Optional: add adaptive `<kbd>` App Store chips directly underneath (or link the card itself to `apps.apple.com/us/developer/id...` / `app/id...`):
 
-```markdown
-[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
-
-[Perplexity](https://apps.apple.com/us/app/id1668000334) · [Comet](https://apps.apple.com/us/app/id6748622471)
+<!-- prettier-ignore -->
+```html
+<p>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <br />
+  <a href="https://apps.apple.com/us/app/id1668000334"><kbd>&ensp;Perplexity ↗&ensp;</kbd></a>
+  <a href="https://apps.apple.com/us/app/id6748622471"><kbd>&ensp;Comet ↗&ensp;</kbd></a>
+</p>
 ```
 
 ## Options

@@ -91,12 +91,16 @@ ID 확인 방법:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-원하면 카드 아래에 App Store 바로가기 링크를 덧붙이거나, 카드 클릭 링크 자체를 `apps.apple.com/kr/developer/id...` / `app/id...`로 연결할 수 있습니다:
+원하면 카드 바로 아래에 다크/라이트 자동 반응 `<kbd>` App Store 버튼 칩을 덧붙이거나, 카드 클릭 링크 자체를 `apps.apple.com/kr/developer/id...` / `app/id...`로 연결할 수 있습니다:
 
-```markdown
-[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
-
-[Perplexity](https://apps.apple.com/us/app/id1668000334) · [Comet](https://apps.apple.com/us/app/id6748622471)
+<!-- prettier-ignore -->
+```html
+<p>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <br />
+  <a href="https://apps.apple.com/us/app/id1668000334"><kbd>&ensp;Perplexity ↗&ensp;</kbd></a>
+  <a href="https://apps.apple.com/us/app/id6748622471"><kbd>&ensp;Comet ↗&ensp;</kbd></a>
+</p>
 ```
 
 ## 옵션
