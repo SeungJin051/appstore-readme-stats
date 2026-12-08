@@ -6,6 +6,7 @@ import {
   generateReadmePictureSnippet,
   generateSideBySideSnippet,
   generateWorkflowYaml,
+  isValidGitHubUsername,
   REPO_URL,
 } from './snippets'
 
@@ -24,7 +25,8 @@ describe('playground snippet generators', () => {
     })
 
     expect(yaml).toContain(`uses: ${ACTION_REF}`)
-    expect(yaml).toContain("'.github/workflows/appstore-stats.yml'")
+    expect(yaml).toContain("'.github/workflows/*.yml'")
+    expect(yaml).toContain("'.github/workflows/*.yaml'")
     expect(yaml).toContain("artist_id: '123456'")
     expect(yaml).toContain("apps: '789012'")
     expect(yaml).toContain("exclude_apps: '999000'")
@@ -63,8 +65,13 @@ describe('playground snippet generators', () => {
     const sideBySide = generateSideBySideSnippet({ ...opts, themes: [...opts.themes] })
     expect(sideBySide).toContain('width="430"')
 
+    expect(isValidGitHubUsername('SeungJin051')).toBe(true)
+    expect(isValidGitHubUsername('@SeungJin051')).toBe(true)
+    expect(isValidGitHubUsername('invalid user')).toBe(false)
+
     const links = buildGitHubQuickLinks('https://github.com/SeungJin051/')
     expect(links.isReady).toBe(true)
+    expect(links.profileRepoUrl).toBe('https://github.com/SeungJin051/SeungJin051')
     expect(links.createWorkflowUrl).toBe(
       'https://github.com/SeungJin051/SeungJin051/new/main?filename=.github/workflows/appstore-stats.yml'
     )

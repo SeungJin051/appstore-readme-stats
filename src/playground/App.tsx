@@ -14,6 +14,7 @@ import {
   generateReadmePictureSnippet,
   generateSideBySideSnippet,
   generateWorkflowYaml,
+  isValidGitHubUsername,
   REPO_URL,
   resolveAppLinkEntries,
   type CardLinkTarget,
@@ -66,6 +67,8 @@ export function App() {
     [excludeInput]
   )
   const parsedExcluded = parsedExcludeResult.apps
+  const hasInvalidUsername =
+    githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
   const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
 
   const effectiveCountries = useMemo(() => {
@@ -597,11 +600,30 @@ export function App() {
                     value={githubUsername}
                     onChange={e => setGithubUsername(e.target.value)}
                     placeholder="SeungJin051"
+                    aria-invalid={hasInvalidUsername}
                     className="apple-input h-[40px] rounded-[11px] px-3.5"
                   />
-                  <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                    {t.usernameHint}
-                  </p>
+                  {hasInvalidUsername ? (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#b42318]">
+                      {t.invalidUsernameWarning}
+                    </p>
+                  ) : quickLinks.isReady ? (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                      {t.usernameTargetPrefix}{' '}
+                      <a
+                        href={quickLinks.profileRepoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-[#0066cc] no-underline hover:underline"
+                      >
+                        github.com/{quickLinks.username}/{quickLinks.username} ↗
+                      </a>
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                      {t.usernameHint}
+                    </p>
+                  )}
                 </div>
 
                 <div className="border-t border-[#ececef] pt-4">
@@ -681,7 +703,7 @@ export function App() {
                       maxLength={80}
                       value={customTitle}
                       onChange={e => setCustomTitle(e.target.value)}
-                      placeholder="SeungJin"
+                      placeholder={t.customTitlePlaceholder}
                       className="apple-input h-[40px] rounded-[11px] px-3.5"
                     />
                   </div>

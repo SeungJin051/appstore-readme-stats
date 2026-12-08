@@ -175,6 +175,7 @@ function buildAppLinksHtml(options: SnippetOptions, centered = false): string {
 export interface GitHubQuickLinks {
   isReady: boolean
   username: string
+  profileRepoUrl: string
   createWorkflowUrl: string
   actionsTabUrl: string
   editReadmeUrl: string
@@ -201,6 +202,7 @@ export function buildGitHubQuickLinks(
   return {
     isReady,
     username: user,
+    profileRepoUrl: repoBase,
     createWorkflowUrl,
     actionsTabUrl: `${repoBase}/actions`,
     editReadmeUrl: `${repoBase}/edit/main/README.md`,
@@ -215,7 +217,8 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     'on:',
     '  push:',
     '    paths:',
-    "      - '.github/workflows/appstore-stats.yml'",
+    "      - '.github/workflows/*.yml'",
+    "      - '.github/workflows/*.yaml'",
     '  schedule:',
     "    - cron: '17 0 * * *'",
     '  workflow_dispatch:',
