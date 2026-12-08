@@ -156,25 +156,19 @@ export function resolveAppLinkEntries(
     .filter((item): item is { label: string; url: string } => item !== null)
 }
 
-function buildAppLinksMarkdown(options: SnippetOptions): string {
+function buildAppLinkChipsLines(options: SnippetOptions, indent = '  '): string[] {
   const entries = resolveAppLinkEntries(options)
-  if (entries.length === 0) return ''
-  return entries.map(entry => `[${escapeMarkdownLabel(entry.label)}](${entry.url})`).join(' · ')
-}
-
-function buildAppLinksHtml(options: SnippetOptions, centered = false): string {
-  const entries = resolveAppLinkEntries(options)
-  if (entries.length === 0) return ''
-  const links = entries
-    .map(entry => `  <a href="${escapeHtmlText(entry.url)}">${escapeHtmlText(entry.label)}</a>`)
-    .join(' ·\n')
-  const tag = centered ? '<p align="center">' : '<p>'
-  return `${tag}\n${links}\n</p>`
+  if (entries.length === 0) return []
+  return entries.map(
+    entry =>
+      `${indent}<a href="${escapeHtmlText(entry.url)}"><kbd>&ensp;${escapeHtmlText(entry.label)} ↗&ensp;</kbd></a>`
+  )
 }
 
 export interface GitHubQuickLinks {
   isReady: boolean
   username: string
+  profileRepoUrl: string
   createWorkflowUrl: string
   actionsTabUrl: string
   editReadmeUrl: string
@@ -201,6 +195,7 @@ export function buildGitHubQuickLinks(
   return {
     isReady,
     username: user,
+    profileRepoUrl: repoBase,
     createWorkflowUrl,
     actionsTabUrl: `${repoBase}/actions`,
     editReadmeUrl: `${repoBase}/edit/main/README.md`,
@@ -215,7 +210,8 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     'on:',
     '  push:',
     '    paths:',
-    "      - '.github/workflows/appstore-stats.yml'",
+    "      - '.github/workflows/*.yml'",
+    "      - '.github/workflows/*.yaml'",
     '  schedule:',
     "    - cron: '17 0 * * *'",
     '  workflow_dispatch:',
@@ -302,7 +298,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
   const altText = options.title?.trim() || 'App Store Developer Summary'
   const linkUrl = resolveCardLinkUrl(options)
 
-  const picture = [
+  const pictureLines = [
     `<a href="${escapeHtmlText(linkUrl)}">`,
     '  <picture>',
     `    <source media="(prefers-color-scheme: dark)" srcset="${escapeHtmlText(`${baseUrl}/appstore-${darkTheme}.svg`)}" />`,
@@ -310,15 +306,21 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     `    <img alt="${escapeHtmlText(altText)}" src="${escapeHtmlText(`${baseUrl}/appstore-${lightTheme}.svg`)}" />`,
     '  </picture>',
     '</a>',
-  ].join('\n')
+  ]
 
   if (options.includeAppLinks) {
-    const appLinksHtml = buildAppLinksHtml(options, false)
-    if (appLinksHtml) {
-      return `${picture}\n\n${appLinksHtml}`
+    const chipLines = buildAppLinkChipsLines(options, '  ')
+    if (chipLines.length > 0) {
+      return [
+        '<p>',
+        ...pictureLines.map(line => `  ${line}`),
+        '  <br />',
+        ...chipLines,
+        '</p>',
+      ].join('\n')
     }
   }
-  return picture
+  return pictureLines.join('\n')
 }
 
 export function generateReadmeMarkdownSnippet(
@@ -330,15 +332,20 @@ export function generateReadmeMarkdownSnippet(
   const cardUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}/appstore-${selectedTheme}.svg`
   const altText = options.title?.trim() || 'App Store Developer Summary'
   const linkUrl = resolveCardLinkUrl(options)
-  const cardLine = `[![${escapeMarkdownLabel(altText)}](${cardUrl})](${linkUrl})`
 
   if (options.includeAppLinks) {
-    const linksLine = buildAppLinksMarkdown(options)
-    if (linksLine) {
-      return `${cardLine}\n\n${linksLine}`
+    const chipLines = buildAppLinkChipsLines(options, '  ')
+    if (chipLines.length > 0) {
+      return [
+        '<p>',
+        `  <a href="${escapeHtmlText(linkUrl)}"><img alt="${escapeHtmlText(altText)}" src="${escapeHtmlText(cardUrl)}" /></a>`,
+        '  <br />',
+        ...chipLines,
+        '</p>',
+      ].join('\n')
     }
   }
-  return cardLine
+  return `[![${escapeMarkdownLabel(altText)}](${cardUrl})](${linkUrl})`
 }
 
 export function generateSideBySideSnippet(
@@ -351,18 +358,13 @@ export function generateSideBySideSnippet(
   const altText = escapeHtmlText(options.title?.trim() || 'App Store Developer Summary')
   const linkUrl = resolveCardLinkUrl(options)
 
-  const block = [
+  const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
+
+  return [
     '<p align="center">',
     `  <a href="${escapeHtmlText(linkUrl)}"><img width="430" alt="${altText}" src="${escapeHtmlText(cardUrl)}" /></a>`,
     '  <!-- Place a second 495x195 profile card here with width="430" -->',
+    ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
     '</p>',
   ].join('\n')
-
-  if (options.includeAppLinks) {
-    const appLinksHtml = buildAppLinksHtml(options, true)
-    if (appLinksHtml) {
-      return `${block}\n\n${appLinksHtml}`
-    }
-  }
-  return block
 }

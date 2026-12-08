@@ -53,7 +53,8 @@ name: Update App Store Stats
 on:
   push:
     paths:
-      - '.github/workflows/appstore-stats.yml'
+      - '.github/workflows/*.yml'
+      - '.github/workflows/*.yaml'
   schedule:
     - cron: '17 0 * * *'
   workflow_dispatch:
@@ -90,12 +91,16 @@ ID 확인 방법:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-원하면 카드 아래에 App Store 바로가기 링크를 덧붙이거나, 카드 클릭 링크 자체를 `apps.apple.com/kr/developer/id...` / `app/id...`로 연결할 수 있습니다:
+원하면 카드 바로 아래에 다크/라이트 자동 반응 `<kbd>` App Store 버튼 칩을 덧붙이거나, 카드 클릭 링크 자체를 `apps.apple.com/kr/developer/id...` / `app/id...`로 연결할 수 있습니다:
 
-```markdown
-[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
-
-[Perplexity](https://apps.apple.com/us/app/id1668000334) · [Comet](https://apps.apple.com/us/app/id6748622471)
+<!-- prettier-ignore -->
+```html
+<p>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <br />
+  <a href="https://apps.apple.com/us/app/id1668000334"><kbd>&ensp;Perplexity ↗&ensp;</kbd></a>
+  <a href="https://apps.apple.com/us/app/id6748622471"><kbd>&ensp;Comet ↗&ensp;</kbd></a>
+</p>
 ```
 
 ## 옵션
@@ -204,10 +209,10 @@ OS와 GitHub 테마 설정을 다르게 쓰는 경우 워크플로에 `themes: '
 ## 문제 해결 및 FAQ
 
 - **왜 다운로드 수는 표시되지 않나요?**: Apple 공개 iTunes Lookup API는 다운로드/설치 수를 제공하지 않으며, 이를 조회하려면 비공개 App Store Connect API `.p8` 키가 필요합니다. `appstore-readme-stats` v1은 키 설정 없이 누구나 안전하게 쓸 수 있도록 공개 API만 사용합니다.
-- **이미지 엑박**: 워크플로를 1회 실행해 `appstore-stats` 브랜치가 생겼는지, 프로필 레포가 **Public**인지, 파일명이 `themes:` 값과 같은지 확인하세요.
+- **이미지 엑박**: URL 속 `아이디/아이디` 오타가 없는지(오타 시 404), 워크플로가 1회 성공해 `appstore-stats` 브랜치가 생겼는지, 프로필 레포가 **Public**인지, 파일명이 `themes:` 값과 같은지 확인하세요.
 - **`403 Permission denied`**: `Settings → Actions → General → Workflow permissions`에서 **Read and write permissions**를 켜세요.
 - **앱을 못 찾음**: 기본 조회 국가는 `us`입니다. 한국 앱은 `countries: 'kr,us'`처럼 국가 코드를 포함하세요.
-- **캐시 갱신 / 크론 중지**: 이전 이미지가 캐시되면 URL 끝에 `?v=2`를 붙이세요. 60일간 활동이 없으면 GitHub가 `cron`을 중지하며 **Actions** 탭에서 다시 켤 수 있습니다.
+- **예전 데이터 유지 / 캐시 / 크론 중지**: 워크플로 YAML을 수정한 뒤에는 커밋으로 자동 실행하거나 Actions 탭에서 **Run workflow**로 새로 실행하세요(이전 기록의 **Re-run all jobs**는 과거 커밋으로 다시 실행됩니다). 이전 이미지가 캐시되면 URL 끝에 `?v=2`를 붙이세요. 60일간 활동이 없으면 GitHub가 `cron`을 중지하며 **Actions** 탭에서 다시 켤 수 있습니다.
 
 ## 개발
 

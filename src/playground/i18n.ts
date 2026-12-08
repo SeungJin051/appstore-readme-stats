@@ -25,12 +25,15 @@ export interface PlaygroundCopy {
   ignoredLabel: string
   usernameLabel: string
   usernameHint: string
+  usernameTargetPrefix: string
+  invalidUsernameWarning: string
   advancedBranchToggle: string
   branchLabel: string
   branchHint: string
   storefrontsLabel: string
   storefrontsLimit: (count: number) => string
   customTitleLabel: string
+  customTitlePlaceholder: string
   optionalTag: string
   excludeLabel: string
   excludePlaceholder: string
@@ -104,7 +107,10 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `Live preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
     ignoredLabel: 'Ignored:',
     usernameLabel: 'GitHub Username',
-    usernameHint: 'Your public profile repo handle (e.g. SeungJin051 for SeungJin051/SeungJin051)',
+    usernameHint:
+      'Your exact public profile repo handle (e.g. SeungJin051 for SeungJin051/SeungJin051)',
+    usernameTargetPrefix: 'Target profile repo:',
+    invalidUsernameWarning: 'Invalid GitHub username — enter your exact handle without spaces.',
     advancedBranchToggle: 'Advanced: SVG storage branch',
     branchLabel: 'SVG Storage Branch',
     branchHint:
@@ -112,6 +118,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     storefrontsLabel: 'Storefronts',
     storefrontsLimit: count => `${count} / 5 selected`,
     customTitleLabel: 'Custom Title',
+    customTitlePlaceholder: 'Your Name',
     optionalTag: '(optional)',
     excludeLabel: 'Exclude App IDs',
     excludePlaceholder: '123456789, 987654321',
@@ -129,12 +136,12 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     usernameReminder: 'Enter your exact GitHub Username above to unlock 1-click GitHub links.',
     step1Title: '1. Create .github/workflows/appstore-stats.yml',
     step1Desc:
-      'Click "Create file on GitHub ↗" to open GitHub with the path and YAML pre-filled — just commit to main (or copy the YAML manually).',
+      'Click "Create file on GitHub ↗" to open GitHub with the path and YAML pre-filled — just commit to main (any .github/workflows/*.yml filename also auto-runs on commit).',
     step1Link: 'Create file on GitHub ↗',
     copyYaml: 'Copy YAML',
     step2Title: '2. Wait ~15s for the first run (or run manually)',
     step2Desc:
-      'Committing Step 1 starts the workflow automatically and creates the SVG branch in ~15 seconds. You can also trigger "Run workflow" anytime from the Actions tab.',
+      'Committing Step 1 starts the workflow automatically and creates the SVG branch in ~15 seconds. To refresh manually, open Actions → Update App Store Stats → "Run workflow" (avoid "Re-run all jobs" after editing YAML — that re-runs the old commit).',
     step2Note:
       'If the job fails with 403 Permission denied, enable "Read and write permissions" under Settings → Actions → General.',
     step2ActionsLink: 'Open Actions tab ↗',
@@ -149,7 +156,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkLabel: 'Card click link:',
     cardLinkRepo: 'Project Repo',
     cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: 'Add App Store links under card',
+    includeAppLinksLabel: 'Add App Store chips under card',
     pictureWorkflowWarning: themes =>
       `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
     invalidBranchWarning: 'Invalid branch name — using "appstore-stats".',
@@ -161,15 +168,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     faqs: [
       {
         q: 'Image shows a broken icon in README',
-        a: 'Verify 3 things: (1) Your profile repository (username/username) is Public, (2) the workflow succeeded at least once in Step 2, and (3) the SVG filename in your README matches themes: in Step 1.',
+        a: 'Check 4 things: (1) Exact GitHub username in the URL (username/username — typos return 404), (2) the profile repo is Public, (3) the workflow succeeded and created the appstore-stats branch, and (4) the SVG filename matches themes: in Step 1.',
       },
       {
         q: 'My regional app (e.g. Korea-only) is not found',
         a: 'Apple defaults to the US storefront. Select "KR" (or your store country) in Storefronts above so it appears in countries.',
       },
       {
-        q: 'Just released an update — how do I refresh now?',
-        a: 'Click "Run workflow" in your Actions tab (~15s). If GitHub Camo still caches the old image, append ?v=2 to the SVG URL.',
+        q: 'Updated apps/YAML, but the card still shows old data',
+        a: 'Commit your workflow file or click "Run workflow" on main in the Actions tab (do not click "Re-run all jobs" on an old run, which re-uses the old commit). Append ?v=2 to the SVG URL to bypass GitHub image cache.',
       },
     ],
     footerLeftPrefix: 'MIT License · Open source by',
@@ -204,7 +211,11 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     liveLoaded: count => `실시간 조회 완료 (${count}개 앱)`,
     ignoredLabel: '인식되지 않은 입력:',
     usernameLabel: 'GitHub 아이디',
-    usernameHint: '본인 Public 프로필 레포 아이디 (예: SeungJin051/SeungJin051 → SeungJin051)',
+    usernameHint:
+      '본인 Public 프로필 레포의 정확한 아이디 (예: SeungJin051/SeungJin051 → SeungJin051)',
+    usernameTargetPrefix: '대상 프로필 레포:',
+    invalidUsernameWarning:
+      '올바르지 않은 GitHub 아이디입니다 — 공백 없이 정확한 아이디를 입력해 주세요.',
     advancedBranchToggle: '고급 설정: SVG 저장 브랜치',
     branchLabel: 'SVG 저장 전용 브랜치',
     branchHint:
@@ -212,6 +223,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     storefrontsLabel: '조회 국가 스토어',
     storefrontsLimit: count => `${count} / 5 선택`,
     customTitleLabel: '커스텀 타이틀',
+    customTitlePlaceholder: '표시할 이름',
     optionalTag: '(선택)',
     excludeLabel: '제외할 앱 ID',
     excludePlaceholder: '123456789, 987654321',
@@ -228,12 +240,12 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     usernameReminder: '위에서 본인 GitHub 아이디를 입력하면 바로가기 링크가 활성화됩니다.',
     step1Title: '1. .github/workflows/appstore-stats.yml 파일 만들기',
     step1Desc:
-      '"GitHub에서 파일 바로 만들기 ↗"를 누르면 파일 경로와 YAML 내용이 자동으로 채워져 열립니다. 그대로 커밋하거나 YAML을 직접 복사해 붙여넣으세요.',
+      '"GitHub에서 파일 바로 만들기 ↗"를 누르면 파일 경로와 YAML 내용이 자동으로 채워져 열립니다. 그대로 커밋하거나 수동으로 .github/workflows/*.yml 파일을 저장하면 자동 실행됩니다.',
     step1Link: 'GitHub에서 파일 바로 만들기 ↗',
     copyYaml: 'YAML 복사',
     step2Title: '2. 약 15초 대기 (커밋 즉시 자동 실행)',
     step2Desc:
-      '1단계 파일을 커밋하면 워크플로가 자동으로 실행되어 SVG 저장 브랜치를 생성합니다. 원할 때 Actions 탭에서 "Run workflow"로 수동 갱신할 수도 있습니다.',
+      '1단계 파일을 커밋하면 워크플로가 자동으로 실행되어 SVG 저장 브랜치를 생성합니다. 수동 갱신은 Actions → Update App Store Stats → "Run workflow"를 누르세요 (YAML 수정 후 이전 기록의 "Re-run all jobs"를 누르면 과거 커밋 기준으로 다시 실행됩니다).',
     step2Note:
       '만약 403 권한 오류가 나면 레포 Settings → Actions → General → Workflow permissions에서 "Read and write permissions"를 켜주세요.',
     step2ActionsLink: 'Actions 탭 바로 열기 ↗',
@@ -248,7 +260,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     cardLinkLabel: '카드 클릭 이동:',
     cardLinkRepo: '프로젝트 레포',
     cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: '카드 아래 앱스토어 링크 줄 추가',
+    includeAppLinksLabel: '카드 아래 App Store 버튼 칩 추가',
     pictureWorkflowWarning: themes =>
       `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
     invalidBranchWarning: '올바르지 않은 브랜치명 — "appstore-stats" 사용.',
@@ -260,15 +272,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     faqs: [
       {
         q: 'README에 이미지가 엑박(깨진 아이콘)으로 떠요',
-        a: '3가지를 확인해 주세요: ① 프로필 레포(아이디/아이디)가 Public인지(Private면 이미지 차단), ② 2단계에서 Run workflow를 1번 실행했는지, ③ URL 속 아이디에 오타가 없는지 확인하세요.',
+        a: '4가지를 확인해 주세요: ① 이미지 URL의 아이디/아이디 오타 여부(오타 시 404), ② 프로필 레포가 Public인지, ③ 워크플로가 성공해 appstore-stats 브랜치가 생성됐는지, ④ SVG 파일명이 themes: 값과 일치하는지 확인하세요.',
       },
       {
         q: '한국 앱스토어에만 출시한 앱이 검색되지 않아요',
         a: 'Apple API는 기본값이 미국(US)입니다. 위 조회 국가 스토어에서 반드시 KR을 선택해 주세요.',
       },
       {
-        q: '방금 앱을 업데이트했는데 카드가 아직 옛날 버전이에요',
-        a: 'Actions 탭에서 Run workflow를 누르면 ~15초 만에 갱신됩니다. GitHub 이미지 캐시가 남아 있으면 이미지 URL 끝에 ?v=2를 붙여 바로 새로고침할 수 있습니다.',
+        q: '앱을 추가·수정했는데 카드가 예전 그대로예요',
+        a: '워크플로 커밋 시 자동 실행되거나 Actions 탭에서 "Run workflow"로 새로 실행해야 합니다(이전 기록의 "Re-run all jobs"는 과거 커밋을 재실행합니다). GitHub 이미지 캐시가 남아 있으면 URL 끝에 ?v=2를 붙여 바로 갱신하세요.',
       },
     ],
     footerLeftPrefix: 'MIT 라이선스 · 오픈소스 제작:',

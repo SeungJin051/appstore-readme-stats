@@ -14,6 +14,7 @@ import {
   generateReadmePictureSnippet,
   generateSideBySideSnippet,
   generateWorkflowYaml,
+  isValidGitHubUsername,
   REPO_URL,
   resolveAppLinkEntries,
   type CardLinkTarget,
@@ -66,6 +67,8 @@ export function App() {
     [excludeInput]
   )
   const parsedExcluded = parsedExcludeResult.apps
+  const hasInvalidUsername =
+    githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
   const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
 
   const effectiveCountries = useMemo(() => {
@@ -468,22 +471,33 @@ export function App() {
                 />
                 {includeAppLinks && previewAppLinks.length > 0 && (
                   <div
-                    className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] max-w-[495px]"
-                    style={{ color: backdrop === 'dark' ? '#8b949e' : '#6e6e73' }}
+                    className={`mt-2 w-full max-w-[495px] flex flex-wrap items-center gap-1.5 ${
+                      readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'
+                    }`}
                   >
-                    {previewAppLinks.map((entry, idx) => (
-                      <span key={entry.url} className="inline-flex items-center gap-2">
-                        {idx > 0 && <span aria-hidden="true">·</span>}
-                        <a
-                          href={entry.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="no-underline hover:underline"
-                          style={{ color: backdrop === 'dark' ? '#2997ff' : '#0066cc' }}
+                    {previewAppLinks.map(entry => (
+                      <a
+                        key={entry.url}
+                        href={entry.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="no-underline"
+                      >
+                        <kbd
+                          className="inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-[11px] leading-[1.2] transition-opacity hover:opacity-80"
+                          style={{
+                            backgroundColor: backdrop === 'dark' ? '#161b22' : '#f6f8fa',
+                            borderColor: backdrop === 'dark' ? '#30363d' : '#d0d7de',
+                            color: backdrop === 'dark' ? '#e6edf3' : '#1f2328',
+                            boxShadow:
+                              backdrop === 'dark'
+                                ? 'inset 0 -1px 0 #30363d'
+                                : 'inset 0 -1px 0 #d0d7de',
+                          }}
                         >
-                          {entry.label}
-                        </a>
-                      </span>
+                          {entry.label} ↗
+                        </kbd>
+                      </a>
                     ))}
                   </div>
                 )}
@@ -597,11 +611,30 @@ export function App() {
                     value={githubUsername}
                     onChange={e => setGithubUsername(e.target.value)}
                     placeholder="SeungJin051"
+                    aria-invalid={hasInvalidUsername}
                     className="apple-input h-[40px] rounded-[11px] px-3.5"
                   />
-                  <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                    {t.usernameHint}
-                  </p>
+                  {hasInvalidUsername ? (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#b42318]">
+                      {t.invalidUsernameWarning}
+                    </p>
+                  ) : quickLinks.isReady ? (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                      {t.usernameTargetPrefix}{' '}
+                      <a
+                        href={quickLinks.profileRepoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-[#0066cc] no-underline hover:underline"
+                      >
+                        github.com/{quickLinks.username}/{quickLinks.username} ↗
+                      </a>
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                      {t.usernameHint}
+                    </p>
+                  )}
                 </div>
 
                 <div className="border-t border-[#ececef] pt-4">
@@ -681,7 +714,7 @@ export function App() {
                       maxLength={80}
                       value={customTitle}
                       onChange={e => setCustomTitle(e.target.value)}
-                      placeholder="SeungJin"
+                      placeholder={t.customTitlePlaceholder}
                       className="apple-input h-[40px] rounded-[11px] px-3.5"
                     />
                   </div>

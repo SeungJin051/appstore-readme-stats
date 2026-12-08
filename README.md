@@ -53,7 +53,8 @@ name: Update App Store Stats
 on:
   push:
     paths:
-      - '.github/workflows/appstore-stats.yml'
+      - '.github/workflows/*.yml'
+      - '.github/workflows/*.yaml'
   schedule:
     - cron: '17 0 * * *'
   workflow_dispatch:
@@ -90,12 +91,16 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-Optional: add App Store links underneath (or link the card itself directly to `apps.apple.com/us/developer/id...` / `app/id...`):
+Optional: add adaptive `<kbd>` App Store chips directly underneath (or link the card itself to `apps.apple.com/us/developer/id...` / `app/id...`):
 
-```markdown
-[![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
-
-[Perplexity](https://apps.apple.com/us/app/id1668000334) · [Comet](https://apps.apple.com/us/app/id6748622471)
+<!-- prettier-ignore -->
+```html
+<p>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <br />
+  <a href="https://apps.apple.com/us/app/id1668000334"><kbd>&ensp;Perplexity ↗&ensp;</kbd></a>
+  <a href="https://apps.apple.com/us/app/id6748622471"><kbd>&ensp;Comet ↗&ensp;</kbd></a>
+</p>
 ```
 
 ## Options
@@ -204,10 +209,10 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 ## Troubleshooting & FAQ
 
 - **Why are download counts not shown?**: Apple's public iTunes Lookup API does not expose download/install numbers; those require private App Store Connect API `.p8` credentials. `appstore-readme-stats` intentionally stays zero-secret and public-API-only in v1.
-- **Broken image**: Check that the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename matches `themes:`.
+- **Broken image**: Check that the `YOUR_USERNAME/YOUR_USERNAME` handle in the URL has no typo (a wrong handle returns 404), the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename matches `themes:`.
 - **`403 Permission denied`**: Enable **Read and write permissions** in `Settings → Actions → General → Workflow permissions`.
 - **App not found**: Lookup defaults to `us`. For regional apps, include your storefront (e.g. `countries: 'kr,us'`).
-- **Cached image / paused cron**: Append `?v=2` to the image URL to bypass GitHub's image cache. GitHub pauses `cron` after 60 days of inactivity; re-enable it in the **Actions** tab.
+- **Old data / cached image / paused cron**: After editing the workflow YAML, commit it or click **Run workflow** on `main` (avoid **Re-run all jobs** on an old run, which re-runs the old commit). Append `?v=2` to the image URL to bypass GitHub's image cache. GitHub pauses `cron` after 60 days of inactivity; re-enable it in the **Actions** tab.
 
 ## Development
 
