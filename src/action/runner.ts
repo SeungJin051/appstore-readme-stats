@@ -6,6 +6,7 @@ import { inlineTopAppIcons } from '@/services/iconFetcher'
 import { fetchPortfolioSummary } from '@/services/itunes/aggregator'
 import { fetchPlayPortfolioSummary } from '@/services/playstore/fetcher'
 import type { PortfolioSummary } from '@/services/types'
+import { mergePortfoliosToUnified } from '@/services/unified/merger'
 import type { ActionConfig } from './config'
 import {
   buildRemoteUrl,
@@ -21,25 +22,30 @@ export interface RunGenerationOptions {
 }
 
 export interface RunGenerationResult {
-  /** Primary summary (App Store summary when present, otherwise Google Play summary) */
+  /** Primary summary (Unified when generated, otherwise App Store, otherwise Google Play) */
   summary?: PortfolioSummary
   appStoreSummary?: PortfolioSummary
   playStoreSummary?: PortfolioSummary
+  unifiedSummary?: PortfolioSummary
   writtenPaths: string[]
   assets: GeneratedSvgAsset[]
   publishResult?: PublishBranchResult
   usedFallback: boolean
 }
 
-async function generateAppStoreAssets(
-  config: ActionConfig,
-  fetchImpl: typeof fetch,
-  logger: Pick<Console, 'info' | 'warn' | 'error'>
-): Promise<{
+interface StoreGenerationOutcome {
   summary?: PortfolioSummary
   assets: GeneratedSvgAsset[]
   usedFallback: boolean
-}> {
+  errorMessage?: string
+}
+
+async function generateAppStoreAssets(
+  config: ActionConfig,
+  fetchImpl: typeof fetch,
+  logger: Pick<Console, 'info' | 'warn' | 'error'>,
+  emitAssets: boolean
+): Promise<StoreGenerationOutcome> {
   let summary: PortfolioSummary | undefined
   let usedFallback = false
 
@@ -54,11 +60,12 @@ async function generateAppStoreAssets(
       { fetchImpl }
     )
 
-    const appsWithIcons = await inlineTopAppIcons(rawSummary.apps, { fetchImpl })
-    const enrichedSummary: PortfolioSummary = {
-      ...rawSummary,
-      apps: appsWithIcons,
-    }
+    const enrichedSummary: PortfolioSummary = emitAssets
+      ? {
+          ...rawSummary,
+          apps: await inlineTopAppIcons(rawSummary.apps, { fetchImpl }),
+        }
+      : rawSummary
     summary = enrichedSummary
 
     if (enrichedSummary.totalApps === 0) {
@@ -73,15 +80,17 @@ async function generateAppStoreAssets(
       )
     }
 
-    const assets = config.themes.map(theme => ({
-      filename: `appstore-${theme}.svg`,
-      content: renderCard(enrichedSummary, {
-        theme,
-        title: config.title,
-        hide: config.hide,
-        allowExternalIcons: false,
-      }),
-    }))
+    const assets = emitAssets
+      ? config.themes.map(theme => ({
+          filename: `appstore-${theme}.svg`,
+          content: renderCard(enrichedSummary, {
+            theme,
+            title: config.title,
+            hide: config.hide,
+            allowExternalIcons: false,
+          }),
+        }))
+      : []
 
     return { summary, assets, usedFallback }
   } catch (error) {
@@ -91,28 +100,27 @@ async function generateAppStoreAssets(
     usedFallback = true
     const message = error instanceof Error ? error.message : 'Unable to fetch App Store metadata.'
     logger.warn(`[appstore-readme-stats] Falling back to status card: ${message}`)
-    const assets = config.themes.map(theme => ({
-      filename: `appstore-${theme}.svg`,
-      content: renderErrorCard({
-        store: 'appstore',
-        theme,
-        title: 'App Store Stats Unavailable',
-        message,
-      }),
-    }))
-    return { summary, assets, usedFallback }
+    const assets = emitAssets
+      ? config.themes.map(theme => ({
+          filename: `appstore-${theme}.svg`,
+          content: renderErrorCard({
+            store: 'appstore',
+            theme,
+            title: 'App Store Stats Unavailable',
+            message,
+          }),
+        }))
+      : []
+    return { summary, assets, usedFallback, errorMessage: message }
   }
 }
 
 async function generatePlayStoreAssets(
   config: ActionConfig,
   fetchImpl: typeof fetch,
-  logger: Pick<Console, 'info' | 'warn' | 'error'>
-): Promise<{
-  summary?: PortfolioSummary
-  assets: GeneratedSvgAsset[]
-  usedFallback: boolean
-}> {
+  logger: Pick<Console, 'info' | 'warn' | 'error'>,
+  emitAssets: boolean
+): Promise<StoreGenerationOutcome> {
   let summary: PortfolioSummary | undefined
   let usedFallback = false
 
@@ -128,11 +136,12 @@ async function generatePlayStoreAssets(
       { fetchImpl }
     )
 
-    const appsWithIcons = await inlineTopAppIcons(rawSummary.apps, { fetchImpl })
-    const enrichedSummary: PortfolioSummary = {
-      ...rawSummary,
-      apps: appsWithIcons,
-    }
+    const enrichedSummary: PortfolioSummary = emitAssets
+      ? {
+          ...rawSummary,
+          apps: await inlineTopAppIcons(rawSummary.apps, { fetchImpl }),
+        }
+      : rawSummary
     summary = enrichedSummary
 
     if (enrichedSummary.totalApps === 0) {
@@ -147,16 +156,18 @@ async function generatePlayStoreAssets(
       )
     }
 
-    const assets = config.themes.map(theme => ({
-      filename: `playstore-${theme}.svg`,
-      content: renderCard(enrichedSummary, {
-        theme,
-        title: config.title,
-        hide: config.hide,
-        showDownloads: config.showDownloads,
-        allowExternalIcons: false,
-      }),
-    }))
+    const assets = emitAssets
+      ? config.themes.map(theme => ({
+          filename: `playstore-${theme}.svg`,
+          content: renderCard(enrichedSummary, {
+            theme,
+            title: config.title,
+            hide: config.hide,
+            showDownloads: config.showDownloads,
+            allowExternalIcons: false,
+          }),
+        }))
+      : []
 
     return { summary, assets, usedFallback }
   } catch (error) {
@@ -166,17 +177,74 @@ async function generatePlayStoreAssets(
     usedFallback = true
     const message = error instanceof Error ? error.message : 'Unable to fetch Google Play metadata.'
     logger.warn(`[appstore-readme-stats] Falling back to Google Play status card: ${message}`)
+    const assets = emitAssets
+      ? config.themes.map(theme => ({
+          filename: `playstore-${theme}.svg`,
+          content: renderErrorCard({
+            store: 'playstore',
+            theme,
+            title: 'Google Play Stats Unavailable',
+            message,
+          }),
+        }))
+      : []
+    return { summary, assets, usedFallback, errorMessage: message }
+  }
+}
+
+async function generateUnifiedAssets(params: {
+  config: ActionConfig
+  appStoreOutcome?: StoreGenerationOutcome
+  playStoreOutcome?: StoreGenerationOutcome
+  fetchImpl: typeof fetch
+  logger: Pick<Console, 'info' | 'warn' | 'error'>
+}): Promise<StoreGenerationOutcome> {
+  const { config, appStoreOutcome, playStoreOutcome, fetchImpl, logger } = params
+  const appStoreSummary = appStoreOutcome?.summary
+  const playStoreSummary = playStoreOutcome?.summary
+
+  if (!appStoreSummary || !playStoreSummary) {
+    const combinedErrors = [appStoreOutcome?.errorMessage, playStoreOutcome?.errorMessage]
+      .filter((msg): msg is string => Boolean(msg))
+      .join(' · ')
+    const message =
+      combinedErrors || 'Unable to fetch both App Store and Google Play metadata for unified card.'
+    logger.warn(`[appstore-readme-stats] Falling back to Unified status card: ${message}`)
     const assets = config.themes.map(theme => ({
-      filename: `playstore-${theme}.svg`,
+      filename: `mobile-${theme}.svg`,
       content: renderErrorCard({
-        store: 'playstore',
+        store: 'unified',
         theme,
-        title: 'Google Play Stats Unavailable',
+        title: 'Mobile Store Stats Unavailable',
         message,
       }),
     }))
-    return { summary, assets, usedFallback }
+    return { assets, usedFallback: true, errorMessage: message }
   }
+
+  const merged = mergePortfoliosToUnified(appStoreSummary, playStoreSummary, {
+    pairs: config.pairApps,
+  })
+  const appsWithIcons = await inlineTopAppIcons(merged.apps, { fetchImpl })
+  const unifiedSummary: PortfolioSummary = {
+    ...merged,
+    apps: appsWithIcons,
+  }
+
+  const usedFallback = unifiedSummary.totalApps === 0
+  const assets = config.themes.map(theme => ({
+    filename: `mobile-${theme}.svg`,
+    content: renderCard(unifiedSummary, {
+      theme,
+      title: config.title,
+      hide: config.hide,
+      // Unified cards stay 100% symmetrical across App Store and Google Play
+      showDownloads: false,
+      allowExternalIcons: false,
+    }),
+  }))
+
+  return { summary: unifiedSummary, assets, usedFallback }
 }
 
 export async function runCardGeneration(
@@ -188,27 +256,52 @@ export async function runCardGeneration(
 
   const hasAppStore = Boolean(config.artistId) || config.apps.length > 0
   const hasPlayStore = Boolean(config.playDeveloper) || config.playApps.length > 0
+  const hasBothStores = hasAppStore && hasPlayStore
+
+  const wantsUnified = config.cardMode === 'unified' || config.cardMode === 'both'
+  const canBuildUnified = wantsUnified && hasBothStores
+  if (wantsUnified && !hasBothStores) {
+    logger.warn(
+      `[appstore-readme-stats] card_mode="${config.cardMode}" requires both App Store and Google Play inputs; generating single-store card instead.`
+    )
+  }
+  const emitSeparateAssets =
+    config.cardMode === 'separate' || config.cardMode === 'both' || !hasBothStores
 
   const assets: GeneratedSvgAsset[] = []
-  let appStoreSummary: PortfolioSummary | undefined
-  let playStoreSummary: PortfolioSummary | undefined
+  let appStoreOutcome: StoreGenerationOutcome | undefined
+  let playStoreOutcome: StoreGenerationOutcome | undefined
+  let unifiedSummary: PortfolioSummary | undefined
   let usedFallback = false
 
   if (hasAppStore) {
-    const appStoreResult = await generateAppStoreAssets(config, fetchImpl, logger)
-    appStoreSummary = appStoreResult.summary
-    assets.push(...appStoreResult.assets)
-    usedFallback = usedFallback || appStoreResult.usedFallback
+    appStoreOutcome = await generateAppStoreAssets(config, fetchImpl, logger, emitSeparateAssets)
+    assets.push(...appStoreOutcome.assets)
+    usedFallback = usedFallback || appStoreOutcome.usedFallback
   }
 
   if (hasPlayStore) {
-    const playStoreResult = await generatePlayStoreAssets(config, fetchImpl, logger)
-    playStoreSummary = playStoreResult.summary
-    assets.push(...playStoreResult.assets)
-    usedFallback = usedFallback || playStoreResult.usedFallback
+    playStoreOutcome = await generatePlayStoreAssets(config, fetchImpl, logger, emitSeparateAssets)
+    assets.push(...playStoreOutcome.assets)
+    usedFallback = usedFallback || playStoreOutcome.usedFallback
   }
 
-  const summary = appStoreSummary ?? playStoreSummary
+  if (canBuildUnified) {
+    const unifiedOutcome = await generateUnifiedAssets({
+      config,
+      appStoreOutcome,
+      playStoreOutcome,
+      fetchImpl,
+      logger,
+    })
+    unifiedSummary = unifiedOutcome.summary
+    assets.push(...unifiedOutcome.assets)
+    usedFallback = usedFallback || unifiedOutcome.usedFallback
+  }
+
+  const appStoreSummary = appStoreOutcome?.summary
+  const playStoreSummary = playStoreOutcome?.summary
+  const summary = unifiedSummary ?? appStoreSummary ?? playStoreSummary
 
   mkdirSync(config.outputDir, { recursive: true })
   const writtenPaths: string[] = []
@@ -218,9 +311,14 @@ export async function runCardGeneration(
     writtenPaths.push(fullPath)
   }
 
-  const totalAppCount = (appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)
+  const summaryNote =
+    unifiedSummary && config.cardMode === 'unified'
+      ? `${unifiedSummary.totalApps} unified app(s) merged from ${appStoreSummary?.totalApps ?? 0} App Store + ${playStoreSummary?.totalApps ?? 0} Google Play`
+      : unifiedSummary
+        ? `${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} store app(s), ${unifiedSummary.totalApps} unified`
+        : `${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} apps`
   logger.info(
-    `[appstore-readme-stats] Generated ${writtenPaths.length} SVG(s) in ${config.outputDir} (${totalAppCount} apps).`
+    `[appstore-readme-stats] Generated ${writtenPaths.length} SVG(s) in ${config.outputDir} (${summaryNote}).`
   )
 
   let publishResult: PublishBranchResult | undefined
@@ -267,6 +365,7 @@ export async function runCardGeneration(
     summary,
     appStoreSummary,
     playStoreSummary,
+    unifiedSummary,
     writtenPaths,
     assets,
     publishResult,

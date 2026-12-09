@@ -237,10 +237,12 @@ export async function inlineTopAppIcons(
 
   const settled = await Promise.allSettled(
     targets.map(app =>
-      fetchIconAsDataUri(app.artworkUrl100, {
-        fetchImpl: options.fetchImpl,
-        timeoutMs: options.timeoutMs,
-      })
+      app.iconDataUri && /^data:image\/(png|jpeg);base64,/i.test(app.iconDataUri)
+        ? Promise.resolve(app.iconDataUri)
+        : fetchIconAsDataUri(app.artworkUrl100, {
+            fetchImpl: options.fetchImpl,
+            timeoutMs: options.timeoutMs,
+          })
     )
   )
 

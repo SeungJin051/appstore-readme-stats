@@ -4,6 +4,23 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-09
+
+### Added
+
+- **Unified Cross-Platform Single Card (`mobile-{theme}.svg`)**: Added `card_mode` (`separate` | `unified` | `both`), optional manual `pair_apps` (`6473753684=com.anthropic.claude`), and `unified_app_count` action output.
+- **3-Tier Cross-Store Same-App Deduplication Engine (`src/services/unified/merger.ts`)**: Automatically merges the same app published on both Apple App Store and Google Play without double-counting via (Tier 0) explicit `pair_apps`, (Tier 1) 1:1 single-app fast path, and (Tier 2) collision-safe title normalization that strips subtitles (`:`, `-`, `|`, `by <dev>`) while preventing false merges (e.g. `YouTube` vs `YouTube Kids`).
+- **Unified Adaptive Card Layouts**:
+  - Single App Cross-Store Comparison Sheet (`App Store ★` | `Google Play ★` | `Category`) with per-store Cold-Start fallback (`iOS 17.0+` / `Android 8.0+`).
+  - Two-App Unified Split with per-app compact platform labels (`iOS · Android`, `iOS`, `Android`).
+  - Unified Portfolio Dock (`App Store · Google Play` header, compact `iOS · Android` ecosystem summary, strictly symmetrical metrics with Play-only downloads excluded).
+- **Google Play Material Themes (`play-light`, `play-dark`)**: Added built-in Play Store Material light (`#01875f`) and dark (`#34a853`) themes across the renderer, Action, CLI, and Web Builder.
+- **Web Builder Unified Mode & Sample Preset**: Added `Unified: Claude (iOS + Android)` preset, `Card Mode` selector (`Separate` / `Unified` / `Both`), live merged preview, `Pair Apps` input with validation, and automatic `mobile-{theme}.svg` Workflow YAML & README snippets.
+
+### Changed
+
+- Reused already-inlined Base64 PNG/JPEG `iconDataUri` entries in `inlineTopAppIcons` so `card_mode: 'both'` and `unified` avoid duplicate CDN fetches.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

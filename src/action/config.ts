@@ -8,12 +8,15 @@ import {
   type PortfolioInput,
 } from '@/services/itunes/schema'
 import { parsePlayStoreInput, type PlayStoreInput } from '@/services/playstore/schema'
+import { CARD_MODES, parseAppPairs, type AppPair, type CardMode } from '@/services/unified/merger'
 import { validateBranchName } from '@/shared/branch'
 
 export { validateBranchName }
 
 export interface ActionConfig extends PortfolioInput, PlayStoreInput {
   showDownloads: boolean
+  cardMode: CardMode
+  pairApps: AppPair[]
   outputDir: string
   targetBranch: string
   commitMessage: string
@@ -60,6 +63,14 @@ function parseBooleanInput(value: string): boolean {
   if (normalized === '' || normalized === 'false') return false
   if (normalized === 'true') return true
   throw new Error(`Invalid boolean input "${value}" (expected "true" or "false")`)
+}
+
+function parseCardModeInput(value: string): CardMode {
+  const normalized = (value.trim() || 'separate').toLowerCase()
+  if ((CARD_MODES as readonly string[]).includes(normalized)) {
+    return normalized as CardMode
+  }
+  throw new Error(`Invalid card_mode "${value}" (expected one of: ${CARD_MODES.join(', ')})`)
 }
 
 function validateServerUrl(rawUrl: string): string {
@@ -115,6 +126,8 @@ export function parseActionConfig(
   }
 
   const showDownloads = parseBooleanInput(getEnvInput(env, 'show_downloads', 'false'))
+  const cardMode = parseCardModeInput(getEnvInput(env, 'card_mode', 'separate'))
+  const pairApps = parseAppPairs(getEnvInput(env, 'pair_apps'))
   const outputDir = validateOutputDir(
     getEnvInput(env, 'output_dir', 'dist/appstore-stats'),
     options
@@ -133,6 +146,8 @@ export function parseActionConfig(
     ...portfolio,
     ...playStore,
     showDownloads,
+    cardMode,
+    pairApps,
     outputDir,
     targetBranch,
     commitMessage,
@@ -175,6 +190,8 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_PLAY_COUNTRY: flags.play_country ?? 'us',
     INPUT_PLAY_LANG: flags.play_lang ?? 'en',
     INPUT_SHOW_DOWNLOADS: flags.show_downloads ?? 'false',
+    INPUT_CARD_MODE: flags.card_mode ?? 'separate',
+    INPUT_PAIR_APPS: flags.pair_apps ?? '',
     INPUT_THEMES: flags.themes ?? 'auto',
     INPUT_TITLE: flags.title ?? '',
     INPUT_HIDE: flags.hide ?? '',

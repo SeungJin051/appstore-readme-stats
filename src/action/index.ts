@@ -12,10 +12,16 @@ async function main(): Promise<void> {
     const result = await runCardGeneration(config)
     const appStoreCount = result.appStoreSummary?.totalApps ?? 0
     const playStoreCount = result.playStoreSummary?.totalApps ?? 0
+    const unifiedCount = result.unifiedSummary?.totalApps ?? 0
+    const totalCount =
+      config.cardMode === 'unified' && result.unifiedSummary
+        ? unifiedCount
+        : appStoreCount + playStoreCount
     writeGitHubOutputs({
       files: result.writtenPaths.join('\n'),
-      app_count: String(appStoreCount + playStoreCount),
+      app_count: String(totalCount),
       play_app_count: String(playStoreCount),
+      unified_app_count: String(unifiedCount),
     })
   } catch (error) {
     console.error(`::error::${escapeGitHubCommandData(formatActionError(error))}`)

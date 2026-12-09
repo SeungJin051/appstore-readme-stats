@@ -461,4 +461,151 @@ describe('runCardGeneration end-to-end', () => {
       .sort()
     expect(publishedFiles).toEqual(['appstore-auto.svg', 'playstore-auto.svg'])
   })
+
+  it('supports card_mode=unified, card_mode=both, pair_apps CLI/env parsing, and single-store warning fallback', async () => {
+    const cliCfg = parseCliArgs([
+      '--apps=6473753684',
+      '--play-apps=com.anthropic.claude',
+      '--card-mode=unified',
+      '--pair-apps=6473753684=com.anthropic.claude',
+    ])
+    expect(cliCfg.cardMode).toBe('unified')
+    expect(cliCfg.pairApps).toEqual([
+      { appStoreId: '6473753684', playAppId: 'com.anthropic.claude' },
+    ])
+
+    expect(() =>
+      parseActionConfig({ INPUT_APPS: '123456', INPUT_CARD_MODE: 'invalid-mode' })
+    ).toThrow(/Invalid card_mode/i)
+
+    const playHtml = `<!doctype html><html><head><script type="application/ld+json">${JSON.stringify(
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'Claude by Anthropic',
+        applicationCategory: 'PRODUCTIVITY',
+        image: 'https://play-lh.googleusercontent.com/claudeIcon123',
+        author: { '@type': 'Person', name: 'Anthropic PBC' },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: '4.6',
+          ratingCount: '985212',
+        },
+      }
+    )}</script></head><body></body></html>`
+
+    const iconFetches: string[] = []
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.includes('itunes.apple.com/lookup')) {
+        return new Response(
+          JSON.stringify({
+            resultCount: 1,
+            results: [
+              {
+                wrapperType: 'track',
+                kind: 'software',
+                trackId: 6473753684,
+                trackName: 'Claude by Anthropic',
+                artistName: 'Anthropic PBC',
+                primaryGenreName: 'Productivity',
+                artworkUrl100: 'https://is1-ssl.mzstatic.com/100x100bb.png',
+                version: '1.26.0',
+                minimumOsVersion: '18.0',
+                releaseDate: '2024-05-01T00:00:00Z',
+                averageUserRating: 4.9,
+                userRatingCount: 350000,
+                supportedDevices: ['iPhone15Pro-iPhone15Pro'],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      }
+      if (url.includes('play.google.com/store/apps/details')) {
+        return new Response(playHtml, { status: 200, headers: { 'content-type': 'text/html' } })
+      }
+      iconFetches.push(url)
+      return new Response(PNG_BYTES, { status: 200, headers: { 'content-type': 'image/png' } })
+    })
+
+    // 1. card_mode = unified -> emits ONLY mobile-auto.svg and fetches only 1 icon!
+    const unifiedOutDir = makeTempDir('unified-cards-')
+    const unifiedConfig = parseActionConfig(
+      {
+        INPUT_APPS: '6473753684',
+        INPUT_PLAY_APPS: 'com.anthropic.claude',
+        INPUT_CARD_MODE: 'unified',
+        INPUT_PAIR_APPS: '6473753684=com.anthropic.claude',
+        INPUT_THEMES: 'auto',
+        INPUT_OUTPUT_DIR: unifiedOutDir,
+        INPUT_TARGET_BRANCH: '',
+      },
+      { allowOutsideCwd: true }
+    )
+    const unifiedResult = await runCardGeneration(unifiedConfig, {
+      fetchImpl: mockFetch as typeof fetch,
+      logger: { info: () => {}, warn: () => {}, error: () => {} },
+    })
+
+    expect(unifiedResult.usedFallback).toBe(false)
+    expect(unifiedResult.unifiedSummary?.totalApps).toBe(1)
+    expect(unifiedResult.assets.map(a => a.filename)).toEqual(['mobile-auto.svg'])
+    expect(iconFetches).toHaveLength(1)
+
+    const mobileSvg = readFileSync(path.join(unifiedOutDir, 'mobile-auto.svg'), 'utf8')
+    expect(XMLValidator.validate(mobileSvg)).toBe(true)
+    expect(mobileSvg).toContain('App Store · Google Play')
+    expect(mobileSvg).toContain('4.9')
+    expect(mobileSvg).toContain('4.6')
+    expect(mobileSvg).toContain('data:image/png;base64,')
+
+    // 2. card_mode = both -> emits appstore-auto.svg, playstore-auto.svg, AND mobile-auto.svg
+    iconFetches.length = 0
+    const bothOutDir = makeTempDir('both-cards-')
+    const bothConfig = parseActionConfig(
+      {
+        INPUT_APPS: '6473753684',
+        INPUT_PLAY_APPS: 'com.anthropic.claude',
+        INPUT_CARD_MODE: 'both',
+        INPUT_THEMES: 'auto',
+        INPUT_OUTPUT_DIR: bothOutDir,
+        INPUT_TARGET_BRANCH: '',
+      },
+      { allowOutsideCwd: true }
+    )
+    const bothResult = await runCardGeneration(bothConfig, {
+      fetchImpl: mockFetch as typeof fetch,
+      logger: { info: () => {}, warn: () => {}, error: () => {} },
+    })
+
+    expect(bothResult.assets.map(a => a.filename)).toEqual([
+      'appstore-auto.svg',
+      'playstore-auto.svg',
+      'mobile-auto.svg',
+    ])
+    // Only 2 icon fetches (Apple + Play), reused by unified without a 3rd fetch!
+    expect(iconFetches).toHaveLength(2)
+
+    // 3. card_mode = unified with only App Store configured -> logs warning and emits appstore-auto.svg
+    const singleOutDir = makeTempDir('single-unified-warn-')
+    const warnings: string[] = []
+    const singleWarnConfig = parseActionConfig(
+      {
+        INPUT_APPS: '6473753684',
+        INPUT_CARD_MODE: 'unified',
+        INPUT_THEMES: 'auto',
+        INPUT_OUTPUT_DIR: singleOutDir,
+        INPUT_TARGET_BRANCH: '',
+      },
+      { allowOutsideCwd: true }
+    )
+    const singleWarnResult = await runCardGeneration(singleWarnConfig, {
+      fetchImpl: mockFetch as typeof fetch,
+      logger: { info: () => {}, warn: msg => warnings.push(msg), error: () => {} },
+    })
+
+    expect(warnings.some(w => /requires both App Store and Google Play/i.test(w))).toBe(true)
+    expect(singleWarnResult.assets.map(a => a.filename)).toEqual(['appstore-auto.svg'])
+  })
 })

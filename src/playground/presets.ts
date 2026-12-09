@@ -1,4 +1,5 @@
 import type { PortfolioSummary } from '@/services/types'
+import type { CardMode } from '@/services/unified/merger'
 
 export interface SamplePreset {
   id: string
@@ -8,6 +9,9 @@ export interface SamplePreset {
   sampleApps?: string[]
   samplePlayDeveloper?: string
   samplePlayApps?: string[]
+  sampleCardMode?: CardMode
+  appStoreSummary?: PortfolioSummary
+  playStoreSummary?: PortfolioSummary
   summary: PortfolioSummary
 }
 
@@ -362,6 +366,96 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
           installsText: '1B+',
           minInstalls: 1000000000,
           platforms: ['Android'],
+        },
+      ],
+    },
+  },
+  {
+    id: 'unified-claude',
+    label: 'Unified: Claude (iOS + Android)',
+    description:
+      'Unified Cross-Platform Card — App Store (6473753684) + Google Play (com.anthropic.claude)',
+    sampleApps: ['6473753684'],
+    samplePlayApps: ['com.anthropic.claude'],
+    sampleCardMode: 'unified',
+    appStoreSummary: {
+      store: 'appstore',
+      developerName: 'Anthropic PBC',
+      totalApps: 1,
+      weightedRating: CLAUDE.weightedRating,
+      totalRatings: CLAUDE.totalRatings,
+      topGenre: CLAUDE.primaryGenreName,
+      platforms: CLAUDE.platforms,
+      sinceYear: CLAUDE.releaseYear,
+      countriesQueried: ['us'],
+      apps: [CLAUDE],
+    },
+    playStoreSummary: {
+      store: 'playstore',
+      developerName: 'Anthropic PBC',
+      totalApps: 1,
+      weightedRating: 4.6,
+      totalRatings: 985212,
+      totalInstalls: 50000000,
+      topGenre: 'Productivity',
+      platforms: ['Android'],
+      sinceYear: 2024,
+      countriesQueried: ['us'],
+      apps: [
+        {
+          store: 'playstore',
+          trackId: 'com.anthropic.claude',
+          trackName: 'Claude by Anthropic',
+          artistName: 'Anthropic PBC',
+          primaryGenreName: 'Productivity',
+          artworkUrl100:
+            'https://play-lh.googleusercontent.com/YeFCFSW5LkBVdsEAL_fjzxDxTbhKz31j1uZUfDbSaCeM0t4Bi3SqyHTWzWsUsZnbwjofXhYajitG_gr2_B2xil8=s200-rp',
+          version: '1.261207.19',
+          minimumOsVersion: '8.0',
+          releaseYear: 2024,
+          weightedRating: 4.6,
+          totalRatings: 985212,
+          installsText: '50M+',
+          minInstalls: 50000000,
+          platforms: ['Android'],
+          countriesFound: ['us'],
+        },
+      ],
+    },
+    summary: {
+      store: 'unified',
+      developerName: 'Anthropic PBC',
+      totalApps: 1,
+      weightedRating: 4.6,
+      totalRatings: CLAUDE.totalRatings + 985212,
+      topGenre: 'Productivity',
+      platforms: ['iPhone', 'iPad', 'Android'],
+      sinceYear: 2024,
+      countriesQueried: ['us'],
+      storeCounts: { appStore: 1, playStore: 1, matched: 1 },
+      apps: [
+        {
+          ...CLAUDE,
+          store: 'unified',
+          trackId: 'unified:6473753684:com.anthropic.claude',
+          weightedRating: 4.6,
+          totalRatings: CLAUDE.totalRatings + 985212,
+          platforms: ['iPhone', 'iPad', 'Android'],
+          storeMetrics: {
+            appStore: {
+              rating: CLAUDE.weightedRating,
+              ratings: CLAUDE.totalRatings,
+              version: CLAUDE.version,
+              minimumOsVersion: CLAUDE.minimumOsVersion,
+            },
+            playStore: {
+              rating: 4.6,
+              ratings: 985212,
+              version: '1.261207.19',
+              minimumOsVersion: '8.0',
+              installsText: '50M+',
+            },
+          },
         },
       ],
     },

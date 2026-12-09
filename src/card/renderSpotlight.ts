@@ -1,5 +1,12 @@
 import type { HideOption } from '@/services/itunes/schema'
-import { resolveStoreKind, type AggregatedApp, type PortfolioSummary } from '@/services/types'
+import {
+  resolveStoreKind,
+  type AggregatedApp,
+  type AppPlatform,
+  type PortfolioSummary,
+  type StoreAppMetric,
+  type StoreKind,
+} from '@/services/types'
 import { MIN_RATINGS_FOR_DISPLAY } from '@/shared/constants'
 import {
   escapeXml,
@@ -32,6 +39,38 @@ export interface RenderLayoutOptions {
   allowExternalIcons?: boolean
 }
 
+export function getStoreLabel(store: StoreKind): string {
+  if (store === 'unified') return 'App Store · Google Play'
+  if (store === 'playstore') return 'Google Play'
+  return 'App Store'
+}
+
+export function formatCompactPlatformLabel(platforms: AppPlatform[]): string {
+  const hasIos = platforms.some(p => p === 'iPhone' || p === 'iPad')
+  const hasMac = platforms.includes('Mac')
+  const hasVision = platforms.includes('Vision')
+  const hasAndroid = platforms.some(p => p === 'Android' || p === 'WearOS' || p === 'AndroidTV')
+
+  const parts: string[] = []
+  if (hasIos) {
+    parts.push('iOS')
+  } else if (hasMac) {
+    parts.push('macOS')
+  } else if (hasVision) {
+    parts.push('visionOS')
+  }
+  if (hasIos && hasMac && !hasAndroid) {
+    parts.push('Mac')
+  }
+  if (hasAndroid) {
+    parts.push('Android')
+  }
+  if (parts.length === 0) {
+    return 'iOS · Android'
+  }
+  return parts.join(' · ')
+}
+
 function formatMinimumOsLabel(app: AggregatedApp, isPlayStore: boolean): string {
   if (isPlayStore) {
     return app.minimumOsVersion ? `Android ${app.minimumOsVersion}+` : 'Android'
@@ -44,14 +83,63 @@ function formatMinimumOsLabel(app: AggregatedApp, isPlayStore: boolean): string 
   return `${prefix} ${app.minimumOsVersion}+`
 }
 
+function renderUnifiedStoreMetricColumn(params: {
+  cx: number
+  caption: string
+  metric: StoreAppMetric
+  osPrefix: 'iOS' | 'Android'
+  theme: CardTheme
+  hide: ReadonlySet<HideOption>
+}): string {
+  const { cx, caption, metric, osPrefix, theme, hide } = params
+  const showRating =
+    !hide.has('ratings') && metric.ratings >= MIN_RATINGS_FOR_DISPLAY && metric.rating > 0
+
+  if (showRating) {
+    const ratingStr = metric.rating.toFixed(1)
+    const textHalf = 15
+    const subText = hide.has('reviews')
+      ? metric.minimumOsVersion
+        ? `${osPrefix} ${metric.minimumOsVersion}+`
+        : osPrefix
+      : `${formatCompactNumber(metric.ratings)} Ratings`
+
+    return [
+      `<text class="as-muted" x="${cx}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(caption)}</text>`,
+      renderStarIcon(cx - textHalf - 9, 142, 13.5, theme.star),
+      `<text class="as-primary" x="${(cx + 8).toFixed(1)}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${escapeXml(ratingStr)}</text>`,
+      `<text class="as-muted" x="${cx}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(subText)}</text>`,
+    ].join('')
+  }
+
+  const mainText = metric.minimumOsVersion
+    ? `${osPrefix} ${metric.minimumOsVersion}+`
+    : metric.version
+      ? `v${truncateByVisualWidth(metric.version, 7)}`
+      : osPrefix
+  const mainSize = measureVisualWidth(mainText) > 6.5 ? 16 : 19
+  const subText = metric.version ? `Latest v${truncateByVisualWidth(metric.version, 6)}` : 'Shipped'
+
+  return [
+    `<text class="as-muted" x="${cx}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(caption)}</text>`,
+    `<text class="as-primary" x="${cx}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${mainSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(mainText)}</text>`,
+    `<text class="as-muted" x="${cx}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(subText)}</text>`,
+  ].join('')
+}
+
 function renderSingleAppSheet(
   app: AggregatedApp,
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
   const { theme, title, hide, showDownloads = false, allowExternalIcons } = options
-  const isPlayStore = resolveStoreKind(summary.store) === 'playstore'
-  const storeLabel = isPlayStore ? 'Google Play' : 'App Store'
+  const store = resolveStoreKind(summary.store)
+  const isPlayStore = store === 'playstore'
+  const isUnified = store === 'unified'
+  const hasDualStoreMetrics = Boolean(
+    isUnified && app.storeMetrics?.appStore && app.storeMetrics?.playStore
+  )
+  const storeLabel = getStoreLabel(store)
 
   const isColdStart =
     summary.totalRatings < MIN_RATINGS_FOR_DISPLAY ||
@@ -70,11 +158,13 @@ function renderSingleAppSheet(
   })
 
   const hasVersion = Boolean(app.version)
-  const versionText = hasVersion
-    ? `v${truncateByVisualWidth(app.version, 7)}`
-    : isPlayStore
-      ? 'Android'
-      : 'v1.0'
+  const versionText = hasDualStoreMetrics
+    ? formatCompactPlatformLabel(app.platforms)
+    : hasVersion
+      ? `v${truncateByVisualWidth(app.version, 7)}`
+      : isPlayStore
+        ? 'Android'
+        : 'v1.0'
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const rightTopWidth = Math.max(
     measureVisualWidth(versionText) * 0.65,
@@ -93,56 +183,81 @@ function renderSingleAppSheet(
         devBudget
       )
 
-  const osLabel = formatMinimumOsLabel(app, isPlayStore)
-  const osFontSize = measureVisualWidth(osLabel) > 6.5 ? 16 : 19
-  const platformLabel = isPlayStore
-    ? 'Google Play'
-    : truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
-
   const colCenters = [98.5, 247.5, 396.5] as const
 
   let col1Markup: string
-  if (!isColdStart) {
-    const ratingCaption = hide.has('reviews')
-      ? `${storeLabel} Rating`
-      : `${formatCompactNumber(app.totalRatings)} Ratings`
-    col1Markup = [
-      `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
-      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="22" font-weight="600" letter-spacing="-0.37">${escapeXml(app.weightedRating.toFixed(1))}</text>`,
-      renderFiveStarRow(colCenters[0], 163, app.weightedRating, theme.star, theme.textMuted),
-    ].join('')
+  let col2Markup: string
+
+  if (hasDualStoreMetrics && app.storeMetrics?.appStore && app.storeMetrics?.playStore) {
+    col1Markup = renderUnifiedStoreMetricColumn({
+      cx: colCenters[0],
+      caption: 'App Store',
+      metric: app.storeMetrics.appStore,
+      osPrefix: 'iOS',
+      theme,
+      hide,
+    })
+    col2Markup = renderUnifiedStoreMetricColumn({
+      cx: colCenters[1],
+      caption: 'Google Play',
+      metric: app.storeMetrics.playStore,
+      osPrefix: 'Android',
+      theme,
+      hide,
+    })
   } else {
-    const hasSince = !hide.has('since') && app.releaseYear !== undefined
-    const col1Caption = hasSince ? 'Shipping Since' : 'Latest Release'
-    const col1Main = hasSince ? String(app.releaseYear) : versionText
-    const col1MainSize = measureVisualWidth(col1Main) > 6.5 ? 16.5 : 21
-    const col1Sub = hasSince ? (hasVersion ? `Latest ${versionText}` : storeLabel) : 'Active Build'
-    col1Markup = [
-      `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
-      `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col1MainSize}" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
-      `<text class="as-muted" x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
+    const osLabel = formatMinimumOsLabel(app, isPlayStore)
+    const osFontSize = measureVisualWidth(osLabel) > 6.5 ? 16 : 19
+    const platformLabel = isPlayStore
+      ? 'Google Play'
+      : truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
+
+    if (!isColdStart) {
+      const ratingCaption = hide.has('reviews')
+        ? `${storeLabel} Rating`
+        : `${formatCompactNumber(app.totalRatings)} Ratings`
+      col1Markup = [
+        `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
+        `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="22" font-weight="600" letter-spacing="-0.37">${escapeXml(app.weightedRating.toFixed(1))}</text>`,
+        renderFiveStarRow(colCenters[0], 163, app.weightedRating, theme.star, theme.textMuted),
+      ].join('')
+    } else {
+      const hasSince = !hide.has('since') && app.releaseYear !== undefined
+      const col1Caption = hasSince ? 'Shipping Since' : 'Latest Release'
+      const col1Main = hasSince ? String(app.releaseYear) : versionText
+      const col1MainSize = measureVisualWidth(col1Main) > 6.5 ? 16.5 : 21
+      const col1Sub = hasSince
+        ? hasVersion
+          ? `Latest ${versionText}`
+          : storeLabel
+        : 'Active Build'
+      col1Markup = [
+        `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
+        `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col1MainSize}" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
+        `<text class="as-muted" x="${colCenters[0]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Sub)}</text>`,
+      ].join('')
+    }
+
+    const showDownloadsCol2 = isPlayStore && showDownloads && Boolean(app.installsText)
+    const col2Caption = showDownloadsCol2 ? 'Downloads' : 'Compatibility'
+    const col2Main = showDownloadsCol2 ? (app.installsText ?? 'Android') : osLabel
+    const col2MainSize = showDownloadsCol2
+      ? measureVisualWidth(col2Main) > 6.5
+        ? 16.5
+        : 21
+      : osFontSize
+    const col2Sub = showDownloadsCol2
+      ? app.minimumOsVersion
+        ? `Android ${app.minimumOsVersion}+`
+        : 'Google Play'
+      : platformLabel
+
+    col2Markup = [
+      `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Caption)}</text>`,
+      `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col2MainSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col2Main)}</text>`,
+      `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Sub)}</text>`,
     ].join('')
   }
-
-  const showDownloadsCol2 = isPlayStore && showDownloads && Boolean(app.installsText)
-  const col2Caption = showDownloadsCol2 ? 'Downloads' : 'Compatibility'
-  const col2Main = showDownloadsCol2 ? (app.installsText ?? 'Android') : osLabel
-  const col2MainSize = showDownloadsCol2
-    ? measureVisualWidth(col2Main) > 6.5
-      ? 16.5
-      : 21
-    : osFontSize
-  const col2Sub = showDownloadsCol2
-    ? app.minimumOsVersion
-      ? `Android ${app.minimumOsVersion}+`
-      : 'Google Play'
-    : platformLabel
-
-  const col2Markup = [
-    `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Caption)}</text>`,
-    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col2MainSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col2Main)}</text>`,
-    `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Sub)}</text>`,
-  ].join('')
 
   const showGenreCol3 = !hide.has('genre')
   const hasSinceCol3 = !hide.has('since') && app.releaseYear !== undefined
@@ -188,13 +303,18 @@ function renderTwoAppSplit(
   options: RenderLayoutOptions
 ): string {
   const { theme, title, hide, showDownloads = false, allowExternalIcons } = options
-  const isPlayStore = resolveStoreKind(summary.store) === 'playstore'
-  const storeLabel = isPlayStore ? 'Google Play' : 'App Store'
+  const store = resolveStoreKind(summary.store)
+  const isPlayStore = store === 'playstore'
+  const isUnified = store === 'unified'
+  const storeLabel = getStoreLabel(store)
   const globalColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
 
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
-  const rightHeader =
-    !hide.has('since') && summary.sinceYear
+  const rightHeader = isUnified
+    ? !hide.has('since') && summary.sinceYear
+      ? `iOS · Android · Since ${summary.sinceYear}`
+      : storeLabel
+    : !hide.has('since') && summary.sinceYear
       ? `${storeLabel} · Since ${summary.sinceYear}`
       : `${storeLabel} · ${storefronts}`
   const headerBudget = Math.max(10, 26 - measureVisualWidth(rightHeader) * 0.78)
@@ -219,16 +339,28 @@ function renderTwoAppSplit(
     const sub = escapeXml(
       !hide.has('genre')
         ? truncateByVisualWidth(app.primaryGenreName, 11)
-        : truncateByVisualWidth(app.platforms.join(' · '), 11)
+        : truncateByVisualWidth(
+            isUnified ? formatCompactPlatformLabel(app.platforms) : app.platforms.join(' · '),
+            11
+          )
     )
 
     const useDownloadsLeft = isPlayStore && showDownloads && Boolean(app.installsText)
-    const leftCaption = useDownloadsLeft ? 'Downloads' : app.version ? 'Version' : 'Platform'
-    const leftValue = useDownloadsLeft
-      ? (app.installsText ?? 'Android')
-      : app.version
-        ? `v${truncateByVisualWidth(app.version, 7)}`
-        : formatMinimumOsLabel(app, isPlayStore)
+    let leftCaption: string
+    let leftValue: string
+    if (isUnified) {
+      leftCaption = 'Platforms'
+      leftValue = formatCompactPlatformLabel(app.platforms)
+    } else if (useDownloadsLeft) {
+      leftCaption = 'Downloads'
+      leftValue = app.installsText ?? 'Android'
+    } else if (app.version) {
+      leftCaption = 'Version'
+      leftValue = `v${truncateByVisualWidth(app.version, 7)}`
+    } else {
+      leftCaption = 'Platform'
+      leftValue = formatMinimumOsLabel(app, isPlayStore)
+    }
     const leftValueSize = measureVisualWidth(leftValue) > 6.5 ? 12.5 : 14
 
     const showRating = !globalColdStart && app.totalRatings >= MIN_RATINGS_FOR_DISPLAY
@@ -248,12 +380,15 @@ function renderTwoAppSplit(
     } else {
       const hasMinOs = Boolean(app.minimumOsVersion)
       const hasSince = !hide.has('since') && app.releaseYear !== undefined
+      const appOnlyPlay =
+        isPlayStore ||
+        (isUnified && !app.storeMetrics?.appStore && Boolean(app.storeMetrics?.playStore))
       const rightCaption = hasMinOs ? 'Compatibility' : hasSince ? 'Release' : 'Platform'
       const rightValue = hasMinOs
-        ? formatMinimumOsLabel(app, isPlayStore)
+        ? formatMinimumOsLabel(app, appOnlyPlay)
         : hasSince
           ? `Since ${app.releaseYear}`
-          : (app.platforms[0] ?? (isPlayStore ? 'Android' : 'iOS'))
+          : (app.platforms[0] ?? (appOnlyPlay ? 'Android' : 'iOS'))
       const rightValueSize = measureVisualWidth(rightValue) > 6.5 ? 12.5 : 14
       rightSpec = [
         `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(rightCaption)}</text>`,
@@ -298,7 +433,7 @@ export function renderSpotlightCard(
     ? renderTwoAppSplit([firstApp, secondApp], summary, options)
     : renderSingleAppSheet(firstApp, summary, options)
 
-  const storeLabel = resolveStoreKind(summary.store) === 'playstore' ? 'Google Play' : 'App Store'
+  const storeLabel = getStoreLabel(resolveStoreKind(summary.store))
   const displayOwner = title ?? summary.developerName
   const ariaLabel = escapeXml(
     `${displayOwner} ${storeLabel} portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
