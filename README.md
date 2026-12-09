@@ -193,8 +193,9 @@ Layout adapts automatically by app count: **1 app** renders the product sheet, *
 <!-- prettier-ignore -->
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI two-app split card" src="./assets/demo-two-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-play-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-play-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic Google Play card" src="./assets/demo-play-spotlight-light.svg" /></picture></a>
   <br />
-  <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
+  <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a> · Google Play (<code>play_apps: com.anthropic.claude</code>): <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Claude</a></sub>
 </p>
 
 Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG, and `transparent` adapts its text colors to your OS light/dark theme with no card fill. Built-in themes:

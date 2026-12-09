@@ -193,8 +193,9 @@ App Store 입력(`artist_id` / `apps`) 또는 Google Play 입력(`play_developer
 <!-- prettier-ignore -->
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI 2열 분할 카드" src="./assets/demo-two-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-play-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-play-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic Google Play 카드" src="./assets/demo-play-spotlight-light.svg" /></picture></a>
   <br />
-  <sub>2열 분할 레이아웃 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
+  <sub>2열 분할 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a> · Google Play (<code>play_apps: com.anthropic.claude</code>): <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Claude</a></sub>
 </p>
 
 기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환하며, `transparent`는 배경 채움 없이 OS 라이트/다크 모드에 맞춰 텍스트 색상을 전환합니다. 기본 제공 테마:
