@@ -32,7 +32,8 @@
 
 ### Trap C: Safari 호환 Retina 아이콘 Base64 패치 및 보안 방어
 
-- `artworkUrl512`는 용량이 커서 SVG를 비대화시키므로 `artworkUrl100`을 기준으로 하되, 공식 `mzstatic.com` 호스트에 한해 `200x200bb` Retina 썸네일을 우선 시도하고 실패 시 원본 `100x100bb`로 자동 폴백한다.
+- `artworkUrl512`는 용량이 커서 SVG를 비대화시키므로 Apple은 `mzstatic.com`에 한해 `200x200bb` Retina 썸네일을 우선 시도하고 실패 시 원본 `100x100bb`로 자동 폴백한다.
+- Google Play 아이콘(`play-lh.googleusercontent.com` / `lh*.googleusercontent.com`)은 기본 요청이나 `-rw` 플래그에서 WebP를 반환할 수 있으므로, 기존 suffix를 제거한 뒤 **`=s200-rp` (200px PNG 강제)** → 실패 시 **`=s200-rj` (200px JPEG 강제)** 순으로 정규화한다.
 - 패치 시 `https:` 스킴만 허용하고 `headers: { Accept: 'image/png,image/jpeg,*/*;q=0.1' }`, `AbortSignal.timeout(3000)`, 최대 `256 KiB` 바이트 상한을 강제한다.
 - 응답 `Content-Type` 헤더를 신뢰하지 않고 오직 **바이너리 매직 바이트**(8바이트 PNG 시그니처 또는 3바이트 JPEG SOI)만 검증하여 `image/webp` 및 위조 페이로드를 차단한다.
 - 출시 앱이 많아도 Dock에 그려지는 **최대 6개의 아이콘만 패치**한다(`Promise.allSettled`).
@@ -48,9 +49,19 @@
 - **XML 안전성:** `escapeXml`은 XML 1.0 제어 문자, 짝 없는 UTF-16 서로게이트, 줄바꿈을 제거한 뒤 5종 XML 엔티티를 이스케이프한다.
 - **Apple Squircle 마스크:** 단순 `rx="8"` 대신 `<defs>` 내에 재사용 가능한 연속 곡률 스쿼클 `<clipPath>`와 `stroke="rgba(128,128,128,0.18)" stroke-width="0.75"` 내부 보더를 적용한다.
 
+### Trap E: Google Play Store 공개 HTML 파싱, 글로벌 지표 및 `show_downloads` 대칭 정책
+
+- Google Play는 Apple의 iTunes Lookup과 같은 무인증 공식 JSON API를 제공하지 않는다. 따라서 `src/services/playstore/`는 외부 스크래퍼 의존성 없이 공개 `play.google.com` HTML만 동시성 제한(최대 3개)·`3 MiB` 상한으로 직접 조회한다(`robots.txt`에서 차단하는 `/store/search` 및 `batchexecute` RPC는 사용하지 않는다).
+- **2계층 파싱 & Graceful Degradation:**
+  1. 1차(필수·안정): `<script type="application/ld+json">` (`SoftwareApplication`)에서 앱명·개발자명·카테고리·아이콘 URL·평점·평점 수를 Zod 스키마로 검증 추출한다.
+  2. 2차(보강·옵셔널): `AF_initDataCallback` `ds:5`에서 버전, 최소 Android 버전, Unix epoch 기반 출시 연도, 설치 수를 추출하되, `"Varies with device"`(및 현지화 변형)는 빈 값으로 정규화한다. Google 내부 배열 구조가 바뀌어 2차 파싱이 실패하더라도 1차 JSON-LD만으로 기본 카드가 정상 생성된다.
+- **글로벌 지표 중복 합산 금지:** Apple과 달리 Google Play 평점 수·설치 수는 글로벌 기준이므로 다국가 합산을 수행하지 않고 단일 `play_country`(`gl`) + `play_lang`(`hl`)로만 조회한다.
+- **App Store 완전 대칭 (`show_downloads: false` 기본값):** App Store 카드와 나란히 배치했을 때 100% 대칭되도록 다운로드 수는 기본 비활성화(`false`)이며, 원하는 경우 `show_downloads: 'true'`로 옵트인 노출한다.
+- **주간 Canary CI:** `.github/workflows/playstore-canary.yml`이 주 1회 라이브 Google Play 파싱 정상 동작을 점검한다.
+
 ## 3. Rate Limit & Safe Branch Publishing Protection
 
-1. **분산 실행 & Batch Lookup:** 각 사용자의 GitHub Actions 러너가 개별 IP에서 일 1회만 실행되므로 공용 서버 IP 차단 문제가 근본적으로 제거된다. 복수 `apps` ID는 콤마로 묶어 국가당 단 1회 요청하며, 동시성 제한(3개)과 `Retry-After` 기반 백오프를 적용한다.
+1. **분산 실행 & Batch Lookup:** 각 사용자의 GitHub Actions 러너가 개별 IP에서 일 1회만 실행되므로 공용 서버 IP 차단 문제가 근본적으로 제거된다. 복수 `apps` ID는 콤마로 묶어 국가당 단 1회 요청하며, Google Play는 동시성 제한(3개)과 `Retry-After` 기반 백오프를 적용한다.
 2. **안전한 전용 브랜치 퍼블리싱 (`src/action/publish.ts`):**
    - `main` / `master` 브랜치에 자동 커밋하여 사용자 커밋 히스토리를 오염시키지 않도록 전용 브랜치(`appstore-stats`)를 기본값으로 사용한다.
    - Git 인증 토큰은 원격 URL이나 `.git/config`에 기록하지 않고 `GIT_CONFIG_COUNT` 환경 변수의 HTTP `AUTHORIZATION: basic ...` 헤더로만 주입하며, 5계층 `sanitizeSecret`으로 원문·URL 인코딩·Base64 토큰 노출을 차단한다.
@@ -61,7 +72,8 @@
 
 - Vite + React + Tailwind CSS로 정적 번들(`out/`)을 생성하며 `base: './'` 설정으로 GitHub Pages 하위 경로(`/appstore-readme-stats/`)에서도 경로 깨짐 없이 동작한다.
 - `.github/workflows/pages.yml`을 통해 `main` 브랜치 푸시 시 GitHub Pages에 자동 배포된다 (외부 호스팅·비용 0원).
-- 브라우저 실시간 조회는 iTunes Lookup API JSONP(`callback` 스크립트 로더) + `Promise.allSettled` + 타임아웃 방어로 CORS 제약 없이 실데이터 프리뷰를 제공하고, `Download SVG`는 브라우저에서 직접 `mzstatic.com` 아이콘을 Base64 PNG/JPEG로 인라인하여 README에 바로 쓸 수 있는 독립형 SVG를 내려받는다.
+- App Store 브라우저 실시간 조회는 iTunes Lookup API JSONP(`callback` 스크립트 로더) + `Promise.allSettled` + 타임아웃 방어로 CORS 제약 없이 실데이터 프리뷰를 제공한다.
+- Google Play는 `play.google.com`이 브라우저 CORS 및 JSONP를 차단하므로 영구 0원 무서버 원칙을 유지하기 위해 프록시 서버를 두지 않고, URL/패키지 파싱 + 레이아웃 목업 프리뷰 + 정확한 Workflow YAML/README 스니펫 생성을 제공한다(실데이터는 GitHub Actions 실행 시 자동 수집).
 
 ## 5. Contributor-Friendly Theme Schema (`src/themes/index.ts`)
 

@@ -20,8 +20,11 @@ export interface PlaygroundCopy {
   urlsHowToTitle: string
   urlsHowToApp: string
   urlsHowToDev: string
+  urlsHowToPlay: string
   fetchingLive: string
   liveLoaded: (count: number) => string
+  playDetected: (parts: string[]) => string
+  playCorsNotice: string
   ignoredLabel: string
   usernameLabel: string
   usernamePlaceholder: string
@@ -33,6 +36,11 @@ export interface PlaygroundCopy {
   branchHint: string
   storefrontsLabel: string
   storefrontsLimit: (count: number) => string
+  playRegionLabel: string
+  playRegionHint: string
+  playLangLabel: string
+  showDownloadsTitle: string
+  showDownloadsDesc: string
   customTitleLabel: string
   customTitlePlaceholder: string
   optionalTag: string
@@ -91,22 +99,29 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     subNavCustomize: 'Customize',
     starCta: 'GitHub',
     heroTitle: 'App Store README Stats',
-    heroLead: 'Generate Apple App Store portfolio SVG cards for your GitHub README.',
+    heroLead: 'Generate Apple App Store & Google Play SVG cards for your GitHub README.',
     heroCaption:
-      'Uses Apple’s public iTunes Lookup API inside GitHub Actions. No external server or .p8 key.',
+      'Runs zero-server inside GitHub Actions. No external backend, no .p8 key, no Play Console credentials.',
     ctaConfigure: 'Configure',
     ctaGitHub: 'GitHub',
     jumpToSetup: 'Get Setup Code ↓',
     configTitle: 'Configure',
     configSubtitle:
-      'Paste App Store links to preview your card and generate workflow & README snippets.',
-    urlsLabel: 'App Store URLs or IDs',
-    urlsDesc: 'Combine your developer page with individual personal, club, or company apps.',
-    urlsHowToTitle: 'Where to find your ID:',
-    urlsHowToApp: 'App page URL → numbers after /id (e.g. .../id6473753684)',
-    urlsHowToDev: 'Developer page URL → tap developer name → .../developer/.../id123456',
+      'Paste App Store and/or Google Play links to preview your card and generate workflow & README snippets.',
+    urlsLabel: 'App Store & Google Play URLs or IDs',
+    urlsDesc:
+      'Mix App Store developer/app links with Google Play developer/app links or package IDs on separate lines.',
+    urlsHowToTitle: 'Supported links & IDs:',
+    urlsHowToApp:
+      'App Store app → .../app/.../id6473753684 (or developer .../developer/.../id123456)',
+    urlsHowToDev: 'Google Play app → play.google.com/store/apps/details?id=com.anthropic.claude',
+    urlsHowToPlay:
+      'Google Play developer → .../store/apps/dev?id=5700313618786177705 or .../developer?id=Name',
     fetchingLive: 'Fetching live App Store metadata…',
-    liveLoaded: count => `Live preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
+    liveLoaded: count => `Live App Store preview loaded (${count} ${count === 1 ? 'app' : 'apps'})`,
+    playDetected: parts => `Google Play configured: ${parts.join(' · ')}`,
+    playCorsNotice:
+      'Zero-server preview: play.google.com blocks browser CORS, so live Play Store numbers are fetched automatically on your first GitHub Action run (~15s).',
     ignoredLabel: 'Ignored:',
     usernameLabel: 'GitHub Username',
     usernamePlaceholder: 'Your GitHub username',
@@ -117,13 +132,19 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     branchLabel: 'SVG Storage Branch',
     branchHint:
       'Auto-created by GitHub Actions so your main branch stays clean. Leave default unless needed.',
-    storefrontsLabel: 'Storefronts',
+    storefrontsLabel: 'App Store Storefronts',
     storefrontsLimit: count => `${count} / 5 selected`,
+    playRegionLabel: 'Google Play Region (gl)',
+    playRegionHint: 'Single region only — Google Play counts are global.',
+    playLangLabel: 'Language (hl)',
+    showDownloadsTitle: 'Google Play Downloads (Optional)',
+    showDownloadsDesc:
+      'Off by default for 100% symmetry with App Store cards. Turn on to show Play download counts (e.g. 50M+).',
     customTitleLabel: 'Custom Title',
     customTitlePlaceholder: 'Your Name',
     optionalTag: '(optional)',
     excludeLabel: 'Exclude App IDs',
-    excludePlaceholder: '123456789, 987654321',
+    excludePlaceholder: '123456789, com.example.app',
     appearanceTitle: 'Appearance',
     previewSurfaceLabel: 'Preview Surface',
     surfaceLight: 'Light README',
@@ -150,15 +171,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     step2PermsLink: 'Check Actions permissions ↗',
     step3Title: '3. Embed in your profile README.md',
     step3Desc:
-      'Default 1-line Markdown uses appstore-auto.svg (adapts automatically to OS dark/light mode). Switch to "GitHub Theme Sync" if your GitHub theme differs from your OS.',
+      'Default 1-line Markdown uses appstore-auto.svg / playstore-auto.svg (adapts automatically to OS dark/light mode). Switch to "GitHub Theme Sync" if your GitHub theme differs from your OS.',
     step3Link: 'Edit README.md on GitHub ↗',
     tabPicture: 'GitHub Theme Sync (<picture>)',
     tabMarkdown: 'Markdown (1-Line Auto)',
     tabSideBySide: '2-Column Side-by-Side',
     cardLinkLabel: 'Card click link:',
     cardLinkRepo: 'Project Repo',
-    cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: 'Add App Store chips under card',
+    cardLinkAppStore: 'Store Page',
+    includeAppLinksLabel: 'Add Store app chips under card',
     appLinkStoreLabel: 'App link store:',
     pictureWorkflowWarning: themes =>
       `Note: <picture> mode updated Step 1 YAML to themes: '${themes}'. If you already ran the workflow, update Step 1 and re-run once.`,
@@ -175,7 +196,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       },
       {
         q: 'My regional app (e.g. Korea-only) is not found',
-        a: 'Apple defaults to the US storefront. Select "KR" (or your store country) in Storefronts above so it appears in countries.',
+        a: 'App Store defaults to US — select "KR" in Storefronts above. For Google Play, set Region (gl) to your country (e.g. KR) and verify your package name.',
       },
       {
         q: 'Updated apps/YAML, but the card still shows old data',
@@ -184,7 +205,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     ],
     footerLeftPrefix: 'MIT License · Open source by',
     footerRight:
-      'App Store is a service mark of Apple Inc. Metadata via Apple public iTunes Lookup API.',
+      'App Store is a service mark of Apple Inc. Google Play is a trademark of Google LLC. Not affiliated with Apple or Google.',
     copiedSuffix: 'copied',
     copyFailed: 'Copy failed — please copy manually',
   },
@@ -196,22 +217,29 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     subNavCustomize: '커스터마이즈',
     starCta: 'GitHub',
     heroTitle: 'App Store README Stats',
-    heroLead: 'Apple App Store 출시 앱을 GitHub 프로필 README SVG 카드로 생성합니다.',
+    heroLead:
+      'Apple App Store 및 Google Play 출시 앱을 GitHub 프로필 README SVG 카드로 생성합니다.',
     heroCaption:
-      '공개 iTunes Lookup API와 GitHub Actions만 사용합니다. 외부 서버나 .p8 키가 필요 없습니다.',
+      'GitHub Actions만으로 동작하는 완전 무서버 구조입니다. 외부 서버, .p8 키, Play Console 인증이 필요 없습니다.',
     ctaConfigure: '설정하기',
     ctaGitHub: 'GitHub',
     jumpToSetup: '적용 코드 보러 가기 ↓',
     configTitle: '카드 설정',
     configSubtitle:
-      'App Store 링크를 붙여넣으면 실시간 미리보기와 워크플로·README 코드를 생성합니다.',
-    urlsLabel: 'App Store URL 또는 앱 ID',
-    urlsDesc: '개발자 페이지 URL과 개인·동아리·회사 앱 URL을 여러 줄로 자유롭게 섞어 넣으세요.',
-    urlsHowToTitle: 'ID 찾는 방법:',
-    urlsHowToApp: '앱 페이지 링크 → /id 뒤 숫자 (예: .../id6473753684) — URL 통째로 붙여넣기 가능',
-    urlsHowToDev: '개발자 페이지 링크 → 앱 화면에서 개발자명 클릭 → .../developer/.../id123456',
+      'App Store 또는 Google Play 링크를 붙여넣으면 카드 미리보기와 워크플로·README 코드를 생성합니다.',
+    urlsLabel: 'App Store & Google Play URL 또는 ID',
+    urlsDesc:
+      'App Store 개발자/앱 링크와 Google Play 개발자/앱 링크(또는 패키지명)를 한 곳에 섞어 넣어도 자동 인식됩니다.',
+    urlsHowToTitle: '지원하는 링크 및 ID:',
+    urlsHowToApp: 'App Store 앱/개발자 → .../id6473753684 또는 .../developer/.../id123456',
+    urlsHowToDev: 'Google Play 앱 → play.google.com/store/apps/details?id=com.anthropic.claude',
+    urlsHowToPlay:
+      'Google Play 개발자 → .../store/apps/dev?id=5700313618786177705 또는 .../developer?id=개발자명',
     fetchingLive: 'App Store 실시간 데이터 불러오는 중…',
-    liveLoaded: count => `실시간 조회 완료 (${count}개 앱)`,
+    liveLoaded: count => `App Store 실시간 조회 완료 (${count}개 앱)`,
+    playDetected: parts => `Google Play 감지됨: ${parts.join(' · ')}`,
+    playCorsNotice:
+      '무서버 미리보기 안내: play.google.com은 브라우저 CORS를 차단하므로, 실제 Google Play 수치는 GitHub Action 첫 실행(~15초) 시 자동 수집됩니다.',
     ignoredLabel: '인식되지 않은 입력:',
     usernameLabel: 'GitHub 아이디',
     usernamePlaceholder: 'GitHub 아이디 입력',
@@ -223,13 +251,19 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     branchLabel: 'SVG 저장 전용 브랜치',
     branchHint:
       'GitHub Actions가 생성한 SVG만 저장하기 위해 자동 생성하는 브랜치입니다(main 유지). 기본값 유지를 권장합니다.',
-    storefrontsLabel: '조회 국가 스토어',
+    storefrontsLabel: 'App Store 조회 국가',
     storefrontsLimit: count => `${count} / 5 선택`,
+    playRegionLabel: 'Google Play 국가 (gl)',
+    playRegionHint: 'Google Play 수치는 글로벌 기준이므로 단일 국가만 조회합니다.',
+    playLangLabel: '표시 언어 (hl)',
+    showDownloadsTitle: 'Google Play 다운로드 수 표시 (선택)',
+    showDownloadsDesc:
+      'App Store 카드와 100% 대칭을 위해 기본값은 Off입니다. On으로 켜면 Play 다운로드 수(예: 50M+)를 표시합니다.',
     customTitleLabel: '커스텀 타이틀',
     customTitlePlaceholder: '표시할 이름',
     optionalTag: '(선택)',
     excludeLabel: '제외할 앱 ID',
-    excludePlaceholder: '123456789, 987654321',
+    excludePlaceholder: '123456789, com.example.app',
     appearanceTitle: '카드 테마',
     previewSurfaceLabel: '미리보기 배경',
     surfaceLight: 'GitHub 라이트',
@@ -255,15 +289,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     step2PermsLink: 'Actions 권한 설정 확인 ↗',
     step3Title: '3. 프로필 README.md에 카드 붙여넣기',
     step3Desc:
-      '기본 1줄 마크다운(appstore-auto.svg)은 OS 다크/라이트에 자동 반응합니다. OS와 GitHub 테마를 다르게 쓰신다면 "GitHub 테마 연동 (<picture>)" 탭을 선택하세요.',
+      '기본 1줄 마크다운(appstore-auto.svg / playstore-auto.svg)은 OS 다크/라이트에 자동 반응합니다. OS와 GitHub 테마를 다르게 쓰신다면 "GitHub 테마 연동 (<picture>)" 탭을 선택하세요.',
     step3Link: 'GitHub에서 README 수정하기 ↗',
     tabPicture: 'GitHub 테마 연동 (<picture>)',
     tabMarkdown: 'Markdown (1줄 자동 전환)',
     tabSideBySide: '2열 나란히 배치',
     cardLinkLabel: '카드 클릭 이동:',
     cardLinkRepo: '프로젝트 레포',
-    cardLinkAppStore: 'App Store',
-    includeAppLinksLabel: '카드 아래 App Store 버튼 칩 추가',
+    cardLinkAppStore: '스토어 페이지',
+    includeAppLinksLabel: '카드 아래 스토어 앱 버튼 칩 추가',
     appLinkStoreLabel: '앱별 링크 스토어:',
     pictureWorkflowWarning: themes =>
       `안내: <picture> 모드는 1단계 YAML의 themes: '${themes}'가 필요합니다. 이미 워크플로를 실행했다면 1단계 YAML을 수정한 뒤 다시 1회 실행해 주세요.`,
@@ -279,8 +313,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
         a: '4가지를 확인해 주세요: ① 이미지 URL의 아이디/아이디 오타 여부(오타 시 404), ② 프로필 레포가 Public인지, ③ 워크플로가 성공해 appstore-stats 브랜치가 생성됐는지, ④ SVG 파일명이 themes: 값과 일치하는지 확인하세요.',
       },
       {
-        q: '한국 앱스토어에만 출시한 앱이 검색되지 않아요',
-        a: 'Apple API는 기본값이 미국(US)입니다. 위 조회 국가 스토어에서 반드시 KR을 선택해 주세요.',
+        q: '한국 스토어에만 출시한 앱이 검색되지 않아요',
+        a: 'App Store는 기본값이 미국(US)이므로 위 조회 국가에서 KR을 선택하세요. Google Play는 국가(gl)를 KR로 설정하고 패키지명을 확인해 주세요.',
       },
       {
         q: '앱을 추가·수정했는데 카드가 예전 그대로예요',
@@ -289,7 +323,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     ],
     footerLeftPrefix: 'MIT 라이선스 · 오픈소스 제작:',
     footerRight:
-      'App Store는 Apple Inc.의 서비스 상표입니다. 공개 iTunes Lookup API만 사용하며 개인 키를 요구하지 않습니다.',
+      'App Store는 Apple Inc.의 서비스 상표이며 Google Play는 Google LLC의 상표입니다. 본 프로젝트는 Apple 및 Google과 제휴되어 있지 않습니다.',
     copiedSuffix: '복사됨',
     copyFailed: '복사에 실패했습니다 — 코드 박스 내용을 직접 복사해 주세요',
   },

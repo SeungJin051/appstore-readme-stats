@@ -1,5 +1,5 @@
-import type { AggregatedApp, PortfolioSummary } from '@/services/itunes/aggregator'
 import type { HideOption } from '@/services/itunes/schema'
+import { resolveStoreKind, type AggregatedApp, type PortfolioSummary } from '@/services/types'
 import { MIN_RATINGS_FOR_DISPLAY } from '@/shared/constants'
 import {
   escapeXml,
@@ -28,10 +28,14 @@ export interface RenderLayoutOptions {
   isAuto?: boolean
   title?: string
   hide: ReadonlySet<HideOption>
+  showDownloads?: boolean
   allowExternalIcons?: boolean
 }
 
-function formatMinimumOsLabel(app: AggregatedApp): string {
+function formatMinimumOsLabel(app: AggregatedApp, isPlayStore: boolean): string {
+  if (isPlayStore) {
+    return app.minimumOsVersion ? `Android ${app.minimumOsVersion}+` : 'Android'
+  }
   if (!app.minimumOsVersion) return 'App Store'
   const onlyMac = app.platforms.length === 1 && app.platforms[0] === 'Mac'
   const onlyVision = app.platforms.length === 1 && app.platforms[0] === 'Vision'
@@ -45,7 +49,10 @@ function renderSingleAppSheet(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, title, hide, allowExternalIcons } = options
+  const { theme, title, hide, showDownloads = false, allowExternalIcons } = options
+  const isPlayStore = resolveStoreKind(summary.store) === 'playstore'
+  const storeLabel = isPlayStore ? 'Google Play' : 'App Store'
+
   const isColdStart =
     summary.totalRatings < MIN_RATINGS_FOR_DISPLAY ||
     hide.has('ratings') ||
@@ -62,7 +69,12 @@ function renderSingleAppSheet(
     allowExternalIcons,
   })
 
-  const versionText = `v${truncateByVisualWidth(app.version, 7)}`
+  const hasVersion = Boolean(app.version)
+  const versionText = hasVersion
+    ? `v${truncateByVisualWidth(app.version, 7)}`
+    : isPlayStore
+      ? 'Android'
+      : 'v1.0'
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const rightTopWidth = Math.max(
     measureVisualWidth(versionText) * 0.65,
@@ -81,16 +93,18 @@ function renderSingleAppSheet(
         devBudget
       )
 
-  const osLabel = formatMinimumOsLabel(app)
+  const osLabel = formatMinimumOsLabel(app, isPlayStore)
   const osFontSize = measureVisualWidth(osLabel) > 6.5 ? 16 : 19
-  const platformLabel = truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
+  const platformLabel = isPlayStore
+    ? 'Google Play'
+    : truncateByVisualWidth(app.platforms.slice(0, 3).join(' · '), 14)
 
   const colCenters = [98.5, 247.5, 396.5] as const
 
   let col1Markup: string
   if (!isColdStart) {
     const ratingCaption = hide.has('reviews')
-      ? 'App Store Rating'
+      ? `${storeLabel} Rating`
       : `${formatCompactNumber(app.totalRatings)} Ratings`
     col1Markup = [
       `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(ratingCaption)}</text>`,
@@ -102,7 +116,7 @@ function renderSingleAppSheet(
     const col1Caption = hasSince ? 'Shipping Since' : 'Latest Release'
     const col1Main = hasSince ? String(app.releaseYear) : versionText
     const col1MainSize = measureVisualWidth(col1Main) > 6.5 ? 16.5 : 21
-    const col1Sub = hasSince ? `Latest ${versionText}` : 'Active Build'
+    const col1Sub = hasSince ? (hasVersion ? `Latest ${versionText}` : storeLabel) : 'Active Build'
     col1Markup = [
       `<text class="as-muted" x="${colCenters[0]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col1Caption)}</text>`,
       `<text class="as-primary" x="${colCenters[0]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col1MainSize}" font-weight="600" letter-spacing="-0.37">${escapeXml(col1Main)}</text>`,
@@ -110,10 +124,24 @@ function renderSingleAppSheet(
     ].join('')
   }
 
+  const showDownloadsCol2 = isPlayStore && showDownloads && Boolean(app.installsText)
+  const col2Caption = showDownloadsCol2 ? 'Downloads' : 'Compatibility'
+  const col2Main = showDownloadsCol2 ? (app.installsText ?? 'Android') : osLabel
+  const col2MainSize = showDownloadsCol2
+    ? measureVisualWidth(col2Main) > 6.5
+      ? 16.5
+      : 21
+    : osFontSize
+  const col2Sub = showDownloadsCol2
+    ? app.minimumOsVersion
+      ? `Android ${app.minimumOsVersion}+`
+      : 'Google Play'
+    : platformLabel
+
   const col2Markup = [
-    `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Compatibility</text>`,
-    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${osFontSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(osLabel)}</text>`,
-    `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(platformLabel)}</text>`,
+    `<text class="as-muted" x="${colCenters[1]}" y="131" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Caption)}</text>`,
+    `<text class="as-primary" x="${colCenters[1]}" y="156" text-anchor="middle" fill="${theme.textPrimary}" font-family="${FONT_DISPLAY}" font-size="${col2MainSize}" font-weight="600" letter-spacing="-0.28">${escapeXml(col2Main)}</text>`,
+    `<text class="as-muted" x="${colCenters[1]}" y="173" text-anchor="middle" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(col2Sub)}</text>`,
   ].join('')
 
   const showGenreCol3 = !hide.has('genre')
@@ -129,7 +157,7 @@ function renderSingleAppSheet(
       ? `Since ${app.releaseYear}`
       : showGenreCol3 || hasSinceCol3
         ? truncateByVisualWidth(storefronts, 11)
-        : 'App Store'
+        : storeLabel
   const col3FontSize = measureVisualWidth(col3Main) > 6.2 ? 15.5 : 18
 
   const col3Markup = [
@@ -140,7 +168,7 @@ function renderSingleAppSheet(
 
   return [
     iconSvg,
-    `<text class="as-muted" x="108" y="38" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text class="as-muted" x="108" y="38" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${storeLabel}</text>`,
     `<text class="as-title" x="108" y="63" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="21" font-weight="600" letter-spacing="-0.37">${displayAppName}</text>`,
     `<text class="as-muted" x="108" y="83" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="13" font-weight="400" letter-spacing="-0.15">${escapeXml(devLabel)}</text>`,
     `<text class="as-accent" x="471" y="40" text-anchor="end" fill="${theme.accent}" font-family="${FONT_TEXT}" font-size="13" font-weight="600" letter-spacing="-0.15">${escapeXml(versionText)}</text>`,
@@ -159,14 +187,16 @@ function renderTwoAppSplit(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
-  const { theme, title, hide, allowExternalIcons } = options
+  const { theme, title, hide, showDownloads = false, allowExternalIcons } = options
+  const isPlayStore = resolveStoreKind(summary.store) === 'playstore'
+  const storeLabel = isPlayStore ? 'Google Play' : 'App Store'
   const globalColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
 
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
   const rightHeader =
     !hide.has('since') && summary.sinceYear
-      ? `App Store · Since ${summary.sinceYear}`
-      : `App Store · ${storefronts}`
+      ? `${storeLabel} · Since ${summary.sinceYear}`
+      : `${storeLabel} · ${storefronts}`
   const headerBudget = Math.max(10, 26 - measureVisualWidth(rightHeader) * 0.78)
   const headerTitle = escapeXml(truncateByVisualWidth(title ?? summary.developerName, headerBudget))
 
@@ -192,7 +222,15 @@ function renderTwoAppSplit(
         : truncateByVisualWidth(app.platforms.join(' · '), 11)
     )
 
-    const versionLabel = `v${truncateByVisualWidth(app.version, 7)}`
+    const useDownloadsLeft = isPlayStore && showDownloads && Boolean(app.installsText)
+    const leftCaption = useDownloadsLeft ? 'Downloads' : app.version ? 'Version' : 'Platform'
+    const leftValue = useDownloadsLeft
+      ? (app.installsText ?? 'Android')
+      : app.version
+        ? `v${truncateByVisualWidth(app.version, 7)}`
+        : formatMinimumOsLabel(app, isPlayStore)
+    const leftValueSize = measureVisualWidth(leftValue) > 6.5 ? 12.5 : 14
+
     const showRating = !globalColdStart && app.totalRatings >= MIN_RATINGS_FOR_DISPLAY
 
     let rightSpec: string
@@ -212,10 +250,10 @@ function renderTwoAppSplit(
       const hasSince = !hide.has('since') && app.releaseYear !== undefined
       const rightCaption = hasMinOs ? 'Compatibility' : hasSince ? 'Release' : 'Platform'
       const rightValue = hasMinOs
-        ? formatMinimumOsLabel(app)
+        ? formatMinimumOsLabel(app, isPlayStore)
         : hasSince
           ? `Since ${app.releaseYear}`
-          : (app.platforms[0] ?? 'iOS')
+          : (app.platforms[0] ?? (isPlayStore ? 'Android' : 'iOS'))
       const rightValueSize = measureVisualWidth(rightValue) > 6.5 ? 12.5 : 14
       rightSpec = [
         `<text class="as-muted" x="${colEnd}" y="143" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(rightCaption)}</text>`,
@@ -227,8 +265,8 @@ function renderTwoAppSplit(
       iconSvg,
       `<text class="as-primary" x="${colX + 62}" y="84" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="15" font-weight="600" letter-spacing="-0.22">${name}</text>`,
       `<text class="as-muted" x="${colX + 62}" y="102" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${sub}</text>`,
-      `<text class="as-muted" x="${colX}" y="143" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Version</text>`,
-      `<text class="as-primary" x="${colX}" y="164" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="14" font-weight="600" letter-spacing="-0.22">${escapeXml(versionLabel)}</text>`,
+      `<text class="as-muted" x="${colX}" y="143" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(leftCaption)}</text>`,
+      `<text class="as-primary" x="${colX}" y="164" fill="${theme.textPrimary}" font-family="${FONT_TEXT}" font-size="${leftValueSize}" font-weight="600" letter-spacing="-0.22">${escapeXml(leftValue)}</text>`,
       rightSpec,
     ].join('')
   })
@@ -244,7 +282,7 @@ function renderTwoAppSplit(
 }
 
 /**
- * Mode A: Apple App Store Product Sheet (1 app) & Quiet Split Card (2 apps).
+ * Mode A: Store Product Sheet (1 app) & Quiet Split Card (2 apps).
  */
 export function renderSpotlightCard(
   summary: PortfolioSummary,
@@ -260,9 +298,10 @@ export function renderSpotlightCard(
     ? renderTwoAppSplit([firstApp, secondApp], summary, options)
     : renderSingleAppSheet(firstApp, summary, options)
 
+  const storeLabel = resolveStoreKind(summary.store) === 'playstore' ? 'Google Play' : 'App Store'
   const displayOwner = title ?? summary.developerName
   const ariaLabel = escapeXml(
-    `${displayOwner} App Store portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
+    `${displayOwner} ${storeLabel} portfolio — ${summary.totalApps} shipped ${summary.totalApps === 1 ? 'app' : 'apps'}`
   )
 
   return [

@@ -1,14 +1,14 @@
 <div align="center">
   <img src="./assets/logo.svg" width="72" alt="App Store Readme Stats" />
   <h1>App Store Readme Stats</h1>
-  <p>Show your Apple App Store portfolio on your GitHub README via GitHub Actions.</p>
+  <p>Show your Apple App Store &amp; Google Play Store portfolio on your GitHub README via GitHub Actions.</p>
 </div>
 
 <!-- prettier-ignore -->
 <p align="center">
   <a href="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues"><img alt="Issues" src="https://img.shields.io/github/issues/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues"><img alt="Issues" src="https://github.com/SeungJin051/appstore-readme-stats/issues?color=0066cc" /></a>
   <a href="https://github.com/SeungJin051/appstore-readme-stats/pulls"><img alt="Pull Requests" src="https://img.shields.io/github/issues-pr/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
 </p>
 
@@ -36,7 +36,7 @@
   <sub><a href="https://apps.apple.com/us/developer/id281956209">Google</a> (<code>artist_id: 281956209</code>) · <a href="https://apps.apple.com/us/app/id6473753684">Claude by Anthropic</a> (<code>apps: 6473753684</code>)</sub>
 </p>
 
-Uses Apple's public iTunes Lookup API inside your own repository's GitHub Actions and commits `495×195` SVG cards to a separate branch (`appstore-stats`). No external server, no `.p8` key.
+Uses Apple's public iTunes Lookup API and public Google Play Store listings inside your own repository's GitHub Actions, committing `495×195` SVG cards (`appstore-*.svg` / `playstore-*.svg`) to a separate branch (`appstore-stats`). No external server, no `.p8` key, no Play Console credentials.
 
 ## Usage
 
@@ -68,20 +68,26 @@ jobs:
     steps:
       - uses: SeungJin051/appstore-readme-stats@v1
         with:
-          # Use artist_id, apps, or both
+          # App Store (use artist_id, apps, or both)
           artist_id: '281956209'
           countries: 'us'
+          # Optional Google Play Store (use play_developer, play_apps, or both)
+          # play_developer: '5700313618786177705'
+          # play_apps: 'com.anthropic.claude'
+          # play_country: 'us'
           themes: 'auto'
 ```
 
 Where to find IDs:
 
-- **Developer ID (`artist_id`)**: digits after `/id` in a developer URL (`apps.apple.com/us/developer/google/id`**`281956209`**)
-- **App ID (`apps`)**: digits after `/id` in an app URL (`apps.apple.com/us/app/claude/id`**`6473753684`**)
+- **App Store Developer (`artist_id`)**: digits after `/id` in a developer URL (`apps.apple.com/us/developer/google/id`**`281956209`**)
+- **App Store App (`apps`)**: digits after `/id` in an app URL (`apps.apple.com/us/app/claude/id`**`6473753684`**)
+- **Google Play Developer (`play_developer`)**: numeric `id` (`play.google.com/store/apps/dev?id=`**`5700313618786177705`**) or exact name (`.../developer?id=`**`PerplexityAI`**)
+- **Google Play App (`play_apps`)**: package name after `?id=` (`play.google.com/store/apps/details?id=`**`com.anthropic.claude`**)
 
 ### 2. Wait ~15s for the first run
 
-Committing the workflow triggers it automatically (or click **Actions → Update App Store Stats → Run workflow** manually). After ~15s, `appstore-auto.svg` is written to the `appstore-stats` branch (`main` stays untouched).
+Committing the workflow triggers it automatically (or click **Actions → Update App Store Stats → Run workflow** manually). After ~15s, `appstore-auto.svg` and/or `playstore-auto.svg` are written to the `appstore-stats` branch (`main` stays untouched).
 
 ### 3. Paste into your README
 
@@ -91,7 +97,17 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-Optional: add adaptive `<kbd>` App Store chips directly underneath (or link the card itself to `apps.apple.com/us/developer/id...` / `app/id...`):
+For **Google Play only**, reference `playstore-auto.svg`. For **App Store + Google Play side-by-side** (identical `495×195` symmetrical cards):
+
+<!-- prettier-ignore -->
+```html
+<p align="center">
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+</p>
+```
+
+Optional: add adaptive `<kbd>` store chips directly underneath (or link the card itself to `apps.apple.com/...` / `play.google.com/...`):
 
 <!-- prettier-ignore -->
 ```html
@@ -105,27 +121,58 @@ Optional: add adaptive `<kbd>` App Store chips directly underneath (or link the 
 
 ## Options
 
-| Input               | Default                              | Description                                                                       |
-| :------------------ | :----------------------------------- | :-------------------------------------------------------------------------------- |
-| `artist_id`         | `''`                                 | Developer ID to fetch all shipped apps (`artist_id` or `apps` required)           |
-| `apps`              | `''`                                 | Comma-separated app IDs (max 15); merged and deduplicated with `artist_id`        |
-| `exclude_apps`      | `''`                                 | Comma-separated app IDs to exclude from `artist_id` (max 50)                      |
-| `countries`         | `us`                                 | Up to 5 ISO-2 storefronts (e.g. `kr,us,jp`); first sets title locale, ratings sum |
-| `themes`            | `auto`                               | Comma-separated themes (`appstore-{theme}.svg`)                                   |
-| `title`             | Auto                                 | Custom card header title                                                          |
-| `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                           |
-| `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)               |
-| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                       |
-| `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                 |
-| `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                               |
-| `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                    |
+| Input               | Default                              | Description                                                                            |
+| :------------------ | :----------------------------------- | :------------------------------------------------------------------------------------- |
+| `artist_id`         | `''`                                 | App Store developer ID to fetch all shipped iOS/macOS apps                             |
+| `apps`              | `''`                                 | Comma-separated App Store trackIds (max 15); merged and deduplicated with `artist_id`  |
+| `exclude_apps`      | `''`                                 | Comma-separated App Store trackIds to exclude from `artist_id` (max 50)                |
+| `countries`         | `us`                                 | Up to 5 ISO-2 App Store storefronts (e.g. `kr,us,jp`); first sets locale, ratings sum  |
+| `play_developer`    | `''`                                 | Google Play developer numeric ID (`dev?id=`) or exact name (`developer?id=`)           |
+| `play_apps`         | `''`                                 | Comma-separated Google Play package names (e.g. `com.anthropic.claude`, max 15)        |
+| `play_exclude_apps` | `''`                                 | Comma-separated Google Play package names to exclude from `play_developer` (max 50)    |
+| `play_country`      | `us`                                 | Single ISO-2 Google Play country `gl` (Play metrics are global and never summed)       |
+| `play_lang`         | `en`                                 | Google Play display language `hl` (e.g. `en`, `ko`, `ja`)                              |
+| `show_downloads`    | `false`                              | Show Google Play download counts (`50M+`) on Play cards (`false` = App Store symmetry) |
+| `themes`            | `auto`                               | Comma-separated themes (`appstore-{theme}.svg` / `playstore-{theme}.svg`)              |
+| `title`             | Auto                                 | Custom card header title                                                               |
+| `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                                |
+| `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)                    |
+| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                            |
+| `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                      |
+| `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                                    |
+| `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                         |
 
-Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs) and `app_count` (total unique apps aggregated).
+Provide at least one App Store input (`artist_id` / `apps`) or Google Play input (`play_developer` / `play_apps`), or combine both to generate `appstore-{theme}.svg` and `playstore-{theme}.svg` together.
+
+Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `app_count` (total unique apps aggregated across enabled stores), and `play_app_count` (unique Google Play apps aggregated).
 
 <details>
 <summary>More workflow examples</summary>
 
-**Personal account + extra apps (with exclusions):**
+**Google Play Store only (with optional download counts):**
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@v1
+  with:
+    play_developer: 'PerplexityAI'
+    play_country: 'us'
+    show_downloads: 'true'
+    themes: 'auto'
+```
+
+**Cross-platform App Store + Google Play (Side-by-Side dual cards):**
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@v1
+  with:
+    artist_id: '1668000336'
+    countries: 'us,kr'
+    play_developer: 'PerplexityAI'
+    play_country: 'us'
+    themes: 'auto'
+```
+
+**Personal App Store account + extra apps (with exclusions):**
 
 ```yaml
 - uses: SeungJin051/appstore-readme-stats@v1
@@ -135,15 +182,6 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
     exclude_apps: '999888777'
     countries: 'us,kr'
     title: 'Your Name'
-```
-
-**Multi-country ratings (up to 5 storefronts):**
-
-```yaml
-- uses: SeungJin051/appstore-readme-stats@v1
-  with:
-    artist_id: '281956209'
-    countries: 'us,kr,jp,gb,de'
 ```
 
 </details>
@@ -200,7 +238,7 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 ```html
 <p align="center">
   <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <!-- Place a second 495x195 card here with width="430" -->
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
 </p>
 ```
 
@@ -208,10 +246,11 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 
 ## Troubleshooting & FAQ
 
-- **Why are download counts not shown?**: Apple's public iTunes Lookup API does not expose download/install numbers; those require private App Store Connect API `.p8` credentials. `appstore-readme-stats` intentionally stays zero-secret and public-API-only in v1.
-- **Broken image**: Check that the `YOUR_USERNAME/YOUR_USERNAME` handle in the URL has no typo (a wrong handle returns 404), the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename matches `themes:`.
+- **Why are download counts not shown by default?**: Apple's public iTunes Lookup API does not expose download counts (those require private `.p8` credentials). To keep App Store and Google Play cards 100% symmetrical, Google Play download counts are off by default (`show_downloads: 'false'`), and you can opt in with `show_downloads: 'true'` on Google Play cards.
+- **Why doesn't the Web Builder fetch live Google Play numbers?**: `play.google.com` blocks browser CORS and does not support JSONP. To stay 100% zero-server, the Web Builder previews your layout and generates exact YAML/README snippets, while GitHub Actions fetches real Google Play stats automatically on run.
+- **Broken image**: Check that the `YOUR_USERNAME/YOUR_USERNAME` handle in the URL has no typo (a wrong handle returns 404), the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename (`appstore-*.svg` / `playstore-*.svg`) matches `themes:`.
 - **`403 Permission denied`**: Enable **Read and write permissions** in `Settings → Actions → General → Workflow permissions`.
-- **App not found**: Lookup defaults to `us`. For regional apps, include your storefront (e.g. `countries: 'kr,us'`).
+- **App not found**: App Store defaults to `us` (set `countries: 'kr,us'` for regional apps). Google Play defaults to `play_country: 'us'` (verify exact package ID or developer ID/name).
 - **Old data / cached image / paused cron**: After editing the workflow YAML, commit it or click **Run workflow** on `main` (avoid **Re-run all jobs** on an old run, which re-runs the old commit). Append `?v=2` to the image URL to bypass GitHub's image cache. GitHub pauses `cron` after 60 days of inactivity; re-enable it in the **Actions** tab.
 
 ## Development
@@ -221,8 +260,9 @@ pnpm install
 pnpm dev       # Web Builder
 pnpm test      # Unit & integration tests
 pnpm generate --artist-id=281956209 --countries=us --themes=auto
+pnpm generate --play-apps=com.anthropic.claude --play-country=us --themes=auto
 ```
 
 ---
 
-<sub>[MIT License](LICENSE) · Apple and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. This project is not affiliated with or endorsed by Apple Inc.</sub>
+<sub>[MIT License](LICENSE) · Apple and App Store are trademarks of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC. This project is not affiliated with or endorsed by Apple Inc. or Google LLC.</sub>

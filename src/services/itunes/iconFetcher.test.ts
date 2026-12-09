@@ -5,6 +5,7 @@ import {
   inlineTopAppIcons,
   normalizeArtworkUrlForSafari,
   upgradeAppleArtworkUrl,
+  upgradeGoogleArtworkUrl,
 } from './iconFetcher'
 import type { AggregatedApp } from './aggregator'
 
@@ -166,5 +167,32 @@ describe('iconFetcher (Safari-safe Base64 inlining)', () => {
         fetchImpl: oversizedFetch as typeof fetch,
       })
     ).toBeUndefined()
+  })
+
+  it('upgrades Google Play googleusercontent URLs to =s200-rp (PNG) and falls back to =s200-rj (JPEG)', async () => {
+    const bareGoogleUrl = 'https://play-lh.googleusercontent.com/abc123IconToken'
+    const webpGoogleUrl = 'https://play-lh.googleusercontent.com/abc123IconToken=w240-h480-rw'
+
+    expect(upgradeGoogleArtworkUrl(bareGoogleUrl, 'png')).toBe(`${bareGoogleUrl}=s200-rp`)
+    expect(upgradeGoogleArtworkUrl(webpGoogleUrl, 'png')).toBe(`${bareGoogleUrl}=s200-rp`)
+    expect(upgradeGoogleArtworkUrl(webpGoogleUrl, 'jpeg')).toBe(`${bareGoogleUrl}=s200-rj`)
+    // Non-Google URL must never be rewritten
+    expect(upgradeGoogleArtworkUrl('https://evil.example/play-lh.googleusercontent.com/x')).toBe(
+      'https://evil.example/play-lh.googleusercontent.com/x'
+    )
+
+    const requested: string[] = []
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      requested.push(url)
+      if (url.endsWith('=s200-rp')) {
+        return new Response(WEBP_BYTES, { status: 200, headers: { 'content-type': 'image/webp' } })
+      }
+      return new Response(JPEG_BYTES, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    })
+
+    const uri = await fetchIconAsDataUri(webpGoogleUrl, { fetchImpl: mockFetch as typeof fetch })
+    expect(requested).toEqual([`${bareGoogleUrl}=s200-rp`, `${bareGoogleUrl}=s200-rj`])
+    expect(uri).toMatch(/^data:image\/jpeg;base64,/)
   })
 })

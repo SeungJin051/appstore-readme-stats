@@ -1,0 +1,46 @@
+name: Google Play Parser Canary
+
+on:
+  schedule:
+    # Weekly Monday 03:20 UTC live smoke check to catch Google Play HTML structure changes early
+    - cron: '20 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify live Google Play app & developer HTML parsing
+        run: |
+          pnpm generate --play-apps=com.anthropic.claude --play-country=us --themes=auto --output-dir=tmp/canary-app
+          pnpm generate --play-developer=PerplexityAI --play-country=us --themes=auto --show-downloads=true --output-dir=tmp/canary-dev
+          node -e "
+            const fs = require('node:fs');
+            const appSvg = fs.readFileSync('tmp/canary-app/playstore-auto.svg', 'utf8');
+            const devSvg = fs.readFileSync('tmp/canary-dev/playstore-auto.svg', 'utf8');
+            if (!appSvg.includes('Google Play') || !appSvg.includes('Claude')) {
+              throw new Error('Unexpected single-app Play Store SVG output');
+            }
+            if (!appSvg.includes('data:image/png;base64,') && !appSvg.includes('data:image/jpeg;base64,')) {
+              throw new Error('Missing inlined PNG/JPEG icon in Play Store SVG');
+            }
+            if (!devSvg.includes('Google Play') || !devSvg.includes('Downloads')) {
+              throw new Error('Unexpected developer Play Store SVG output');
+            }
+            console.log('Google Play canary OK');
+          "

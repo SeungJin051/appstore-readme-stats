@@ -1,4 +1,4 @@
-import type { PortfolioSummary } from '@/services/itunes/aggregator'
+import type { PortfolioSummary } from '@/services/types'
 
 export interface SamplePreset {
   id: string
@@ -6,6 +6,8 @@ export interface SamplePreset {
   description: string
   sampleArtistId?: string
   sampleApps?: string[]
+  samplePlayDeveloper?: string
+  samplePlayApps?: string[]
   summary: PortfolioSummary
 }
 
@@ -246,4 +248,211 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
       ],
     },
   },
+  {
+    id: 'play-single',
+    label: 'Google Play: Claude',
+    description: 'Google Play Single App Sheet (com.anthropic.claude)',
+    samplePlayApps: ['com.anthropic.claude'],
+    summary: {
+      store: 'playstore',
+      developerName: 'Anthropic PBC',
+      totalApps: 1,
+      weightedRating: 4.6,
+      totalRatings: 985212,
+      totalInstalls: 50000000,
+      topGenre: 'Productivity',
+      platforms: ['Android'],
+      sinceYear: 2024,
+      countriesQueried: ['us'],
+      apps: [
+        {
+          store: 'playstore',
+          trackId: 'com.anthropic.claude',
+          trackName: 'Claude by Anthropic',
+          artistName: 'Anthropic PBC',
+          primaryGenreName: 'Productivity',
+          artworkUrl100:
+            'https://play-lh.googleusercontent.com/YeFCFSW5LkBVdsEAL_fjzxDxTbhKz31j1uZUfDbSaCeM0t4Bi3SqyHTWzWsUsZnbwjofXhYajitG_gr2_B2xil8=s200-rp',
+          version: '1.261207.19',
+          minimumOsVersion: '8.0',
+          releaseYear: 2024,
+          weightedRating: 4.6,
+          totalRatings: 985212,
+          installsText: '50M+',
+          minInstalls: 50000000,
+          platforms: ['Android'],
+          countriesFound: ['us'],
+        },
+      ],
+    },
+  },
+  {
+    id: 'play-dock',
+    label: 'Google Play: Google LLC',
+    description: 'Google Play Portfolio Dock (play_developer: 5700313618786177705)',
+    samplePlayDeveloper: '5700313618786177705',
+    summary: {
+      store: 'playstore',
+      developerName: 'Google LLC',
+      totalApps: 11,
+      weightedRating: 4.5,
+      totalRatings: 277700000,
+      totalInstalls: 10000000000,
+      topGenre: 'Tools',
+      platforms: ['Android'],
+      sinceYear: 2010,
+      countriesQueried: ['us'],
+      apps: [
+        {
+          ...YOUTUBE,
+          store: 'playstore',
+          trackId: 'com.google.android.youtube',
+          artistName: 'Google LLC',
+          minimumOsVersion: '8.0',
+          installsText: '10B+',
+          minInstalls: 10000000000,
+          platforms: ['Android'],
+        },
+        {
+          ...GOOGLE_MAPS,
+          store: 'playstore',
+          trackId: 'com.google.android.apps.maps',
+          artistName: 'Google LLC',
+          minimumOsVersion: '9',
+          installsText: '10B+',
+          minInstalls: 10000000000,
+          platforms: ['Android'],
+        },
+        {
+          ...GOOGLE_DRIVE,
+          store: 'playstore',
+          trackId: 'com.google.android.apps.docs',
+          artistName: 'Google LLC',
+          minimumOsVersion: '9',
+          installsText: '5B+',
+          minInstalls: 5000000000,
+          platforms: ['Android'],
+        },
+        {
+          ...GOOGLE_APP,
+          store: 'playstore',
+          trackId: 'com.google.android.googlequicksearchbox',
+          artistName: 'Google LLC',
+          minimumOsVersion: '9',
+          installsText: '10B+',
+          minInstalls: 10000000000,
+          platforms: ['Android'],
+        },
+        {
+          ...GOOGLE_CHROME,
+          store: 'playstore',
+          trackId: 'com.android.chrome',
+          artistName: 'Google LLC',
+          minimumOsVersion: '8.0',
+          installsText: '10B+',
+          minInstalls: 10000000000,
+          platforms: ['Android'],
+        },
+        {
+          ...GOOGLE_DOCS,
+          store: 'playstore',
+          trackId: 'com.google.android.apps.docs.editors.docs',
+          artistName: 'Google LLC',
+          minimumOsVersion: '9',
+          installsText: '1B+',
+          minInstalls: 1000000000,
+          platforms: ['Android'],
+        },
+      ],
+    },
+  },
 ]
+
+function formatPackageDisplayName(pkg: string): string {
+  const parts = pkg.split('.').filter(Boolean)
+  const tail = parts[parts.length - 1]
+  const picked =
+    !tail || tail === 'android' || tail === 'app' ? (parts[parts.length - 2] ?? pkg) : tail
+  return picked
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+/**
+ * Builds a zero-server layout preview summary when the user enters custom Google Play URLs/IDs
+ * (since play.google.com blocks browser CORS; live stats are fetched in GitHub Actions).
+ */
+export function buildPlayStorePreviewSummary(params: {
+  playDeveloper?: string
+  playApps: string[]
+  playCountry: string
+}): PortfolioSummary {
+  const country = params.playCountry.toLowerCase() || 'us'
+  const devLabel =
+    params.playDeveloper && !/^\d{6,25}$/.test(params.playDeveloper)
+      ? params.playDeveloper
+      : 'Google Play Developer'
+
+  if (params.playApps.length > 0 && !params.playDeveloper) {
+    const apps = params.playApps.slice(0, 6).map((pkg, idx) => ({
+      store: 'playstore' as const,
+      trackId: pkg,
+      trackName: formatPackageDisplayName(pkg),
+      artistName: devLabel,
+      primaryGenreName: 'Productivity',
+      artworkUrl100: '',
+      version: '1.0.0',
+      minimumOsVersion: '10',
+      releaseYear: 2024,
+      weightedRating: 4.8,
+      totalRatings: 1200 + idx * 350,
+      installsText: '100K+',
+      minInstalls: 100000,
+      platforms: ['Android' as const],
+      countriesFound: [country],
+    }))
+
+    return {
+      store: 'playstore',
+      developerName: devLabel,
+      totalApps: params.playApps.length,
+      weightedRating: 4.8,
+      totalRatings: apps.reduce((sum, a) => sum + a.totalRatings, 0),
+      totalInstalls: apps.reduce((sum, a) => sum + a.minInstalls, 0),
+      topGenre: 'Productivity',
+      platforms: ['Android'],
+      sinceYear: 2024,
+      countriesQueried: [country],
+      apps,
+    }
+  }
+
+  // Developer page (or hybrid): show a representative 3+ app dock preview with the user's country & developer label
+  const baseDock = SAMPLE_PRESETS.find(p => p.id === 'play-dock')?.summary
+  if (baseDock) {
+    return {
+      ...baseDock,
+      developerName:
+        params.playDeveloper && !/^\d{6,25}$/.test(params.playDeveloper)
+          ? params.playDeveloper
+          : baseDock.developerName,
+      countriesQueried: [country],
+    }
+  }
+
+  return {
+    store: 'playstore',
+    developerName: devLabel,
+    totalApps: 1,
+    weightedRating: 4.7,
+    totalRatings: 1200,
+    totalInstalls: 100000,
+    topGenre: 'Apps',
+    platforms: ['Android'],
+    sinceYear: 2024,
+    countriesQueried: [country],
+    apps: [],
+  }
+}

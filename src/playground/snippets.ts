@@ -1,4 +1,11 @@
 import type { HideOption } from '@/services/itunes/schema'
+import {
+  isNumericPlayDeveloperId,
+  isValidPlayPackageId,
+  PLAY_COUNTRY_REGEX,
+  PLAY_LANG_REGEX,
+} from '@/services/playstore/schema'
+import { resolveStoreKind, type StoreKind } from '@/services/types'
 import { isValidBranchName } from '@/shared/branch'
 import { getThemeAppearance, type ThemeName } from '@/themes'
 
@@ -8,13 +15,15 @@ export const ACTION_REF = 'SeungJin051/appstore-readme-stats@v1'
 export type CardLinkTarget = 'repo' | 'appstore'
 
 export interface AppLinkItem {
-  trackId: number
+  store?: StoreKind
+  trackId: number | string
   trackName: string
   country?: string
   countriesFound?: string[]
 }
 
 export interface AppLinkEntry {
+  store: StoreKind
   trackId: string
   label: string
   country: string
@@ -29,6 +38,12 @@ export interface SnippetOptions {
   appCountries?: Record<string, string>
   excludeApps?: string[]
   countries: string[]
+  playDeveloper?: string
+  playApps?: string[]
+  playExcludeApps?: string[]
+  playCountry?: string
+  playLang?: string
+  showDownloads?: boolean
   themes: ThemeName[]
   title?: string
   hide: HideOption[]
@@ -39,6 +54,8 @@ export interface SnippetOptions {
   /** Fallback sample IDs from the active preset when no custom URLs have been entered yet */
   sampleArtistId?: string
   sampleApps?: string[]
+  samplePlayDeveloper?: string
+  samplePlayApps?: string[]
 }
 
 const MAX_SNIPPET_APP_LINKS = 6
@@ -73,11 +90,16 @@ function encodeUrlSegmentForMarkdown(segment: string): string {
 function normalizeOptionalCountry(country?: string): string | undefined {
   if (!country) return undefined
   const normalized = country.trim().toLowerCase()
-  return /^[a-z]{2}$/.test(normalized) ? normalized : undefined
+  return PLAY_COUNTRY_REGEX.test(normalized) ? normalized : undefined
 }
 
 function sanitizeCountry(country?: string): string {
   return normalizeOptionalCountry(country) ?? 'us'
+}
+
+function sanitizePlayLang(lang?: string): string {
+  const trimmed = lang?.trim()
+  return trimmed && PLAY_LANG_REGEX.test(trimmed) ? trimmed : 'en'
 }
 
 export function normalizeGitHubUsername(username: string): string {
@@ -108,6 +130,18 @@ function encodeBranchPath(branch: string): string {
 function sanitizeNumericId(id: number | string): string | null {
   const cleaned = String(id).trim()
   return NUMERIC_ID_REGEX.test(cleaned) ? cleaned : null
+}
+
+function sanitizePlayPackageId(id: number | string): string | null {
+  const cleaned = String(id).trim()
+  return isValidPlayPackageId(cleaned) ? cleaned : null
+}
+
+function sanitizePlayDeveloper(developer?: string): string | null {
+  if (!developer) return null
+  const cleaned = stripControlChars(developer)
+  if (!cleaned || cleaned.length > 100) return null
+  return cleaned
 }
 
 function resolveAppStoreCountry(
@@ -151,10 +185,75 @@ export function buildAppStoreDeveloperUrl(artistId: string, country = 'us'): str
   return `https://apps.apple.com/${sanitizeCountry(country)}/developer/id${safeId}`
 }
 
-export function resolveCardLinkUrl(options: SnippetOptions): string {
+export function buildPlayStoreAppUrl(packageId: string): string {
+  const safePkg = sanitizePlayPackageId(packageId)
+  if (!safePkg) return REPO_URL
+  return `https://play.google.com/store/apps/details?id=${encodeURIComponent(safePkg)}`
+}
+
+export function buildPlayStoreDeveloperUrl(developer: string): string {
+  const safeDev = sanitizePlayDeveloper(developer)
+  if (!safeDev) return REPO_URL
+  const segment = isNumericPlayDeveloperId(safeDev) ? 'dev' : 'developer'
+  return `https://play.google.com/store/apps/${segment}?id=${encodeURIComponent(safeDev)}`
+}
+
+export function resolveActiveStores(options: SnippetOptions): {
+  appStore: boolean
+  playStore: boolean
+} {
+  const hasExplicitAppStore =
+    Boolean(options.artistId && sanitizeNumericId(options.artistId)) ||
+    options.apps.some(id => sanitizeNumericId(id) !== null)
+  const hasExplicitPlayStore =
+    Boolean(sanitizePlayDeveloper(options.playDeveloper)) ||
+    (options.playApps ?? []).some(id => sanitizePlayPackageId(id) !== null)
+
+  if (hasExplicitAppStore || hasExplicitPlayStore) {
+    return {
+      appStore: hasExplicitAppStore,
+      playStore: hasExplicitPlayStore,
+    }
+  }
+
+  const hasSamplePlay =
+    Boolean(sanitizePlayDeveloper(options.samplePlayDeveloper)) ||
+    (options.samplePlayApps ?? []).some(id => sanitizePlayPackageId(id) !== null)
+
+  if (hasSamplePlay) {
+    return { appStore: false, playStore: true }
+  }
+
+  return { appStore: true, playStore: false }
+}
+
+export function resolveCardLinkUrl(options: SnippetOptions, store: StoreKind = 'appstore'): string {
   if (options.cardLinkTarget !== 'appstore') {
     return REPO_URL
   }
+
+  if (store === 'playstore') {
+    const safeDev = sanitizePlayDeveloper(options.playDeveloper)
+    if (safeDev) {
+      return buildPlayStoreDeveloperUrl(safeDev)
+    }
+    const firstPkg = (options.playApps ?? []).find(id => sanitizePlayPackageId(id) !== null)
+    if (firstPkg) {
+      return buildPlayStoreAppUrl(firstPkg)
+    }
+    const sampleDev = sanitizePlayDeveloper(options.samplePlayDeveloper)
+    if (sampleDev) {
+      return buildPlayStoreDeveloperUrl(sampleDev)
+    }
+    const firstSamplePkg = (options.samplePlayApps ?? []).find(
+      id => sanitizePlayPackageId(id) !== null
+    )
+    if (firstSamplePkg) {
+      return buildPlayStoreAppUrl(firstSamplePkg)
+    }
+    return REPO_URL
+  }
+
   const primaryCountry = sanitizeCountry(options.countries[0])
   if (options.artistId) {
     return buildAppStoreDeveloperUrl(
@@ -165,56 +264,102 @@ export function resolveCardLinkUrl(options: SnippetOptions): string {
   if (options.apps.length > 0 && options.apps[0]) {
     const safeId = sanitizeNumericId(options.apps[0])
     if (safeId) {
-      const matchedApp = options.appLinks?.find(item => String(item.trackId) === safeId)
+      const matchedApp = options.appLinks?.find(
+        item => resolveStoreKind(item.store) === 'appstore' && String(item.trackId) === safeId
+      )
       return buildAppStoreAppUrl(safeId, resolveAppStoreCountry(safeId, options, matchedApp))
     }
   }
   if (options.sampleArtistId) {
     return buildAppStoreDeveloperUrl(options.sampleArtistId, primaryCountry)
   }
-  if (options.appLinks && options.appLinks.length > 0 && options.appLinks[0]) {
-    const safeId = sanitizeNumericId(options.appLinks[0].trackId)
+  const firstAppStoreLink = options.appLinks?.find(
+    item => resolveStoreKind(item.store) === 'appstore'
+  )
+  if (firstAppStoreLink) {
+    const safeId = sanitizeNumericId(firstAppStoreLink.trackId)
     if (safeId) {
-      return buildAppStoreAppUrl(
-        safeId,
-        resolveAppStoreCountry(safeId, options, options.appLinks[0])
-      )
+      return buildAppStoreAppUrl(safeId, resolveAppStoreCountry(safeId, options, firstAppStoreLink))
     }
   }
   return REPO_URL
 }
 
+function formatFallbackPackageLabel(pkg: string): string {
+  const parts = pkg.split('.').filter(Boolean)
+  const tail = parts[parts.length - 1]
+  if (!tail || tail === 'android' || tail === 'app') {
+    const prev = parts[parts.length - 2]
+    if (prev) return prev.charAt(0).toUpperCase() + prev.slice(1)
+  }
+  return tail ? tail.charAt(0).toUpperCase() + tail.slice(1) : pkg
+}
+
 export function resolveAppLinkEntries(options: SnippetOptions): AppLinkEntry[] {
+  const entries: AppLinkEntry[] = []
+  const seenUrls = new Set<string>()
+  const pushEntry = (entry: AppLinkEntry) => {
+    if (!seenUrls.has(entry.url) && entries.length < MAX_SNIPPET_APP_LINKS) {
+      seenUrls.add(entry.url)
+      entries.push(entry)
+    }
+  }
+
   if (options.appLinks && options.appLinks.length > 0) {
-    return options.appLinks
-      .slice(0, MAX_SNIPPET_APP_LINKS)
-      .map(app => {
+    for (const app of options.appLinks) {
+      const store = resolveStoreKind(app.store)
+      if (store === 'playstore') {
+        const safePkg = sanitizePlayPackageId(app.trackId)
+        if (!safePkg) continue
+        pushEntry({
+          store: 'playstore',
+          trackId: safePkg,
+          label: stripControlChars(app.trackName) || formatFallbackPackageLabel(safePkg),
+          country: sanitizeCountry(options.playCountry),
+          url: buildPlayStoreAppUrl(safePkg),
+        })
+      } else {
         const safeId = sanitizeNumericId(app.trackId)
-        if (!safeId) return null
+        if (!safeId) continue
         const country = resolveAppStoreCountry(safeId, options, app)
-        return {
+        pushEntry({
+          store: 'appstore',
           trackId: safeId,
           label: stripControlChars(app.trackName) || `App #${safeId}`,
           country,
           url: buildAppStoreAppUrl(safeId, country),
-        }
-      })
-      .filter((item): item is AppLinkEntry => item !== null)
-  }
-  return options.apps
-    .slice(0, MAX_SNIPPET_APP_LINKS)
-    .map(id => {
+        })
+      }
+    }
+  } else {
+    for (const id of options.apps) {
       const safeId = sanitizeNumericId(id)
-      if (!safeId) return null
+      if (!safeId) continue
       const country = resolveAppStoreCountry(safeId, options)
-      return {
+      pushEntry({
+        store: 'appstore',
         trackId: safeId,
         label: `App #${safeId}`,
         country,
         url: buildAppStoreAppUrl(safeId, country),
-      }
+      })
+    }
+  }
+
+  // Also include explicitly entered Play Store packages if not already covered by appLinks
+  for (const pkg of options.playApps ?? []) {
+    const safePkg = sanitizePlayPackageId(pkg)
+    if (!safePkg) continue
+    pushEntry({
+      store: 'playstore',
+      trackId: safePkg,
+      label: formatFallbackPackageLabel(safePkg),
+      country: sanitizeCountry(options.playCountry),
+      url: buildPlayStoreAppUrl(safePkg),
     })
-    .filter((item): item is AppLinkEntry => item !== null)
+  }
+
+  return entries
 }
 
 function buildAppLinkChipsLines(options: SnippetOptions, indent = '  '): string[] {
@@ -265,6 +410,7 @@ export function buildGitHubQuickLinks(
 }
 
 export function generateWorkflowYaml(options: SnippetOptions): string {
+  const active = resolveActiveStores(options)
   const lines: string[] = [
     'name: Update App Store Stats',
     '',
@@ -296,33 +442,80 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     .map(id => sanitizeNumericId(id))
     .filter((id): id is string => id !== null)
 
-  if (safeArtistId) {
-    lines.push(`          artist_id: '${escapeYamlSingleQuoted(safeArtistId)}'`)
-  }
-  if (safeApps.length > 0) {
-    lines.push(`          apps: '${escapeYamlSingleQuoted(safeApps.join(','))}'`)
-  } else if (!safeArtistId) {
-    if (options.sampleArtistId && sanitizeNumericId(options.sampleArtistId)) {
-      lines.push(
-        `          artist_id: '${escapeYamlSingleQuoted(options.sampleArtistId)}' # Replace with your App Store developer ID (or use apps)`
-      )
-    } else if (options.sampleApps && options.sampleApps.length > 0) {
-      lines.push(
-        `          apps: '${escapeYamlSingleQuoted(options.sampleApps.join(','))}' # Replace with your App Store app ID(s)`
-      )
-    } else {
-      lines.push(
-        "          artist_id: '281956209' # Replace with your App Store developer ID (or use apps)"
-      )
+  const safePlayDev = sanitizePlayDeveloper(options.playDeveloper)
+  const safePlayApps = (options.playApps ?? [])
+    .map(id => sanitizePlayPackageId(id))
+    .filter((id): id is string => id !== null)
+  const safePlayExcludeApps = (options.playExcludeApps ?? [])
+    .map(id => sanitizePlayPackageId(id))
+    .filter((id): id is string => id !== null)
+
+  if (active.appStore) {
+    if (safeArtistId) {
+      lines.push(`          artist_id: '${escapeYamlSingleQuoted(safeArtistId)}'`)
     }
-  }
-  if (safeExcludeApps.length > 0) {
-    lines.push(`          exclude_apps: '${escapeYamlSingleQuoted(safeExcludeApps.join(','))}'`)
+    if (safeApps.length > 0) {
+      lines.push(`          apps: '${escapeYamlSingleQuoted(safeApps.join(','))}'`)
+    } else if (!safeArtistId) {
+      if (options.sampleArtistId && sanitizeNumericId(options.sampleArtistId)) {
+        lines.push(
+          `          artist_id: '${escapeYamlSingleQuoted(options.sampleArtistId)}' # Replace with your App Store developer ID (or use apps)`
+        )
+      } else if (options.sampleApps && options.sampleApps.length > 0) {
+        lines.push(
+          `          apps: '${escapeYamlSingleQuoted(options.sampleApps.join(','))}' # Replace with your App Store app ID(s)`
+        )
+      } else {
+        lines.push(
+          "          artist_id: '281956209' # Replace with your App Store developer ID (or use apps)"
+        )
+      }
+    }
+    if (safeExcludeApps.length > 0) {
+      lines.push(`          exclude_apps: '${escapeYamlSingleQuoted(safeExcludeApps.join(','))}'`)
+    }
+    const countries =
+      options.countries.length > 0 ? options.countries.map(c => sanitizeCountry(c)) : ['us']
+    lines.push(`          countries: '${escapeYamlSingleQuoted(countries.join(','))}'`)
   }
 
-  const countries =
-    options.countries.length > 0 ? options.countries.map(c => sanitizeCountry(c)) : ['us']
-  lines.push(`          countries: '${escapeYamlSingleQuoted(countries.join(','))}'`)
+  if (active.playStore) {
+    if (safePlayDev) {
+      lines.push(`          play_developer: '${escapeYamlSingleQuoted(safePlayDev)}'`)
+    }
+    if (safePlayApps.length > 0) {
+      lines.push(`          play_apps: '${escapeYamlSingleQuoted(safePlayApps.join(','))}'`)
+    } else if (!safePlayDev) {
+      const samplePlayDev = sanitizePlayDeveloper(options.samplePlayDeveloper)
+      const samplePlayApps = (options.samplePlayApps ?? [])
+        .map(id => sanitizePlayPackageId(id))
+        .filter((id): id is string => id !== null)
+      if (samplePlayDev) {
+        lines.push(
+          `          play_developer: '${escapeYamlSingleQuoted(samplePlayDev)}' # Replace with your Google Play developer ID/name (or use play_apps)`
+        )
+      } else if (samplePlayApps.length > 0) {
+        lines.push(
+          `          play_apps: '${escapeYamlSingleQuoted(samplePlayApps.join(','))}' # Replace with your Google Play package ID(s)`
+        )
+      }
+    }
+    if (safePlayExcludeApps.length > 0) {
+      lines.push(
+        `          play_exclude_apps: '${escapeYamlSingleQuoted(safePlayExcludeApps.join(','))}'`
+      )
+    }
+    lines.push(
+      `          play_country: '${escapeYamlSingleQuoted(sanitizeCountry(options.playCountry))}'`
+    )
+    const playLang = sanitizePlayLang(options.playLang)
+    if (playLang !== 'en') {
+      lines.push(`          play_lang: '${escapeYamlSingleQuoted(playLang)}'`)
+    }
+    if (options.showDownloads) {
+      lines.push("          show_downloads: 'true'")
+    }
+  }
 
   const themes = options.themes.length > 0 ? options.themes : (['auto'] as ThemeName[])
   lines.push(`          themes: '${escapeYamlSingleQuoted(themes.join(','))}'`)
@@ -342,7 +535,41 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
   return lines.join('\n')
 }
 
+function getStorePrefix(store: StoreKind): string {
+  return store === 'playstore' ? 'playstore' : 'appstore'
+}
+
+function getDefaultAltText(options: SnippetOptions, store: StoreKind): string {
+  if (options.title?.trim()) return options.title.trim()
+  return store === 'playstore' ? 'Google Play Developer Summary' : 'App Store Developer Summary'
+}
+
+function buildSinglePictureLines(
+  baseUrl: string,
+  store: StoreKind,
+  lightTheme: ThemeName,
+  darkTheme: ThemeName,
+  options: SnippetOptions,
+  imgWidth?: number
+): string[] {
+  const prefix = getStorePrefix(store)
+  const altText = getDefaultAltText(options, store)
+  const linkUrl = resolveCardLinkUrl(options, store)
+  const widthAttr = imgWidth ? ` width="${imgWidth}"` : ''
+
+  return [
+    `<a href="${escapeHtmlText(linkUrl)}">`,
+    '  <picture>',
+    `    <source media="(prefers-color-scheme: dark)" srcset="${escapeHtmlText(`${baseUrl}/${prefix}-${darkTheme}.svg`)}" />`,
+    `    <source media="(prefers-color-scheme: light)" srcset="${escapeHtmlText(`${baseUrl}/${prefix}-${lightTheme}.svg`)}" />`,
+    `    <img${widthAttr} alt="${escapeHtmlText(altText)}" src="${escapeHtmlText(`${baseUrl}/${prefix}-${lightTheme}.svg`)}" />`,
+    '  </picture>',
+    '</a>',
+  ]
+}
+
 export function generateReadmePictureSnippet(options: SnippetOptions): string {
+  const active = resolveActiveStores(options)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
@@ -356,18 +583,36 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     options.themes.find(
       t => t !== 'auto' && t !== 'transparent' && getThemeAppearance(t) === 'light'
     ) ?? 'apple-light'
-  const altText = options.title?.trim() || 'App Store Developer Summary'
-  const linkUrl = resolveCardLinkUrl(options)
 
-  const pictureLines = [
-    `<a href="${escapeHtmlText(linkUrl)}">`,
-    '  <picture>',
-    `    <source media="(prefers-color-scheme: dark)" srcset="${escapeHtmlText(`${baseUrl}/appstore-${darkTheme}.svg`)}" />`,
-    `    <source media="(prefers-color-scheme: light)" srcset="${escapeHtmlText(`${baseUrl}/appstore-${lightTheme}.svg`)}" />`,
-    `    <img alt="${escapeHtmlText(altText)}" src="${escapeHtmlText(`${baseUrl}/appstore-${lightTheme}.svg`)}" />`,
-    '  </picture>',
-    '</a>',
-  ]
+  if (active.appStore && active.playStore) {
+    const appPicture = buildSinglePictureLines(
+      baseUrl,
+      'appstore',
+      lightTheme,
+      darkTheme,
+      options,
+      430
+    )
+    const playPicture = buildSinglePictureLines(
+      baseUrl,
+      'playstore',
+      lightTheme,
+      darkTheme,
+      options,
+      430
+    )
+    const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
+    return [
+      '<p align="center">',
+      ...appPicture.map(line => `  ${line}`),
+      ...playPicture.map(line => `  ${line}`),
+      ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
+      '</p>',
+    ].join('\n')
+  }
+
+  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const pictureLines = buildSinglePictureLines(baseUrl, singleStore, lightTheme, darkTheme, options)
 
   if (options.includeAppLinks) {
     const chipLines = buildAppLinkChipsLines(options, '  ')
@@ -388,11 +633,20 @@ export function generateReadmeMarkdownSnippet(
   options: SnippetOptions,
   selectedTheme: ThemeName
 ): string {
+  const active = resolveActiveStores(options)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
-  const cardUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}/appstore-${selectedTheme}.svg`
-  const altText = options.title?.trim() || 'App Store Developer Summary'
-  const linkUrl = resolveCardLinkUrl(options)
+  const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
+
+  if (active.appStore && active.playStore) {
+    return generateSideBySideSnippet(options, selectedTheme)
+  }
+
+  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const prefix = getStorePrefix(singleStore)
+  const cardUrl = `${baseUrl}/${prefix}-${selectedTheme}.svg`
+  const altText = getDefaultAltText(options, singleStore)
+  const linkUrl = resolveCardLinkUrl(options, singleStore)
 
   if (options.includeAppLinks) {
     const chipLines = buildAppLinkChipsLines(options, '  ')
@@ -413,13 +667,34 @@ export function generateSideBySideSnippet(
   options: SnippetOptions,
   selectedTheme: ThemeName = 'auto'
 ): string {
+  const active = resolveActiveStores(options)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
-  const cardUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}/appstore-${selectedTheme}.svg`
-  const altText = escapeHtmlText(options.title?.trim() || 'App Store Developer Summary')
-  const linkUrl = resolveCardLinkUrl(options)
-
+  const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
   const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
+
+  if (active.appStore && active.playStore) {
+    const appCardUrl = `${baseUrl}/appstore-${selectedTheme}.svg`
+    const playCardUrl = `${baseUrl}/playstore-${selectedTheme}.svg`
+    const appAlt = escapeHtmlText(getDefaultAltText(options, 'appstore'))
+    const playAlt = escapeHtmlText(getDefaultAltText(options, 'playstore'))
+    const appLink = resolveCardLinkUrl(options, 'appstore')
+    const playLink = resolveCardLinkUrl(options, 'playstore')
+
+    return [
+      '<p align="center">',
+      `  <a href="${escapeHtmlText(appLink)}"><img width="430" alt="${appAlt}" src="${escapeHtmlText(appCardUrl)}" /></a>`,
+      `  <a href="${escapeHtmlText(playLink)}"><img width="430" alt="${playAlt}" src="${escapeHtmlText(playCardUrl)}" /></a>`,
+      ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
+      '</p>',
+    ].join('\n')
+  }
+
+  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const prefix = getStorePrefix(singleStore)
+  const cardUrl = `${baseUrl}/${prefix}-${selectedTheme}.svg`
+  const altText = escapeHtmlText(getDefaultAltText(options, singleStore))
+  const linkUrl = resolveCardLinkUrl(options, singleStore)
 
   return [
     '<p align="center">',

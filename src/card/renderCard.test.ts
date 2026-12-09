@@ -235,4 +235,78 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     assertValidSvg(errSvg)
     expect(errSvg).toContain('&lt;iTunes&gt; &amp; API')
   })
+
+  it('renders Google Play Single, Split, Dock, and empty cards symmetrically by default and shows Downloads only when showDownloads is true', () => {
+    const playSingle = makeApp({
+      store: 'playstore',
+      trackId: 'com.anthropic.claude',
+      trackName: 'Claude by Anthropic',
+      artistName: 'Anthropic PBC',
+      version: '',
+      minimumOsVersion: '8.0',
+      installsText: '50M+',
+      minInstalls: 50_000_000,
+      platforms: ['Android'],
+      countriesFound: ['us'],
+    })
+    const singleSummary = makeSummary([playSingle], {
+      store: 'playstore',
+      developerName: 'Anthropic PBC',
+      totalInstalls: 50_000_000,
+      platforms: ['Android'],
+      countriesQueried: ['us'],
+    })
+
+    // Default (showDownloads: false): 100% symmetrical with App Store, hides Downloads, handles empty version cleanly
+    const defaultSingleSvg = renderCard(singleSummary)
+    assertValidSvg(defaultSingleSvg)
+    expect(defaultSingleSvg).toContain('Google Play')
+    expect(defaultSingleSvg).toContain('Compatibility')
+    expect(defaultSingleSvg).toContain('Android 8.0+')
+    expect(defaultSingleSvg).not.toContain('Downloads')
+    expect(defaultSingleSvg).not.toContain('50M+')
+    expect(defaultSingleSvg).not.toContain('>v<')
+
+    // Opt-in (showDownloads: true): reveals Downloads column
+    const downloadsSingleSvg = renderCard(singleSummary, { showDownloads: true })
+    assertValidSvg(downloadsSingleSvg)
+    expect(downloadsSingleSvg).toContain('Downloads')
+    expect(downloadsSingleSvg).toContain('50M+')
+
+    // Portfolio Dock: default shows Category (symmetrical), opt-in shows Downloads
+    const dockApps = Array.from({ length: 4 }, (_, idx) =>
+      makeApp({
+        store: 'playstore',
+        trackId: `com.maker.app${idx + 1}`,
+        trackName: `Droid ${idx + 1}`,
+        installsText: '1M+',
+        minInstalls: 1_000_000,
+        platforms: ['Android'],
+      })
+    )
+    const dockSummary = makeSummary(dockApps, {
+      store: 'playstore',
+      totalInstalls: 4_000_000,
+      platforms: ['Android'],
+      countriesQueried: ['kr'],
+    })
+
+    const defaultDockSvg = renderCard(dockSummary)
+    assertValidSvg(defaultDockSvg)
+    expect(defaultDockSvg).toContain('Google Play')
+    expect(defaultDockSvg).toContain('Category')
+    expect(defaultDockSvg).toContain('Android')
+    expect(defaultDockSvg).not.toContain('Downloads')
+
+    const downloadsDockSvg = renderCard(dockSummary, { showDownloads: true })
+    assertValidSvg(downloadsDockSvg)
+    expect(downloadsDockSvg).toContain('Downloads')
+    expect(downloadsDockSvg).toContain('4M+')
+
+    // Empty Play Store fallback card
+    const emptyPlaySvg = renderCard(makeSummary([], { store: 'playstore', totalApps: 0, apps: [] }))
+    assertValidSvg(emptyPlaySvg)
+    expect(emptyPlaySvg).toContain('Google Play')
+    expect(emptyPlaySvg).toContain('No Google Play Apps Found')
+  })
 })

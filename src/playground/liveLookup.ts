@@ -6,11 +6,10 @@ import {
   type StorefrontPayload,
 } from '@/services/itunes/aggregator'
 import {
+  buildArtworkCandidateUrls,
   detectSupportedImageMime,
   MAX_ICON_BYTES,
-  normalizeArtworkUrlForSafari,
-  upgradeAppleArtworkUrl,
-} from '@/services/itunes/iconFetcher'
+} from '@/services/iconFetcher'
 import { MAX_DOCK_ICONS } from '@/shared/constants'
 
 interface JsonpResponse {
@@ -131,9 +130,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 async function fetchIconInBrowserAsDataUri(url: string): Promise<string | undefined> {
   if (!url || !/^https:\/\//i.test(url)) return undefined
-  const safeUrl = normalizeArtworkUrlForSafari(url)
-  const retinaUrl = upgradeAppleArtworkUrl(safeUrl)
-  const candidates = retinaUrl !== safeUrl ? [retinaUrl, safeUrl] : [safeUrl]
+  const candidates = buildArtworkCandidateUrls(url)
 
   for (const candidate of candidates) {
     try {

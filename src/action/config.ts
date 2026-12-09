@@ -2,12 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import path from 'node:path'
 import * as z from 'zod'
-import { parsePortfolioInput, type PortfolioInput } from '@/services/itunes/schema'
+import {
+  normalizeRawPortfolioInput,
+  PortfolioBaseSchema,
+  type PortfolioInput,
+} from '@/services/itunes/schema'
+import { parsePlayStoreInput, type PlayStoreInput } from '@/services/playstore/schema'
 import { validateBranchName } from '@/shared/branch'
 
 export { validateBranchName }
 
-export interface ActionConfig extends PortfolioInput {
+export interface ActionConfig extends PortfolioInput, PlayStoreInput {
+  showDownloads: boolean
   outputDir: string
   targetBranch: string
   commitMessage: string
@@ -74,16 +80,41 @@ export function parseActionConfig(
   env: NodeJS.ProcessEnv = process.env,
   options: ParseActionConfigOptions = {}
 ): ActionConfig {
-  const portfolio = parsePortfolioInput({
-    artistId: getEnvInput(env, 'artist_id'),
-    apps: getEnvInput(env, 'apps'),
-    excludeApps: getEnvInput(env, 'exclude_apps'),
-    countries: getEnvInput(env, 'countries', 'us'),
-    themes: getEnvInput(env, 'themes', 'auto'),
-    title: getEnvInput(env, 'title'),
-    hide: getEnvInput(env, 'hide'),
+  const portfolio = PortfolioBaseSchema.parse(
+    normalizeRawPortfolioInput({
+      artistId: getEnvInput(env, 'artist_id'),
+      apps: getEnvInput(env, 'apps'),
+      excludeApps: getEnvInput(env, 'exclude_apps'),
+      countries: getEnvInput(env, 'countries', 'us'),
+      themes: getEnvInput(env, 'themes', 'auto'),
+      title: getEnvInput(env, 'title'),
+      hide: getEnvInput(env, 'hide'),
+    })
+  )
+
+  const playStore = parsePlayStoreInput({
+    playDeveloper: getEnvInput(env, 'play_developer'),
+    playApps: getEnvInput(env, 'play_apps'),
+    playExcludeApps: getEnvInput(env, 'play_exclude_apps'),
+    playCountry: getEnvInput(env, 'play_country', 'us'),
+    playLang: getEnvInput(env, 'play_lang', 'en'),
   })
 
+  const hasAppStore = Boolean(portfolio.artistId) || portfolio.apps.length > 0
+  const hasPlayStore = Boolean(playStore.playDeveloper) || playStore.playApps.length > 0
+
+  if (!hasAppStore && !hasPlayStore) {
+    throw new z.ZodError([
+      {
+        code: 'custom',
+        path: [],
+        message:
+          'Provide at least one of artistId or apps (App Store), or playDeveloper or playApps (Google Play)',
+      },
+    ])
+  }
+
+  const showDownloads = parseBooleanInput(getEnvInput(env, 'show_downloads', 'false'))
   const outputDir = validateOutputDir(
     getEnvInput(env, 'output_dir', 'dist/appstore-stats'),
     options
@@ -100,6 +131,8 @@ export function parseActionConfig(
 
   return {
     ...portfolio,
+    ...playStore,
+    showDownloads,
     outputDir,
     targetBranch,
     commitMessage,
@@ -136,6 +169,12 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_APPS: flags.apps ?? '',
     INPUT_EXCLUDE_APPS: flags.exclude_apps ?? '',
     INPUT_COUNTRIES: flags.countries ?? 'us',
+    INPUT_PLAY_DEVELOPER: flags.play_developer ?? '',
+    INPUT_PLAY_APPS: flags.play_apps ?? '',
+    INPUT_PLAY_EXCLUDE_APPS: flags.play_exclude_apps ?? '',
+    INPUT_PLAY_COUNTRY: flags.play_country ?? 'us',
+    INPUT_PLAY_LANG: flags.play_lang ?? 'en',
+    INPUT_SHOW_DOWNLOADS: flags.show_downloads ?? 'false',
     INPUT_THEMES: flags.themes ?? 'auto',
     INPUT_TITLE: flags.title ?? '',
     INPUT_HIDE: flags.hide ?? '',

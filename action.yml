@@ -1,5 +1,5 @@
 name: 'App Store README Stats'
-description: 'Generate zero-server Apple App Store Developer Summary SVG cards for your GitHub profile README.'
+description: 'Generate zero-server Apple App Store & Google Play Store Developer Summary SVG cards for your GitHub profile README.'
 author: 'SeungJin051'
 
 branding:
@@ -8,7 +8,7 @@ branding:
 
 inputs:
   artist_id:
-    description: 'Apple developer artistId to automatically collect all shipped apps'
+    description: 'Apple developer artistId to automatically collect all shipped App Store apps'
     required: false
     default: ''
   apps:
@@ -20,9 +20,33 @@ inputs:
     required: false
     default: ''
   countries:
-    description: 'Comma-separated ISO-2 storefront country codes (max 5, e.g. kr,us,jp)'
+    description: 'Comma-separated ISO-2 App Store storefront country codes (max 5, e.g. kr,us,jp)'
     required: false
     default: 'us'
+  play_developer:
+    description: 'Google Play developer numeric ID (dev?id=...) or exact developer name (developer?id=...) to collect shipped Android apps'
+    required: false
+    default: ''
+  play_apps:
+    description: 'Comma-separated Google Play package names (e.g. com.anthropic.claude,ai.perplexity.app.android, max 15)'
+    required: false
+    default: ''
+  play_exclude_apps:
+    description: 'Comma-separated Google Play package names to exclude when using play_developer'
+    required: false
+    default: ''
+  play_country:
+    description: 'Single ISO-2 Google Play country code gl (e.g. us, kr, jp). Google Play metrics are global and never summed across countries'
+    required: false
+    default: 'us'
+  play_lang:
+    description: 'Google Play display language code hl (e.g. en, ko, ja)'
+    required: false
+    default: 'en'
+  show_downloads:
+    description: 'When true, shows Google Play download counts (e.g. 50M+) on Google Play cards. Defaults to false for full symmetry with App Store cards'
+    required: false
+    default: 'false'
   themes:
     description: 'Comma-separated card themes to generate (auto, apple-light, apple-dark, github-dark, transparent)'
     required: false
@@ -36,7 +60,7 @@ inputs:
     required: false
     default: ''
   output_dir:
-    description: 'Local directory where generated appstore-{theme}.svg files are written'
+    description: 'Local directory where generated appstore-{theme}.svg and/or playstore-{theme}.svg files are written'
     required: false
     default: 'dist/appstore-stats'
   target_branch:
@@ -60,7 +84,9 @@ outputs:
   files:
     description: 'Newline-separated list of generated SVG file paths'
   app_count:
-    description: 'Total number of unique App Store apps aggregated'
+    description: 'Total number of unique apps aggregated across enabled stores'
+  play_app_count:
+    description: 'Total number of unique Google Play apps aggregated'
 
 runs:
   using: 'node24'
