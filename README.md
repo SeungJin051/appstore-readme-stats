@@ -29,14 +29,75 @@
 <!-- prettier-ignore -->
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" /><img width="430" alt="Google App Store portfolio card" src="./assets/demo-dock-light.svg" /></picture></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic App Store card" src="./assets/demo-spotlight-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-unified-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-unified-spotlight-light.svg" /><img width="430" alt="Claude Unified App Store and Google Play card" src="./assets/demo-unified-spotlight-light.svg" /></picture></a>
 </p>
 
 <p align="center">
-  <sub><a href="https://apps.apple.com/us/developer/id281956209">Google</a> (<code>artist_id: 281956209</code>) · <a href="https://apps.apple.com/us/app/id6473753684">Claude by Anthropic</a> (<code>apps: 6473753684</code>)</sub>
+  <sub>Portfolio Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · Unified Cross-Platform (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
 Uses Apple's public iTunes Lookup API and public Google Play Store listings inside your own repository's GitHub Actions, committing `495×195` SVG cards (`appstore-*.svg`, `playstore-*.svg`, or unified `mobile-*.svg`) to a separate branch (`appstore-stats`). No external server, no `.p8` key, no Play Console credentials.
+
+## Demos & Themes
+
+Layout adapts automatically by app count: **1 app** renders the product sheet (or cross-store comparison sheet in `unified` mode), **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 3 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI two-app split card" src="./assets/demo-two-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-play-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-play-spotlight-light.svg" /><img width="430" alt="Claude Google Play Store card" src="./assets/demo-play-spotlight-light.svg" /></picture></a>
+  <br />
+  <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a> · Google Play (<code>play_apps: com.anthropic.claude</code>): <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Claude</a></sub>
+</p>
+
+Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG, and `transparent` adapts its text colors to your OS light/dark theme with no card fill. Built-in themes:
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-light.svg" alt="play-light theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-dark.svg" alt="play-dark theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></picture></a>
+</p>
+
+<p align="center">
+  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>play-light</code> · <code>play-dark</code> · <code>transparent</code></sub>
+</p>
+
+To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) and rebuild `dist/index.js` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+<details>
+<summary>Sync with GitHub's theme setting (<code>&lt;picture&gt;</code>)</summary>
+
+If your GitHub theme differs from your OS theme, set `themes: 'apple-light,github-dark'` in the workflow and use:
+
+<!-- prettier-ignore -->
+```html
+<a href="https://github.com/SeungJin051/appstore-readme-stats">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-github-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
+    <img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
+  </picture>
+</a>
+```
+
+</details>
+
+<details>
+<summary>Quick tip: align cards side-by-side (495×195)</summary>
+
+<!-- prettier-ignore -->
+```html
+<p align="center">
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+</p>
+```
+
+</details>
 
 ## Usage
 
@@ -203,67 +264,6 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
     exclude_apps: '999888777'
     countries: 'us,kr'
     title: 'Your Name'
-```
-
-</details>
-
-## Demos & Themes
-
-Layout adapts automatically by app count: **1 app** renders the product sheet (or cross-store comparison sheet in `unified` mode), **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 3 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
-
-<!-- prettier-ignore -->
-<p align="center">
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-unified-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-unified-spotlight-light.svg" /><img width="430" alt="Claude Unified App Store and Google Play card" src="./assets/demo-unified-spotlight-light.svg" /></picture></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI two-app split card" src="./assets/demo-two-light.svg" /></picture></a>
-  <br />
-  <sub>Unified Cross-Platform (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a> · Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
-</p>
-
-Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG, and `transparent` adapts its text colors to your OS light/dark theme with no card fill. Built-in themes:
-
-<!-- prettier-ignore -->
-<p align="center">
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-light.svg" alt="play-light theme" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-dark.svg" alt="play-dark theme" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></picture></a>
-</p>
-
-<p align="center">
-  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>play-light</code> · <code>play-dark</code> · <code>transparent</code></sub>
-</p>
-
-To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) and rebuild `dist/index.js` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-
-<details>
-<summary>Sync with GitHub's theme setting (<code>&lt;picture&gt;</code>)</summary>
-
-If your GitHub theme differs from your OS theme, set `themes: 'apple-light,github-dark'` in the workflow and use:
-
-<!-- prettier-ignore -->
-```html
-<a href="https://github.com/SeungJin051/appstore-readme-stats">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-github-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
-    <img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
-  </picture>
-</a>
-```
-
-</details>
-
-<details>
-<summary>Quick tip: align cards side-by-side (495×195)</summary>
-
-<!-- prettier-ignore -->
-```html
-<p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
-</p>
 ```
 
 </details>

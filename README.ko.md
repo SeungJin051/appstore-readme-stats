@@ -29,14 +29,75 @@
 <!-- prettier-ignore -->
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-dock-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-dock-light.svg" /><img width="430" alt="Google App Store 포트폴리오 카드" src="./assets/demo-dock-light.svg" /></picture></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic App Store 카드" src="./assets/demo-spotlight-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-unified-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-unified-spotlight-light.svg" /><img width="430" alt="Claude 양대 마켓 통합 카드" src="./assets/demo-unified-spotlight-light.svg" /></picture></a>
 </p>
 
 <p align="center">
-  <sub><a href="https://apps.apple.com/us/developer/id281956209">Google</a> (<code>artist_id: 281956209</code>) · <a href="https://apps.apple.com/us/app/id6473753684">Claude by Anthropic</a> (<code>apps: 6473753684</code>)</sub>
+  <sub>포트폴리오 Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · 양대 마켓 통합 (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
 Apple 공개 iTunes Lookup API와 공개 Google Play 스토어 페이지만 사용하며, 본인 레포의 GitHub Actions가 `495×195` SVG 카드(`appstore-*.svg`, `playstore-*.svg` 또는 양대 마켓 통합 `mobile-*.svg`)를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 외부 서버, `.p8` 키, Play Console 인증이 필요 없습니다.
+
+## 데모 및 테마
+
+앱 개수에 따라 레이아웃이 자동 전환됩니다: **1개**는 단일 제품 시트(`unified` 모드에서는 양대 마켓 비교 시트), **2개**는 2열 분할, **3개 이상**은 아이콘 Dock(최대 6개 + `+N`)으로 표시됩니다. 리뷰가 3개 미만인 초기 앱은 `0.0 ★` 대신 `Shipping Since`와 `Latest v{버전}`을 보여줍니다.
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI 2열 분할 카드" src="./assets/demo-two-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-play-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-play-spotlight-light.svg" /><img width="430" alt="Claude Google Play Store 카드" src="./assets/demo-play-spotlight-light.svg" /></picture></a>
+  <br />
+  <sub>2열 분할 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a> · Google Play 단독 (<code>play_apps: com.anthropic.claude</code>): <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Claude</a></sub>
+</p>
+
+기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환하며, `transparent`는 배경 채움 없이 OS 라이트/다크 모드에 맞춰 텍스트 색상을 전환합니다. 기본 제공 테마:
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-light.svg" alt="play-light 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-dark.svg" alt="play-dark 테마" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></picture></a>
+</p>
+
+<p align="center">
+  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>play-light</code> · <code>play-dark</code> · <code>transparent</code></sub>
+</p>
+
+새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts)에 팔레트를 추가하고 `dist/index.js`를 다시 빌드하면 됩니다([CONTRIBUTING.md](CONTRIBUTING.md) 참고).
+
+<details>
+<summary>GitHub 테마 설정에 100% 맞추기 (<code>&lt;picture&gt;</code>)</summary>
+
+OS와 GitHub 테마 설정을 다르게 쓰는 경우 워크플로에 `themes: 'apple-light,github-dark'`를 넣고 아래 코드를 사용하세요:
+
+<!-- prettier-ignore -->
+```html
+<a href="https://github.com/SeungJin051/appstore-readme-stats">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-github-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
+    <img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
+  </picture>
+</a>
+```
+
+</details>
+
+<details>
+<summary>팁: App Store와 Google Play 카드 2열 배치하기 (495×195)</summary>
+
+<!-- prettier-ignore -->
+```html
+<p align="center">
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+</p>
+```
+
+</details>
 
 ## 사용법
 
@@ -203,67 +264,6 @@ App Store 입력(`artist_id` / `apps`) 또는 Google Play 입력(`play_developer
     exclude_apps: '999888777'
     countries: 'kr,us'
     title: 'Your Name'
-```
-
-</details>
-
-## 데모 및 테마
-
-앱 개수에 따라 레이아웃이 자동 전환됩니다: **1개**는 단일 제품 시트(`unified` 모드에서는 양대 마켓 비교 시트), **2개**는 2열 분할, **3개 이상**은 아이콘 Dock(최대 6개 + `+N`)으로 표시됩니다. 리뷰가 3개 미만인 초기 앱은 `0.0 ★` 대신 `Shipping Since`와 `Latest v{버전}`을 보여줍니다.
-
-<!-- prettier-ignore -->
-<p align="center">
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-unified-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-unified-spotlight-light.svg" /><img width="430" alt="Claude 양대 마켓 통합 카드" src="./assets/demo-unified-spotlight-light.svg" /></picture></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI 2열 분할 카드" src="./assets/demo-two-light.svg" /></picture></a>
-  <br />
-  <sub>양대 마켓 통합 (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a> · 2열 분할 (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
-</p>
-
-기본값 `themes: 'auto'`는 SVG 1장으로 `apple-light` ↔ `github-dark`를 자동 전환하며, `transparent`는 배경 채움 없이 OS 라이트/다크 모드에 맞춰 텍스트 색상을 전환합니다. 기본 제공 테마:
-
-<!-- prettier-ignore -->
-<p align="center">
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light 테마" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark 테마" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark 테마" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-light.svg" alt="play-light 테마" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-dark.svg" alt="play-dark 테마" /></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent 테마" /></picture></a>
-</p>
-
-<p align="center">
-  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>play-light</code> · <code>play-dark</code> · <code>transparent</code></sub>
-</p>
-
-새 테마 추가는 [`src/themes/index.ts`](src/themes/index.ts)에 팔레트를 추가하고 `dist/index.js`를 다시 빌드하면 됩니다([CONTRIBUTING.md](CONTRIBUTING.md) 참고).
-
-<details>
-<summary>GitHub 테마 설정에 100% 맞추기 (<code>&lt;picture&gt;</code>)</summary>
-
-OS와 GitHub 테마 설정을 다르게 쓰는 경우 워크플로에 `themes: 'apple-light,github-dark'`를 넣고 아래 코드를 사용하세요:
-
-<!-- prettier-ignore -->
-```html
-<a href="https://github.com/SeungJin051/appstore-readme-stats">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-github-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
-    <img alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-apple-light.svg" />
-  </picture>
-</a>
-```
-
-</details>
-
-<details>
-<summary>팁: App Store와 Google Play 카드 2열 배치하기 (495×195)</summary>
-
-<!-- prettier-ignore -->
-```html
-<p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
-</p>
 ```
 
 </details>
