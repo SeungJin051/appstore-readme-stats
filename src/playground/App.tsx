@@ -3,6 +3,13 @@ import { renderCard } from '@/card/renderCard'
 import { recomputeSummaryFromApps } from '@/services/itunes/aggregator'
 import { HIDE_OPTIONS, MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
 import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
+import {
+  CARD_MODES,
+  mergePortfoliosToUnified,
+  parseAppPairs,
+  type AppPair,
+  type CardMode,
+} from '@/services/unified/merger'
 import { isValidBranchName } from '@/shared/branch'
 import { parseStoreInput } from '@/shared/urlParser'
 import { getThemeAppearance, getThemeLabel, THEME_NAMES, THEMES, type ThemeName } from '@/themes'
@@ -58,6 +65,8 @@ export function App() {
   const [manualPlayCountry, setManualPlayCountry] = useState<string | null>(null)
   const [manualPlayLang, setManualPlayLang] = useState<string | null>(null)
   const [showDownloads, setShowDownloads] = useState(false)
+  const [cardMode, setCardMode] = useState<CardMode>('separate')
+  const [pairAppsInput, setPairAppsInput] = useState('')
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>(
     SAMPLE_PRESETS[0]?.id ?? 'portfolio-dock'
@@ -89,6 +98,17 @@ export function App() {
   )
   const parsedExcluded = parsedExcludeResult.apps
   const parsedPlayExcluded = parsedExcludeResult.playApps
+  const parsedPairAppsState = useMemo<{ pairs: AppPair[]; error: string | null }>(() => {
+    if (!pairAppsInput.trim()) return { pairs: [], error: null }
+    try {
+      return { pairs: parseAppPairs(pairAppsInput), error: null }
+    } catch (err) {
+      return {
+        pairs: [],
+        error: err instanceof Error ? err.message : 'Invalid pair_apps format',
+      }
+    }
+  }, [pairAppsInput])
   const hasInvalidUsername =
     githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
   const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
@@ -178,19 +198,22 @@ export function App() {
     () => SAMPLE_PRESETS.find(p => p.id === activePresetId) ?? SAMPLE_PRESETS[0]!,
     [activePresetId]
   )
-  const isPresetPlayStore = resolveStoreKind(activePreset.summary.store) === 'playstore'
+  const presetStore = resolveStoreKind(activePreset.summary.store)
 
-  const showAppStoreSection = hasAnyExplicitInput ? hasValidLiveIds : !isPresetPlayStore
-  const showPlayStoreSection = hasAnyExplicitInput ? hasValidPlayIds : isPresetPlayStore
+  const showAppStoreSection = hasAnyExplicitInput ? hasValidLiveIds : presetStore !== 'playstore'
+  const showPlayStoreSection = hasAnyExplicitInput ? hasValidPlayIds : presetStore !== 'appstore'
+  const showDualStoreOptions = showAppStoreSection && showPlayStoreSection
 
   const appStorePreviewSummary = useMemo<PortfolioSummary | null>(() => {
     if (!showAppStoreSection) return null
     const rawBase =
       hasValidLiveIds && liveSummary
         ? liveSummary
-        : !isPresetPlayStore
-          ? activePreset.summary
-          : SAMPLE_PRESETS[0]!.summary
+        : presetStore === 'unified' && activePreset.appStoreSummary
+          ? activePreset.appStoreSummary
+          : presetStore === 'appstore'
+            ? activePreset.summary
+            : SAMPLE_PRESETS[0]!.summary
     const excludedSet = new Set(parsedExcluded)
     const filteredApps =
       excludedSet.size > 0
@@ -207,7 +230,8 @@ export function App() {
     showAppStoreSection,
     hasValidLiveIds,
     liveSummary,
-    isPresetPlayStore,
+    presetStore,
+    activePreset.appStoreSummary,
     activePreset.summary,
     parsedExcluded,
     simulateColdStart,
@@ -215,6 +239,10 @@ export function App() {
 
   const playStorePreviewSummary = useMemo<PortfolioSummary | null>(() => {
     if (!showPlayStoreSection) return null
+    const presetPlayBase =
+      presetStore === 'unified' && activePreset.playStoreSummary
+        ? activePreset.playStoreSummary
+        : activePreset.summary
     const rawBase = hasValidPlayIds
       ? buildPlayStorePreviewSummary({
           playDeveloper: parsedInput.playDeveloper,
@@ -222,7 +250,7 @@ export function App() {
           playCountry: effectivePlayCountry,
         })
       : {
-          ...activePreset.summary,
+          ...presetPlayBase,
           countriesQueried: [effectivePlayCountry],
         }
 
@@ -240,17 +268,36 @@ export function App() {
     return applyColdStartSimulation(base, simulateColdStart)
   }, [
     showPlayStoreSection,
+    presetStore,
+    activePreset.playStoreSummary,
+    activePreset.summary,
     hasValidPlayIds,
     parsedInput.playDeveloper,
     parsedInput.playApps,
     effectivePlayCountry,
-    activePreset.summary,
     parsedPlayExcluded,
     simulateColdStart,
   ])
 
+  const unifiedPreviewSummary = useMemo<PortfolioSummary | null>(() => {
+    if (!showDualStoreOptions || !appStorePreviewSummary || !playStorePreviewSummary) {
+      return null
+    }
+    return mergePortfoliosToUnified(appStorePreviewSummary, playStorePreviewSummary, {
+      pairs: parsedPairAppsState.pairs,
+    })
+  }, [
+    showDualStoreOptions,
+    appStorePreviewSummary,
+    playStorePreviewSummary,
+    parsedPairAppsState.pairs,
+  ])
+
   const primaryPreviewSummary =
-    appStorePreviewSummary ?? playStorePreviewSummary ?? activePreset.summary
+    (showDualStoreOptions && cardMode !== 'separate' ? unifiedPreviewSummary : null) ??
+    appStorePreviewSummary ??
+    playStorePreviewSummary ??
+    activePreset.summary
 
   // For live preview of adaptive themes (`auto`, `transparent`), reflect the selected Light/Dark README preview surface directly
   const appStorePreviewSvg = useMemo(
@@ -282,7 +329,27 @@ export function App() {
     [playStorePreviewSummary, selectedTheme, backdrop, customTitle, hideOptions, showDownloads]
   )
 
-  const isDualCardPreview = Boolean(appStorePreviewSvg && playStorePreviewSvg)
+  const unifiedPreviewSvg = useMemo(
+    () =>
+      unifiedPreviewSummary
+        ? renderCard(unifiedPreviewSummary, {
+            theme: selectedTheme,
+            colorScheme: backdrop,
+            title: customTitle.trim() || undefined,
+            hide: hideOptions,
+            showDownloads: false,
+            allowExternalIcons: true,
+          })
+        : null,
+    [unifiedPreviewSummary, selectedTheme, backdrop, customTitle, hideOptions]
+  )
+
+  const showUnifiedCard =
+    showDualStoreOptions &&
+    (cardMode === 'unified' || cardMode === 'both') &&
+    Boolean(unifiedPreviewSvg)
+  const showSeparateCards = !showDualStoreOptions || cardMode === 'separate' || cardMode === 'both'
+  const isDualCardPreview = showSeparateCards && Boolean(appStorePreviewSvg && playStorePreviewSvg)
 
   // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
@@ -347,6 +414,8 @@ export function App() {
       playCountry: effectivePlayCountry,
       playLang: effectivePlayLang,
       showDownloads,
+      cardMode: showDualStoreOptions ? cardMode : ('separate' as const),
+      pairApps: pairAppsInput,
       themes: workflowThemes,
       title: customTitle.trim() || undefined,
       hide: hideOptions,
@@ -357,11 +426,13 @@ export function App() {
       sampleApps: hasAnyExplicitInput ? undefined : activePreset.sampleApps,
       samplePlayDeveloper: hasAnyExplicitInput ? undefined : activePreset.samplePlayDeveloper,
       samplePlayApps: hasAnyExplicitInput ? undefined : activePreset.samplePlayApps,
+      sampleCardMode: hasAnyExplicitInput ? undefined : activePreset.sampleCardMode,
       appLinks: [...appStoreLinks, ...playStoreLinks],
     }
   }, [
     showAppStoreSection,
     showPlayStoreSection,
+    showDualStoreOptions,
     appStorePreviewSummary,
     playStorePreviewSummary,
     hasValidLiveIds,
@@ -382,6 +453,8 @@ export function App() {
     effectivePlayCountry,
     effectivePlayLang,
     showDownloads,
+    cardMode,
+    pairAppsInput,
     workflowThemes,
     customTitle,
     hideOptions,
@@ -392,6 +465,7 @@ export function App() {
     activePreset.sampleApps,
     activePreset.samplePlayDeveloper,
     activePreset.samplePlayApps,
+    activePreset.sampleCardMode,
   ])
 
   const previewAppLinks = useMemo(() => resolveAppLinkEntries(snippetConfig), [snippetConfig])
@@ -625,34 +699,44 @@ export function App() {
             {/* Product Artifact Stage */}
             <div className="mt-12 sm:mt-14 flex flex-col items-center">
               <div
-                className={`w-full ${isDualCardPreview ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center transition-colors duration-200`}
+                className={`w-full ${isDualCardPreview ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center gap-4 transition-colors duration-200`}
                 style={{
                   backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
                 }}
               >
-                <div
-                  className={
-                    isDualCardPreview
-                      ? 'w-full grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
-                      : 'w-full flex justify-center'
-                  }
-                >
-                  {appStorePreviewSvg && (
+                {showUnifiedCard && unifiedPreviewSvg && (
+                  <div className="w-full flex flex-col items-center gap-2">
                     <div
                       className="svg-stage w-full max-w-[495px]"
-                      dangerouslySetInnerHTML={{ __html: appStorePreviewSvg }}
+                      dangerouslySetInnerHTML={{ __html: unifiedPreviewSvg }}
                     />
-                  )}
-                  {playStorePreviewSvg && (
-                    <div
-                      className="svg-stage w-full max-w-[495px]"
-                      dangerouslySetInnerHTML={{ __html: playStorePreviewSvg }}
-                    />
-                  )}
-                </div>
+                  </div>
+                )}
+                {showSeparateCards && (
+                  <div
+                    className={
+                      isDualCardPreview
+                        ? 'w-full grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
+                        : 'w-full flex justify-center'
+                    }
+                  >
+                    {appStorePreviewSvg && (
+                      <div
+                        className="svg-stage w-full max-w-[495px]"
+                        dangerouslySetInnerHTML={{ __html: appStorePreviewSvg }}
+                      />
+                    )}
+                    {playStorePreviewSvg && (
+                      <div
+                        className="svg-stage w-full max-w-[495px]"
+                        dangerouslySetInnerHTML={{ __html: playStorePreviewSvg }}
+                      />
+                    )}
+                  </div>
+                )}
                 {includeAppLinks && previewAppLinks.length > 0 && (
                   <div
-                    className={`mt-2 w-full ${isDualCardPreview ? 'max-w-[920px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
+                    className={`mt-1 w-full ${isDualCardPreview ? 'max-w-[920px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
                   >
                     {previewAppLinks.map(entry => (
                       <a
@@ -702,7 +786,10 @@ export function App() {
                         type="button"
                         id={`preset-${preset.id}`}
                         aria-pressed={active}
-                        onClick={() => setActivePresetId(preset.id)}
+                        onClick={() => {
+                          setActivePresetId(preset.id)
+                          setCardMode(preset.sampleCardMode ?? 'separate')
+                        }}
                         className={`option-chip px-3.5 py-1.5 ${active ? 'option-chip-selected' : ''}`}
                       >
                         {preset.label}
@@ -944,6 +1031,72 @@ export function App() {
                   </div>
                 )}
 
+                {showDualStoreOptions && (
+                  <div className="border-t border-[#ececef] pt-4 space-y-3">
+                    <div>
+                      <span className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-2">
+                        {t.cardModeLabel}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {CARD_MODES.map(mode => {
+                          const selected = cardMode === mode
+                          const label =
+                            mode === 'separate'
+                              ? t.cardModeSeparate
+                              : mode === 'unified'
+                                ? t.cardModeUnified
+                                : t.cardModeBoth
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              id={`card-mode-${mode}`}
+                              aria-pressed={selected}
+                              onClick={() => setCardMode(mode)}
+                              className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium ${selected ? 'option-chip-selected' : ''}`}
+                            >
+                              {label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                        {t.cardModeHint}
+                      </p>
+                    </div>
+
+                    {cardMode !== 'separate' && (
+                      <div>
+                        <label
+                          htmlFor="pair-apps"
+                          className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
+                        >
+                          <span>{t.pairAppsLabel}</span>
+                          <span className="font-normal text-[12px] text-[#6e6e73]">
+                            {t.optionalTag}
+                          </span>
+                        </label>
+                        <input
+                          id="pair-apps"
+                          type="text"
+                          value={pairAppsInput}
+                          onChange={e => setPairAppsInput(e.target.value)}
+                          placeholder={t.pairAppsPlaceholder}
+                          aria-invalid={Boolean(parsedPairAppsState.error)}
+                          className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
+                        />
+                        <p
+                          className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
+                            parsedPairAppsState.error ? 'text-[#b42318]' : 'text-[#6e6e73]'
+                          }`}
+                        >
+                          {parsedPairAppsState.error ? t.invalidPairAppsWarning : t.pairAppsHint}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div>
                     <label
@@ -1045,9 +1198,13 @@ export function App() {
                       const swatchBg =
                         name === 'auto'
                           ? 'linear-gradient(135deg, #ffffff 50%, #0D1117 50%)'
-                          : THEMES[name].bg === 'none'
-                            ? 'repeating-conic-gradient(#d2d2d7 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
-                            : THEMES[name].bg
+                          : name === 'play-light'
+                            ? 'linear-gradient(135deg, #ffffff 55%, #01875f 55%)'
+                            : name === 'play-dark'
+                              ? 'linear-gradient(135deg, #1c1b1f 55%, #34a853 55%)'
+                              : THEMES[name].bg === 'none'
+                                ? 'repeating-conic-gradient(#d2d2d7 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
+                                : THEMES[name].bg
                       return (
                         <button
                           key={name}
@@ -1118,7 +1275,7 @@ export function App() {
                   </button>
                 </div>
 
-                {showPlayStoreSection && (
+                {showPlayStoreSection && !(showDualStoreOptions && cardMode === 'unified') && (
                   <div className="border-t border-[#ececef] pt-4 flex items-start justify-between gap-4">
                     <div>
                       <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f]">

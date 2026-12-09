@@ -38,12 +38,19 @@ export function renderCard(summary: PortfolioSummary, options: RenderCardOptions
       store,
       theme: options.theme,
       colorScheme: options.colorScheme,
-      title: store === 'playstore' ? 'No Google Play Apps Found' : 'No App Store Apps Found',
+      title:
+        store === 'unified'
+          ? 'No Mobile Store Apps Found'
+          : store === 'playstore'
+            ? 'No Google Play Apps Found'
+            : 'No App Store Apps Found',
       message: `No apps found in: ${stores}.`,
       hint:
-        store === 'playstore'
-          ? 'Verify play_developer, play_apps, and play_country.'
-          : 'For regional apps, set countries: kr,us.',
+        store === 'unified'
+          ? 'Verify App Store and Google Play inputs.'
+          : store === 'playstore'
+            ? 'Verify play_developer, play_apps, and play_country.'
+            : 'For regional apps, set countries: kr,us.',
     })
   }
 

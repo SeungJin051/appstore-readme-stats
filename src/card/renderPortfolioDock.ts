@@ -7,7 +7,11 @@ import {
   measureVisualWidth,
   truncateByVisualWidth,
 } from '@/shared/xml'
-import type { RenderLayoutOptions } from './renderSpotlight'
+import {
+  formatCompactPlatformLabel,
+  getStoreLabel,
+  type RenderLayoutOptions,
+} from './renderSpotlight'
 import {
   buildAutoThemeStyle,
   buildProductShadowDef,
@@ -127,7 +131,8 @@ export function renderPortfolioDockCard(
   options: RenderLayoutOptions
 ): string {
   const { theme, darkTheme, isAuto, title, hide, allowExternalIcons } = options
-  const storeLabel = resolveStoreKind(summary.store) === 'playstore' ? 'Google Play' : 'App Store'
+  const store = resolveStoreKind(summary.store)
+  const storeLabel = getStoreLabel(store)
 
   const rightMetaParts: string[] = []
   if (!hide.has('since') && summary.sinceYear) {
@@ -213,7 +218,10 @@ export function renderPortfolioDockCard(
     ].join('')
   }
 
-  const ecosystemLabel = truncateByVisualWidth(summary.platforms.slice(0, 3).join(' · '), 12)
+  const ecosystemLabel =
+    store === 'unified'
+      ? formatCompactPlatformLabel(summary.platforms)
+      : truncateByVisualWidth(summary.platforms.slice(0, 3).join(' · '), 12)
   const ecosystemSvg = `<text class="as-muted" x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
   const ariaLabel = escapeXml(

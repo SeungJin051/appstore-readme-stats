@@ -12,7 +12,14 @@ import {
 describe('themes registry', () => {
   it('exposes auto plus built-in static themes with complete CardTheme tokens and metadata', () => {
     expect(STATIC_THEME_NAMES).toEqual(
-      expect.arrayContaining(['apple-light', 'apple-dark', 'github-dark', 'transparent'])
+      expect.arrayContaining([
+        'apple-light',
+        'apple-dark',
+        'github-dark',
+        'play-light',
+        'play-dark',
+        'transparent',
+      ])
     )
     expect(THEME_NAMES).toContain('auto')
     expect(THEME_NAMES).toEqual(['auto', ...STATIC_THEME_NAMES])
@@ -35,6 +42,10 @@ describe('themes registry', () => {
     expect(getThemeAppearance('auto')).toBe('auto')
     expect(getThemeAppearance('apple-light')).toBe('light')
     expect(getThemeAppearance('github-dark')).toBe('dark')
+    expect(getThemeAppearance('play-light')).toBe('light')
+    expect(getThemeAppearance('play-dark')).toBe('dark')
+    expect(THEMES['play-light'].accent).toBe('#01875f')
+    expect(THEMES['play-dark'].accent).toBe('#34a853')
     expect(THEMES['github-dark'].bg).toBe('#0D1117')
     expect(THEMES.transparent.bg).toBe('none')
   })

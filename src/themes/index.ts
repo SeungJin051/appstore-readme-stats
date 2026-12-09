@@ -73,6 +73,30 @@ export const THEMES = {
     star: '#1d1d1f',
     pillBg: 'rgba(142, 142, 147, 0.16)',
   },
+  'play-light': {
+    label: 'Play Light',
+    appearance: 'light',
+    bg: '#ffffff',
+    border: '#dadce0',
+    title: '#202124',
+    textPrimary: '#202124',
+    textMuted: '#5f6368',
+    accent: '#01875f',
+    star: '#01875f',
+    pillBg: '#f1f3f4',
+  },
+  'play-dark': {
+    label: 'Play Dark',
+    appearance: 'dark',
+    bg: '#202124',
+    border: '#3c4043',
+    title: '#ffffff',
+    textPrimary: '#e8eaed',
+    textMuted: '#9aa0a6',
+    accent: '#34a853',
+    star: '#34a853',
+    pillBg: '#2d2e30',
+  },
 } as const satisfies Record<string, ThemeDefinition>
 
 /**

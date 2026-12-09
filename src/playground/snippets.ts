@@ -6,6 +6,7 @@ import {
   PLAY_LANG_REGEX,
 } from '@/services/playstore/schema'
 import { resolveStoreKind, type StoreKind } from '@/services/types'
+import { parseAppPairs, type CardMode } from '@/services/unified/merger'
 import { isValidBranchName } from '@/shared/branch'
 import { getThemeAppearance, type ThemeName } from '@/themes'
 
@@ -44,6 +45,8 @@ export interface SnippetOptions {
   playCountry?: string
   playLang?: string
   showDownloads?: boolean
+  cardMode?: CardMode
+  pairApps?: string
   themes: ThemeName[]
   title?: string
   hide: HideOption[]
@@ -56,6 +59,7 @@ export interface SnippetOptions {
   sampleApps?: string[]
   samplePlayDeveloper?: string
   samplePlayApps?: string[]
+  sampleCardMode?: CardMode
 }
 
 const MAX_SNIPPET_APP_LINKS = 6
@@ -216,10 +220,16 @@ export function resolveActiveStores(options: SnippetOptions): {
     }
   }
 
+  const hasSampleApp =
+    Boolean(options.sampleArtistId && sanitizeNumericId(options.sampleArtistId)) ||
+    (options.sampleApps ?? []).some(id => sanitizeNumericId(id) !== null)
   const hasSamplePlay =
     Boolean(sanitizePlayDeveloper(options.samplePlayDeveloper)) ||
     (options.samplePlayApps ?? []).some(id => sanitizePlayPackageId(id) !== null)
 
+  if (hasSampleApp && hasSamplePlay) {
+    return { appStore: true, playStore: true }
+  }
   if (hasSamplePlay) {
     return { appStore: false, playStore: true }
   }
@@ -409,8 +419,30 @@ export function buildGitHubQuickLinks(
   }
 }
 
+function resolveEffectiveCardMode(
+  options: SnippetOptions,
+  active: { appStore: boolean; playStore: boolean }
+): CardMode {
+  if (!(active.appStore && active.playStore)) {
+    return 'separate'
+  }
+  return options.cardMode ?? options.sampleCardMode ?? 'separate'
+}
+
+function sanitizePairAppsForYaml(raw?: string): string {
+  if (!raw?.trim()) return ''
+  try {
+    return parseAppPairs(raw)
+      .map(pair => `${pair.appStoreId}=${pair.playAppId}`)
+      .join(',')
+  } catch {
+    return ''
+  }
+}
+
 export function generateWorkflowYaml(options: SnippetOptions): string {
   const active = resolveActiveStores(options)
+  const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const lines: string[] = [
     'name: Update App Store Stats',
     '',
@@ -512,8 +544,16 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     if (playLang !== 'en') {
       lines.push(`          play_lang: '${escapeYamlSingleQuoted(playLang)}'`)
     }
-    if (options.showDownloads) {
+    if (options.showDownloads && effectiveCardMode !== 'unified') {
       lines.push("          show_downloads: 'true'")
+    }
+  }
+
+  if (active.appStore && active.playStore && effectiveCardMode !== 'separate') {
+    lines.push(`          card_mode: '${effectiveCardMode}'`)
+    const safePairs = sanitizePairAppsForYaml(options.pairApps)
+    if (safePairs) {
+      lines.push(`          pair_apps: '${escapeYamlSingleQuoted(safePairs)}'`)
     }
   }
 
@@ -536,11 +576,13 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
 }
 
 function getStorePrefix(store: StoreKind): string {
+  if (store === 'unified') return 'mobile'
   return store === 'playstore' ? 'playstore' : 'appstore'
 }
 
 function getDefaultAltText(options: SnippetOptions, store: StoreKind): string {
   if (options.title?.trim()) return options.title.trim()
+  if (store === 'unified') return 'App Store & Google Play Developer Summary'
   return store === 'playstore' ? 'Google Play Developer Summary' : 'App Store Developer Summary'
 }
 
@@ -570,6 +612,7 @@ function buildSinglePictureLines(
 
 export function generateReadmePictureSnippet(options: SnippetOptions): string {
   const active = resolveActiveStores(options)
+  const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
@@ -584,7 +627,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
       t => t !== 'auto' && t !== 'transparent' && getThemeAppearance(t) === 'light'
     ) ?? 'apple-light'
 
-  if (active.appStore && active.playStore) {
+  if (active.appStore && active.playStore && effectiveCardMode === 'separate') {
     const appPicture = buildSinglePictureLines(
       baseUrl,
       'appstore',
@@ -611,7 +654,8 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     ].join('\n')
   }
 
-  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const singleStore: StoreKind =
+    active.appStore && active.playStore ? 'unified' : active.playStore ? 'playstore' : 'appstore'
   const pictureLines = buildSinglePictureLines(baseUrl, singleStore, lightTheme, darkTheme, options)
 
   if (options.includeAppLinks) {
@@ -634,15 +678,17 @@ export function generateReadmeMarkdownSnippet(
   selectedTheme: ThemeName
 ): string {
   const active = resolveActiveStores(options)
+  const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
 
-  if (active.appStore && active.playStore) {
+  if (active.appStore && active.playStore && effectiveCardMode === 'separate') {
     return generateSideBySideSnippet(options, selectedTheme)
   }
 
-  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const singleStore: StoreKind =
+    active.appStore && active.playStore ? 'unified' : active.playStore ? 'playstore' : 'appstore'
   const prefix = getStorePrefix(singleStore)
   const cardUrl = `${baseUrl}/${prefix}-${selectedTheme}.svg`
   const altText = getDefaultAltText(options, singleStore)
@@ -668,12 +714,13 @@ export function generateSideBySideSnippet(
   selectedTheme: ThemeName = 'auto'
 ): string {
   const active = resolveActiveStores(options)
+  const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
   const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
 
-  if (active.appStore && active.playStore) {
+  if (active.appStore && active.playStore && effectiveCardMode !== 'unified') {
     const appCardUrl = `${baseUrl}/appstore-${selectedTheme}.svg`
     const playCardUrl = `${baseUrl}/playstore-${selectedTheme}.svg`
     const appAlt = escapeHtmlText(getDefaultAltText(options, 'appstore'))
@@ -690,7 +737,8 @@ export function generateSideBySideSnippet(
     ].join('\n')
   }
 
-  const singleStore: StoreKind = active.playStore ? 'playstore' : 'appstore'
+  const singleStore: StoreKind =
+    active.appStore && active.playStore ? 'unified' : active.playStore ? 'playstore' : 'appstore'
   const prefix = getStorePrefix(singleStore)
   const cardUrl = `${baseUrl}/${prefix}-${selectedTheme}.svg`
   const altText = escapeHtmlText(getDefaultAltText(options, singleStore))

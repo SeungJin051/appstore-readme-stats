@@ -343,4 +343,66 @@ describe('playground snippet generators', () => {
     expect(dualPicture).toContain('appstore-github-dark.svg')
     expect(dualPicture).toContain('playstore-github-dark.svg')
   })
+
+  it('generates unified mobile-{theme}.svg and both-mode YAML & README snippets with pair_apps', () => {
+    const unifiedOpts = {
+      githubUsername: 'octocat',
+      apps: ['6473753684'],
+      countries: ['us'],
+      playApps: ['com.anthropic.claude'],
+      playCountry: 'us',
+      cardMode: 'unified' as const,
+      pairApps: '6473753684=com.anthropic.claude',
+      showDownloads: true,
+      themes: ['play-light', 'play-dark'] as const,
+      hide: [],
+      targetBranch: 'appstore-stats',
+    }
+
+    const unifiedYaml = generateWorkflowYaml({
+      ...unifiedOpts,
+      themes: [...unifiedOpts.themes],
+    })
+    expect(unifiedYaml).toContain("card_mode: 'unified'")
+    expect(unifiedYaml).toContain("pair_apps: '6473753684=com.anthropic.claude'")
+    // Unified cards stay 100% symmetrical, so show_downloads is omitted in unified-only mode
+    expect(unifiedYaml).not.toContain('show_downloads:')
+
+    const unifiedMd = generateReadmeMarkdownSnippet(
+      { ...unifiedOpts, themes: [...unifiedOpts.themes] },
+      'auto'
+    )
+    expect(unifiedMd).toContain('mobile-auto.svg')
+    expect(unifiedMd).not.toContain('appstore-auto.svg')
+    expect(unifiedMd).not.toContain('playstore-auto.svg')
+
+    const unifiedPicture = generateReadmePictureSnippet({
+      ...unifiedOpts,
+      themes: [...unifiedOpts.themes],
+    })
+    expect(unifiedPicture).toContain('mobile-play-dark.svg')
+    expect(unifiedPicture).toContain('mobile-play-light.svg')
+
+    const bothOpts = {
+      ...unifiedOpts,
+      cardMode: 'both' as const,
+      themes: ['auto'] as const,
+    }
+    const bothYaml = generateWorkflowYaml({ ...bothOpts, themes: [...bothOpts.themes] })
+    expect(bothYaml).toContain("card_mode: 'both'")
+    expect(bothYaml).toContain("show_downloads: 'true'")
+
+    const bothMd = generateReadmeMarkdownSnippet(
+      { ...bothOpts, themes: [...bothOpts.themes] },
+      'auto'
+    )
+    expect(bothMd).toContain('mobile-auto.svg')
+
+    const bothSideBySide = generateSideBySideSnippet(
+      { ...bothOpts, themes: [...bothOpts.themes] },
+      'auto'
+    )
+    expect(bothSideBySide).toContain('appstore-auto.svg')
+    expect(bothSideBySide).toContain('playstore-auto.svg')
+  })
 })

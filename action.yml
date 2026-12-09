@@ -44,11 +44,19 @@ inputs:
     required: false
     default: 'en'
   show_downloads:
-    description: 'When true, shows Google Play download counts (e.g. 50M+) on Google Play cards. Defaults to false for full symmetry with App Store cards'
+    description: 'When true, shows Google Play download counts (e.g. 50M+) on standalone Google Play cards. Defaults to false for full symmetry with App Store cards'
     required: false
     default: 'false'
+  card_mode:
+    description: 'Card generation mode when both App Store and Google Play are configured: separate (appstore + playstore), unified (single mobile-{theme}.svg), or both'
+    required: false
+    default: 'separate'
+  pair_apps:
+    description: 'Optional comma-separated manual App Store = Google Play pairings for unified mode when app titles differ across stores (e.g. 6473753684=com.anthropic.claude)'
+    required: false
+    default: ''
   themes:
-    description: 'Comma-separated card themes to generate (auto, apple-light, apple-dark, github-dark, transparent)'
+    description: 'Comma-separated card themes to generate (auto, apple-light, apple-dark, github-dark, play-light, play-dark, transparent)'
     required: false
     default: 'auto'
   title:
@@ -60,7 +68,7 @@ inputs:
     required: false
     default: ''
   output_dir:
-    description: 'Local directory where generated appstore-{theme}.svg and/or playstore-{theme}.svg files are written'
+    description: 'Local directory where generated appstore-{theme}.svg, playstore-{theme}.svg, and/or mobile-{theme}.svg files are written'
     required: false
     default: 'dist/appstore-stats'
   target_branch:
@@ -84,9 +92,11 @@ outputs:
   files:
     description: 'Newline-separated list of generated SVG file paths'
   app_count:
-    description: 'Total number of unique apps aggregated across enabled stores'
+    description: 'Total number of unique apps aggregated across enabled stores (deduplicated count in unified mode)'
   play_app_count:
     description: 'Total number of unique Google Play apps aggregated'
+  unified_app_count:
+    description: 'Total number of deduplicated cross-platform apps in the unified mobile card (0 when unified mode is not used)'
 
 runs:
   using: 'node24'

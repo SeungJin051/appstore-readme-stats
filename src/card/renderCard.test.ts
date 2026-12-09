@@ -309,4 +309,158 @@ describe('renderCard (adaptive 495x195 Apple SVG engine)', () => {
     expect(emptyPlaySvg).toContain('Google Play')
     expect(emptyPlaySvg).toContain('No Google Play Apps Found')
   })
+
+  it('renders Unified Cross-Platform Single App comparison sheet, Two-App Split, Portfolio Dock, and empty fallback', () => {
+    // 1. Unified Single App (rated on both stores)
+    const unifiedSingleApp = makeApp({
+      store: 'unified',
+      trackId: 'unified:6473753684:com.anthropic.claude',
+      trackName: 'Claude by Anthropic',
+      artistName: 'Anthropic',
+      primaryGenreName: 'Productivity',
+      weightedRating: 4.8,
+      totalRatings: 1_550_000,
+      platforms: ['iPhone', 'iPad', 'Android'],
+      storeMetrics: {
+        appStore: {
+          rating: 4.9,
+          ratings: 750_000,
+          version: '1.26.0',
+          minimumOsVersion: '17.0',
+        },
+        playStore: {
+          rating: 4.7,
+          ratings: 800_000,
+          version: '1.26.0',
+          minimumOsVersion: '8.0',
+          installsText: '50M+',
+        },
+      },
+    })
+    const singleUnifiedSummary = makeSummary([unifiedSingleApp], {
+      store: 'unified',
+      developerName: 'Anthropic',
+      platforms: ['iPhone', 'iPad', 'Android'],
+      storeCounts: { appStore: 1, playStore: 1, matched: 1 },
+    })
+
+    const singleSvg = renderCard(singleUnifiedSummary, { theme: 'play-light', showDownloads: true })
+    assertValidSvg(singleSvg)
+    expect(singleSvg).toContain('App Store · Google Play')
+    expect(singleSvg).toContain('iOS · Android')
+    expect(singleSvg).toContain('4.9')
+    expect(singleSvg).toContain('750K Ratings')
+    expect(singleSvg).toContain('4.7')
+    expect(singleSvg).toContain('800K Ratings')
+    expect(singleSvg).toContain('Category')
+    // Unified cards stay 100% symmetrical: never show Play-only Downloads even if showDownloads is true
+    expect(singleSvg).not.toContain('Downloads')
+    expect(singleSvg).not.toContain('50M+')
+
+    // 1b. Unified Single App Cold-Start on one store (Google Play has < 3 ratings)
+    const coldPlaySingle = makeApp({
+      ...unifiedSingleApp,
+      storeMetrics: {
+        appStore: {
+          rating: 4.9,
+          ratings: 500,
+          version: '2.0.0',
+          minimumOsVersion: '17.0',
+        },
+        playStore: {
+          rating: 0,
+          ratings: 1,
+          version: '2.0.0',
+          minimumOsVersion: '10.0',
+        },
+      },
+    })
+    const coldSingleSvg = renderCard(
+      makeSummary([coldPlaySingle], {
+        store: 'unified',
+        platforms: ['iPhone', 'Android'],
+      }),
+      { theme: 'play-dark' }
+    )
+    assertValidSvg(coldSingleSvg)
+    expect(coldSingleSvg).toContain('4.9')
+    expect(coldSingleSvg).toContain('Android 10.0+')
+    expect(coldSingleSvg).toContain('Latest v2.0.0')
+
+    // 2. Unified Two-App Split
+    const unifiedSplitSummary = makeSummary(
+      [
+        makeApp({
+          store: 'unified',
+          trackId: 'unified:1:com.a',
+          trackName: 'Perplexity',
+          platforms: ['iPhone', 'iPad', 'Android'],
+          weightedRating: 4.8,
+          totalRatings: 1_200_000,
+        }),
+        makeApp({
+          store: 'unified',
+          trackId: 'com.only.android',
+          trackName: 'DroidWidget',
+          platforms: ['Android'],
+          weightedRating: 4.5,
+          totalRatings: 420,
+          storeMetrics: {
+            playStore: {
+              rating: 4.5,
+              ratings: 420,
+              version: '1.0',
+            },
+          },
+        }),
+      ],
+      {
+        store: 'unified',
+        developerName: 'PerplexityAI',
+        platforms: ['iPhone', 'iPad', 'Android'],
+        storeCounts: { appStore: 1, playStore: 2, matched: 1 },
+      }
+    )
+
+    const splitSvg = renderCard(unifiedSplitSummary, { theme: 'auto' })
+    assertValidSvg(splitSvg)
+    expect(splitSvg).toContain('Platforms')
+    expect(splitSvg).toContain('iOS · Android')
+    expect(splitSvg).toContain('>Android<')
+    expect(splitSvg).toContain('1.2M ratings')
+
+    // 3. Unified Portfolio Dock (3+ apps, keeps iOS · Android even with 4 platforms, ignores showDownloads)
+    const unifiedDockApps = Array.from({ length: 4 }, (_, idx) =>
+      makeApp({
+        store: 'unified',
+        trackId: `unified:${idx}:com.app.${idx}`,
+        trackName: `Unified App ${idx + 1}`,
+        platforms: ['iPhone', 'iPad', 'Mac', 'Android'],
+        installsText: '10M+',
+        minInstalls: 10_000_000,
+      })
+    )
+    const unifiedDockSummary = makeSummary(unifiedDockApps, {
+      store: 'unified',
+      platforms: ['iPhone', 'iPad', 'Mac', 'Android'],
+      totalInstalls: 40_000_000,
+      storeCounts: { appStore: 4, playStore: 4, matched: 4 },
+    })
+
+    const dockSvg = renderCard(unifiedDockSummary, { showDownloads: true })
+    assertValidSvg(dockSvg)
+    expect(dockSvg).toContain('App Store · Google Play')
+    expect(dockSvg).toContain('iOS · Android')
+    expect(dockSvg).toContain('Category')
+    expect(dockSvg).not.toContain('Downloads')
+    expect(dockSvg).not.toContain('40M+')
+
+    // 4. Unified Empty Fallback Card
+    const emptyUnifiedSvg = renderCard(
+      makeSummary([], { store: 'unified', totalApps: 0, apps: [] })
+    )
+    assertValidSvg(emptyUnifiedSvg)
+    expect(emptyUnifiedSvg).toContain('App Store · Google Play')
+    expect(emptyUnifiedSvg).toContain('No Mobile Store Apps Found')
+  })
 })

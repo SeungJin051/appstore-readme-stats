@@ -24,17 +24,28 @@ export interface ErrorCardOptions {
  */
 export function renderErrorCard(options: ErrorCardOptions): string {
   const store = resolveStoreKind(options.store)
-  const storeLabel = store === 'playstore' ? 'Google Play' : 'App Store'
+  const storeLabel =
+    store === 'unified'
+      ? 'App Store · Google Play'
+      : store === 'playstore'
+        ? 'Google Play'
+        : 'App Store'
   const resolved = resolveTheme(options.theme)
   const scheme = options.colorScheme ?? 'auto'
   const theme = scheme === 'dark' && resolved.darkTheme ? resolved.darkTheme : resolved.theme
   const darkTheme = scheme === 'auto' ? resolved.darkTheme : undefined
   const defaultTitle =
-    store === 'playstore' ? 'Google Play Card Unavailable' : 'App Store Card Unavailable'
+    store === 'unified'
+      ? 'Mobile Card Unavailable'
+      : store === 'playstore'
+        ? 'Google Play Card Unavailable'
+        : 'App Store Card Unavailable'
   const defaultHint =
-    store === 'playstore'
-      ? 'Verify play_developer, play_apps, and play_country.'
-      : 'Verify artist_id, apps, and countries (e.g. kr,us).'
+    store === 'unified'
+      ? 'Verify App Store and Google Play inputs.'
+      : store === 'playstore'
+        ? 'Verify play_developer, play_apps, and play_country.'
+        : 'Verify artist_id, apps, and countries (e.g. kr,us).'
   const titleText = escapeXml(truncateByVisualWidth(options.title ?? defaultTitle, 22))
   const messageText = escapeXml(truncateByVisualWidth(options.message, 30))
   const hintText = escapeXml(truncateByVisualWidth(options.hint ?? defaultHint, 34))

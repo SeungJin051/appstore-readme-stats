@@ -59,6 +59,15 @@
 - **App Store 완전 대칭 (`show_downloads: false` 기본값):** App Store 카드와 나란히 배치했을 때 100% 대칭되도록 다운로드 수는 기본 비활성화(`false`)이며, 원하는 경우 `show_downloads: 'true'`로 옵트인 노출한다.
 - **주간 Canary CI:** `.github/workflows/playstore-canary.yml`이 주 1회 라이브 Google Play 파싱 정상 동작을 점검한다.
 
+### Trap F: 크로스플랫폼 통합 카드(`card_mode: 'unified' | 'both'`) 동일 앱 중복 제거 엔진
+
+- App Store와 Google Play에 동시 출시한 동일 앱은 앱 ID 체계(숫자 `trackId` vs 역도메인 패키지명)와 부제 표기가 서로 다르므로, 단순 합산 시 출시 앱 수와 평점이 왜곡된다.
+- **3단계 안전 중복 제거 (`src/services/unified/merger.ts`):**
+  1. **Tier 0 (`pair_apps` 수동 매핑):** 사용자가 명시한 `6473753684=com.anthropic.claude`(순서 무관) 쌍을 최우선으로 병합한다.
+  2. **Tier 1 (1:1 단일 앱 자동 병합):** 양 스토어에 각각 앱이 1개씩만 존재하면 이름 차이와 무관하게 무조건 1장으로 병합하여 양대 마켓 비교 시트(`App Store ★` | `Google Play ★` | `Category`)로 렌더링한다.
+  3. **Tier 2 (충돌 안전 제목 정규화):** `by <개발자명>` 및 부제 구분자(`:`, `-`, `|`, `—`)를 제거한 정규화 키로 1:1 유일 일치하는 쌍만 병합한다. 부분 문자열 포함 매칭을 금지하여 `YouTube` ↔ `YouTube Kids`, `Google` ↔ `Google Maps` 같은 오병합을 원천 차단한다.
+- **공통 지표 대칭 유지 및 아이콘 재사용:** 통합 카드(`mobile-{theme}.svg`)는 `show_downloads`를 항상 무시하고 양 스토어 공통 지표(평점·리뷰 수 가중 합산·플랫폼)만 표시한다. `inlineTopAppIcons`는 이미 유효한 PNG/JPEG Data URI가 채워진 앱 아이콘을 재패치하지 않아 `card_mode: 'both'`에서도 중복 네트워크 요청이 발생하지 않는다.
+
 ## 3. Rate Limit & Safe Branch Publishing Protection
 
 1. **분산 실행 & Batch Lookup:** 각 사용자의 GitHub Actions 러너가 개별 IP에서 일 1회만 실행되므로 공용 서버 IP 차단 문제가 근본적으로 제거된다. 복수 `apps` ID는 콤마로 묶어 국가당 단 1회 요청하며, Google Play는 동시성 제한(3개)과 `Retry-After` 기반 백오프를 적용한다.

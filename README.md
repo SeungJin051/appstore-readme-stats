@@ -36,7 +36,7 @@
   <sub><a href="https://apps.apple.com/us/developer/id281956209">Google</a> (<code>artist_id: 281956209</code>) · <a href="https://apps.apple.com/us/app/id6473753684">Claude by Anthropic</a> (<code>apps: 6473753684</code>)</sub>
 </p>
 
-Uses Apple's public iTunes Lookup API and public Google Play Store listings inside your own repository's GitHub Actions, committing `495×195` SVG cards (`appstore-*.svg` / `playstore-*.svg`) to a separate branch (`appstore-stats`). No external server, no `.p8` key, no Play Console credentials.
+Uses Apple's public iTunes Lookup API and public Google Play Store listings inside your own repository's GitHub Actions, committing `495×195` SVG cards (`appstore-*.svg`, `playstore-*.svg`, or unified `mobile-*.svg`) to a separate branch (`appstore-stats`). No external server, no `.p8` key, no Play Console credentials.
 
 ## Usage
 
@@ -75,6 +75,7 @@ jobs:
           # play_developer: '5700313618786177705'
           # play_apps: 'com.anthropic.claude'
           # play_country: 'us'
+          # card_mode: 'unified' # 'separate' (default), 'unified' (mobile-*.svg), or 'both'
           themes: 'auto'
 ```
 
@@ -87,7 +88,7 @@ Where to find IDs:
 
 ### 2. Wait ~15s for the first run
 
-Committing the workflow triggers it automatically (or click **Actions → Update App Store Stats → Run workflow** manually). After ~15s, `appstore-auto.svg` and/or `playstore-auto.svg` are written to the `appstore-stats` branch (`main` stays untouched).
+Committing the workflow triggers it automatically (or click **Actions → Update App Store Stats → Run workflow** manually). After ~15s, `appstore-auto.svg`, `playstore-auto.svg`, and/or `mobile-auto.svg` are written to the `appstore-stats` branch (`main` stays untouched).
 
 ### 3. Paste into your README
 
@@ -97,7 +98,9 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 [![App Store Stats](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg)](https://github.com/SeungJin051/appstore-readme-stats)
 ```
 
-For **Google Play only**, reference `playstore-auto.svg`. For **App Store + Google Play side-by-side** (identical `495×195` symmetrical cards):
+- **Google Play only**: reference `playstore-auto.svg`.
+- **Unified Cross-Platform (1 card)**: set `card_mode: 'unified'` and reference `mobile-auto.svg` (automatically merges and deduplicates apps published on both App Store & Google Play).
+- **App Store + Google Play side-by-side (2 cards)**: keep default `card_mode: 'separate'` (or `'both'`) and place both symmetrical `495×195` cards side-by-side:
 
 <!-- prettier-ignore -->
 ```html
@@ -121,33 +124,50 @@ Optional: add adaptive `<kbd>` store chips directly underneath (or link the card
 
 ## Options
 
-| Input               | Default                              | Description                                                                            |
-| :------------------ | :----------------------------------- | :------------------------------------------------------------------------------------- |
-| `artist_id`         | `''`                                 | App Store developer ID to fetch all shipped iOS/macOS apps                             |
-| `apps`              | `''`                                 | Comma-separated App Store trackIds (max 15); merged and deduplicated with `artist_id`  |
-| `exclude_apps`      | `''`                                 | Comma-separated App Store trackIds to exclude from `artist_id` (max 50)                |
-| `countries`         | `us`                                 | Up to 5 ISO-2 App Store storefronts (e.g. `kr,us,jp`); first sets locale, ratings sum  |
-| `play_developer`    | `''`                                 | Google Play developer numeric ID (`dev?id=`) or exact name (`developer?id=`)           |
-| `play_apps`         | `''`                                 | Comma-separated Google Play package names (e.g. `com.anthropic.claude`, max 15)        |
-| `play_exclude_apps` | `''`                                 | Comma-separated Google Play package names to exclude from `play_developer` (max 50)    |
-| `play_country`      | `us`                                 | Single ISO-2 Google Play country `gl` (Play metrics are global and never summed)       |
-| `play_lang`         | `en`                                 | Google Play display language `hl` (e.g. `en`, `ko`, `ja`)                              |
-| `show_downloads`    | `false`                              | Show Google Play download counts (`50M+`) on Play cards (`false` = App Store symmetry) |
-| `themes`            | `auto`                               | Comma-separated themes (`appstore-{theme}.svg` / `playstore-{theme}.svg`)              |
-| `title`             | Auto                                 | Custom card header title                                                               |
-| `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                                |
-| `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)                    |
-| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                            |
-| `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                      |
-| `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                                    |
-| `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                         |
+| Input               | Default                              | Description                                                                                                           |
+| :------------------ | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `artist_id`         | `''`                                 | App Store developer ID to fetch all shipped iOS/macOS apps                                                            |
+| `apps`              | `''`                                 | Comma-separated App Store trackIds (max 15); merged and deduplicated with `artist_id`                                 |
+| `exclude_apps`      | `''`                                 | Comma-separated App Store trackIds to exclude from `artist_id` (max 50)                                               |
+| `countries`         | `us`                                 | Up to 5 ISO-2 App Store storefronts (e.g. `kr,us,jp`); first sets locale, ratings sum                                 |
+| `play_developer`    | `''`                                 | Google Play developer numeric ID (`dev?id=`) or exact name (`developer?id=`)                                          |
+| `play_apps`         | `''`                                 | Comma-separated Google Play package names (e.g. `com.anthropic.claude`, max 15)                                       |
+| `play_exclude_apps` | `''`                                 | Comma-separated Google Play package names to exclude from `play_developer` (max 50)                                   |
+| `play_country`      | `us`                                 | Single ISO-2 Google Play country `gl` (Play metrics are global and never summed)                                      |
+| `play_lang`         | `en`                                 | Google Play display language `hl` (e.g. `en`, `ko`, `ja`)                                                             |
+| `show_downloads`    | `false`                              | Show Google Play download counts (`50M+`) on standalone Play cards (`false` = symmetrical)                            |
+| `card_mode`         | `separate`                           | Dual-store mode: `separate` (`appstore`+`playstore`), `unified` (`mobile-*.svg`), or `both`                           |
+| `pair_apps`         | `''`                                 | Manual cross-store app pairings for `unified` mode (e.g. `6473753684=com.anthropic.claude`)                           |
+| `themes`            | `auto`                               | Comma-separated themes (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`) |
+| `title`             | Auto                                 | Custom card header title                                                                                              |
+| `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                                                               |
+| `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)                                                   |
+| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                                                           |
+| `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                                                     |
+| `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                                                                   |
+| `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                                                        |
 
-Provide at least one App Store input (`artist_id` / `apps`) or Google Play input (`play_developer` / `play_apps`), or combine both to generate `appstore-{theme}.svg` and `playstore-{theme}.svg` together.
+Provide at least one App Store input (`artist_id` / `apps`) or Google Play input (`play_developer` / `play_apps`), or combine both to generate separate cards, a single unified `mobile-{theme}.svg`, or `both`.
 
-Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `app_count` (total unique apps aggregated across enabled stores), and `play_app_count` (unique Google Play apps aggregated).
+Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `app_count` (total unique apps aggregated — deduplicated count in `unified` mode), `play_app_count` (unique Google Play apps aggregated), and `unified_app_count` (deduplicated cross-platform app count when `unified` / `both` is enabled).
 
 <details>
 <summary>More workflow examples</summary>
+
+**Unified Cross-Platform Single Card (`mobile-auto.svg` with automatic deduplication):**
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@v1
+  with:
+    artist_id: '1668000336'
+    countries: 'us,kr'
+    play_developer: 'PerplexityAI'
+    play_country: 'us'
+    card_mode: 'unified'
+    # Optional: only needed if app names differ completely across stores
+    # pair_apps: '6473753684=com.anthropic.claude'
+    themes: 'auto'
+```
 
 **Google Play Store only (with optional download counts):**
 
@@ -157,10 +177,10 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
     play_developer: 'PerplexityAI'
     play_country: 'us'
     show_downloads: 'true'
-    themes: 'auto'
+    themes: 'play-light,play-dark'
 ```
 
-**Cross-platform App Store + Google Play (Side-by-Side dual cards):**
+**Cross-platform App Store + Google Play (Side-by-Side dual cards or all 3 with `both`):**
 
 ```yaml
 - uses: SeungJin051/appstore-readme-stats@v1
@@ -169,6 +189,7 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
     countries: 'us,kr'
     play_developer: 'PerplexityAI'
     play_country: 'us'
+    card_mode: 'both'
     themes: 'auto'
 ```
 
@@ -188,14 +209,14 @@ Outputs exposed to downstream workflow steps: `files` (newline-separated paths o
 
 ## Demos & Themes
 
-Layout adapts automatically by app count: **1 app** renders the product sheet, **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 3 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
+Layout adapts automatically by app count: **1 app** renders the product sheet (or cross-store comparison sheet in `unified` mode), **2 apps** render a 2-column split, and **3+ apps** render the icon dock (up to 6 icons + `+N`). Apps with fewer than 3 reviews show `Shipping Since` and `Latest v{version}` instead of `0.0 ★`.
 
 <!-- prettier-ignore -->
 <p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-unified-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-unified-spotlight-light.svg" /><img width="430" alt="Claude Unified App Store and Google Play card" src="./assets/demo-unified-spotlight-light.svg" /></picture></a>
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-two-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-two-light.svg" /><img width="430" alt="Perplexity AI two-app split card" src="./assets/demo-two-light.svg" /></picture></a>
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-play-spotlight-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-play-spotlight-light.svg" /><img width="430" alt="Claude by Anthropic Google Play card" src="./assets/demo-play-spotlight-light.svg" /></picture></a>
   <br />
-  <sub>Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a> · Google Play (<code>play_apps: com.anthropic.claude</code>): <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Claude</a></sub>
+  <sub>Unified Cross-Platform (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a> · Two-App Split (<code>artist_id: 1668000336</code>): <a href="https://apps.apple.com/us/app/id1668000334">Perplexity</a> · <a href="https://apps.apple.com/us/app/id6748622471">Comet</a></sub>
 </p>
 
 Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside one SVG, and `transparent` adapts its text colors to your OS light/dark theme with no card fill. Built-in themes:
@@ -205,11 +226,13 @@ Default `themes: 'auto'` switches between `apple-light` and `github-dark` inside
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-light.svg" alt="apple-light theme" /></a>
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-apple-dark.svg" alt="apple-dark theme" /></a>
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-spotlight-dark.svg" alt="github-dark theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-light.svg" alt="play-light theme" /></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><img width="430" src="./assets/demo-theme-play-dark.svg" alt="play-dark theme" /></a>
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-theme-transparent-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-theme-transparent.svg" /><img width="430" src="./assets/demo-theme-transparent.svg" alt="transparent theme" /></picture></a>
 </p>
 
 <p align="center">
-  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>transparent</code></sub>
+  <sub><code>apple-light</code> · <code>apple-dark</code> · <code>github-dark</code> · <code>play-light</code> · <code>play-dark</code> · <code>transparent</code></sub>
 </p>
 
 To add a theme, edit [`src/themes/index.ts`](src/themes/index.ts) and rebuild `dist/index.js` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -247,9 +270,10 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 
 ## Troubleshooting & FAQ
 
-- **Why are download counts not shown by default?**: Apple's public iTunes Lookup API does not expose download counts (those require private `.p8` credentials). To keep App Store and Google Play cards 100% symmetrical, Google Play download counts are off by default (`show_downloads: 'false'`), and you can opt in with `show_downloads: 'true'` on Google Play cards.
+- **How does `card_mode: 'unified'` prevent duplicate counting of the same app?**: It runs a 3-tier deduplication pipeline: (0) explicit `pair_apps` mappings (`6473753684=com.anthropic.claude`), (1) automatic 1:1 pairing when each store has 1 app, and (2) collision-safe title normalization that strips subtitles (`:`, `-`, `|`, `by <dev>`) while avoiding false merges (e.g. `YouTube` vs `YouTube Kids`). Merged apps keep count-weighted ratings and combined `iOS · Android` platform tags.
+- **Why are download counts not shown by default?**: Apple's public iTunes Lookup API does not expose download counts (those require private `.p8` credentials). To keep App Store, Google Play, and Unified cards 100% symmetrical, Google Play download counts are off by default (`show_downloads: 'false'`), and you can opt in with `show_downloads: 'true'` on standalone Google Play cards.
 - **Why doesn't the Web Builder fetch live Google Play numbers?**: `play.google.com` blocks browser CORS and does not support JSONP. To stay 100% zero-server, the Web Builder previews your layout and generates exact YAML/README snippets, while GitHub Actions fetches real Google Play stats automatically on run.
-- **Broken image**: Check that the `YOUR_USERNAME/YOUR_USERNAME` handle in the URL has no typo (a wrong handle returns 404), the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename (`appstore-*.svg` / `playstore-*.svg`) matches `themes:`.
+- **Broken image**: Check that the `YOUR_USERNAME/YOUR_USERNAME` handle in the URL has no typo (a wrong handle returns 404), the workflow ran once (creating the `appstore-stats` branch), your profile repo is **Public**, and the SVG filename (`appstore-*.svg` / `playstore-*.svg` / `mobile-*.svg`) matches `themes:` and `card_mode:`.
 - **`403 Permission denied`**: Enable **Read and write permissions** in `Settings → Actions → General → Workflow permissions`.
 - **App not found**: App Store defaults to `us` (set `countries: 'kr,us'` for regional apps). Google Play defaults to `play_country: 'us'` (verify exact package ID or developer ID/name).
 - **Old data / cached image / paused cron**: After editing the workflow YAML, commit it or click **Run workflow** on `main` (avoid **Re-run all jobs** on an old run, which re-runs the old commit). Append `?v=2` to the image URL to bypass GitHub's image cache. GitHub pauses `cron` after 60 days of inactivity; re-enable it in the **Actions** tab.
@@ -261,7 +285,7 @@ pnpm install
 pnpm dev       # Web Builder
 pnpm test      # Unit & integration tests
 pnpm generate --artist-id=281956209 --countries=us --themes=auto
-pnpm generate --play-apps=com.anthropic.claude --play-country=us --themes=auto
+pnpm generate --apps=6473753684 --play-apps=com.anthropic.claude --card-mode=unified --themes=auto
 ```
 
 ---

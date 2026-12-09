@@ -41,6 +41,15 @@ export interface PlaygroundCopy {
   playLangLabel: string
   showDownloadsTitle: string
   showDownloadsDesc: string
+  cardModeLabel: string
+  cardModeSeparate: string
+  cardModeUnified: string
+  cardModeBoth: string
+  cardModeHint: string
+  pairAppsLabel: string
+  pairAppsPlaceholder: string
+  pairAppsHint: string
+  invalidPairAppsWarning: string
   customTitleLabel: string
   customTitlePlaceholder: string
   optionalTag: string
@@ -140,6 +149,18 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     showDownloadsTitle: 'Google Play Downloads (Optional)',
     showDownloadsDesc:
       'Off by default for 100% symmetry with App Store cards. Turn on to show Play download counts (e.g. 50M+).',
+    cardModeLabel: 'Cross-Platform Card Mode',
+    cardModeSeparate: 'Separate (2 Cards)',
+    cardModeUnified: 'Unified (1 Card)',
+    cardModeBoth: 'Both',
+    cardModeHint:
+      'Unified merges App Store & Google Play into one mobile-{theme}.svg with automatic same-app deduplication.',
+    pairAppsLabel: 'Pair Apps Across Stores',
+    pairAppsPlaceholder: '6473753684=com.anthropic.claude',
+    pairAppsHint:
+      'Only needed when the same app has completely different names across App Store & Google Play (comma-separated).',
+    invalidPairAppsWarning:
+      'Use AppStoreID=com.package.name pairs separated by commas (e.g. 6473753684=com.anthropic.claude).',
     customTitleLabel: 'Custom Title',
     customTitlePlaceholder: 'Your Name',
     optionalTag: '(optional)',
@@ -171,7 +192,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     step2PermsLink: 'Check Actions permissions ↗',
     step3Title: '3. Embed in your profile README.md',
     step3Desc:
-      'Default 1-line Markdown uses appstore-auto.svg / playstore-auto.svg (adapts automatically to OS dark/light mode). Switch to "GitHub Theme Sync" if your GitHub theme differs from your OS.',
+      'Default 1-line Markdown uses appstore-auto.svg / playstore-auto.svg / mobile-auto.svg (adapts automatically to OS dark/light mode). Switch to "GitHub Theme Sync" if your GitHub theme differs from your OS.',
     step3Link: 'Edit README.md on GitHub ↗',
     tabPicture: 'GitHub Theme Sync (<picture>)',
     tabMarkdown: 'Markdown (1-Line Auto)',
@@ -259,6 +280,17 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     showDownloadsTitle: 'Google Play 다운로드 수 표시 (선택)',
     showDownloadsDesc:
       'App Store 카드와 100% 대칭을 위해 기본값은 Off입니다. On으로 켜면 Play 다운로드 수(예: 50M+)를 표시합니다.',
+    cardModeLabel: '양대 마켓 카드 생성 모드',
+    cardModeSeparate: '분리 생성 (2장)',
+    cardModeUnified: '통합 카드 (1장)',
+    cardModeBoth: '모두 생성 (3장)',
+    cardModeHint:
+      '통합 모드는 동일 앱을 자동 중복 제거하여 App Store · Google Play 통합 카드(mobile-{theme}.svg) 1장으로 합칩니다.',
+    pairAppsLabel: '수동 앱 매핑 (선택)',
+    pairAppsPlaceholder: '6473753684=com.anthropic.claude',
+    pairAppsHint: '양대 마켓의 앱 이름이 완전히 다를 때만 쉼표로 구분해 수동 연결할 수 있습니다.',
+    invalidPairAppsWarning:
+      'AppStore숫자ID=패키지명 형식으로 쉼표 구분 입력해 주세요 (예: 6473753684=com.anthropic.claude).',
     customTitleLabel: '커스텀 타이틀',
     customTitlePlaceholder: '표시할 이름',
     optionalTag: '(선택)',
@@ -289,7 +321,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     step2PermsLink: 'Actions 권한 설정 확인 ↗',
     step3Title: '3. 프로필 README.md에 카드 붙여넣기',
     step3Desc:
-      '기본 1줄 마크다운(appstore-auto.svg / playstore-auto.svg)은 OS 다크/라이트에 자동 반응합니다. OS와 GitHub 테마를 다르게 쓰신다면 "GitHub 테마 연동 (<picture>)" 탭을 선택하세요.',
+      '기본 1줄 마크다운(appstore-auto.svg / playstore-auto.svg / mobile-auto.svg)은 OS 다크/라이트에 자동 반응합니다. OS와 GitHub 테마를 다르게 쓰신다면 "GitHub 테마 연동 (<picture>)" 탭을 선택하세요.',
     step3Link: 'GitHub에서 README 수정하기 ↗',
     tabPicture: 'GitHub 테마 연동 (<picture>)',
     tabMarkdown: 'Markdown (1줄 자동 전환)',

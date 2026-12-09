@@ -1,4 +1,4 @@
-export type StoreKind = 'appstore' | 'playstore'
+export type StoreKind = 'appstore' | 'playstore' | 'unified'
 
 export type ApplePlatform = 'iPhone' | 'iPad' | 'Mac' | 'Vision'
 export type AndroidPlatform = 'Android' | 'WearOS' | 'AndroidTV'
@@ -11,10 +11,23 @@ export const ALL_PLATFORM_ORDER: AppPlatform[] = [
   ...ANDROID_PLATFORM_ORDER,
 ]
 
+export interface StoreAppMetric {
+  rating: number
+  ratings: number
+  version?: string
+  minimumOsVersion?: string
+  installsText?: string
+}
+
+export interface StoreMetricBreakdown {
+  appStore?: StoreAppMetric
+  playStore?: StoreAppMetric
+}
+
 export interface AggregatedApp {
   /** Storefront origin (defaults to 'appstore' when omitted for backward compatibility) */
   store?: StoreKind
-  /** Numeric App Store trackId or Google Play package name (e.g. com.anthropic.claude) */
+  /** Numeric App Store trackId, Google Play package name, or paired unified key */
   trackId: number | string
   trackName: string
   artistName: string
@@ -32,8 +45,16 @@ export interface AggregatedApp {
   installsText?: string
   /** Numeric lower-bound install count from Google Play (used for opt-in portfolio totals) */
   minInstalls?: number
+  /** Per-store breakdown populated when apps from App Store & Google Play are merged in unified mode */
+  storeMetrics?: StoreMetricBreakdown
   platforms: AppPlatform[]
   countriesFound: string[]
+}
+
+export interface UnifiedStoreCounts {
+  appStore: number
+  playStore: number
+  matched: number
 }
 
 export interface PortfolioSummary {
@@ -45,6 +66,8 @@ export interface PortfolioSummary {
   totalRatings: number
   /** Aggregated lower-bound downloads across Google Play apps (rendered only when showDownloads is enabled) */
   totalInstalls?: number
+  /** Store breakdown metadata populated for unified cross-platform portfolios */
+  storeCounts?: UnifiedStoreCounts
   topGenre: string
   platforms: AppPlatform[]
   sinceYear?: number
