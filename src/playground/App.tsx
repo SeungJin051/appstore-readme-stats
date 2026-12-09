@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { renderCard } from '@/card/renderCard'
-import { recomputeSummaryFromApps, type PortfolioSummary } from '@/services/itunes/aggregator'
+import { recomputeSummaryFromApps } from '@/services/itunes/aggregator'
 import { HIDE_OPTIONS, MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
+import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
 import { isValidBranchName } from '@/shared/branch'
-import { parseAppStoreInput } from '@/shared/urlParser'
+import { parseStoreInput } from '@/shared/urlParser'
 import { getThemeAppearance, getThemeLabel, THEME_NAMES, THEMES, type ThemeName } from '@/themes'
 import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
 import { lookupPortfolioInBrowser } from './liveLookup'
-import { SAMPLE_PRESETS } from './presets'
+import { buildPlayStorePreviewSummary, SAMPLE_PRESETS } from './presets'
 import {
   buildGitHubQuickLinks,
   generateReadmeMarkdownSnippet,
@@ -21,9 +22,25 @@ import {
 } from './snippets'
 
 const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
+const POPULAR_PLAY_LANGS = ['en', 'ko', 'ja', 'de', 'fr', 'es'] as const
 
 type BackdropMode = 'light' | 'dark'
 type ReadmeTab = 'markdown' | 'picture' | 'side-by-side'
+
+function applyColdStartSimulation(
+  summary: PortfolioSummary,
+  simulateColdStart: boolean
+): PortfolioSummary {
+  if (!simulateColdStart) {
+    return summary
+  }
+  return {
+    ...summary,
+    totalRatings: 2,
+    weightedRating: 0,
+    apps: summary.apps.map(app => ({ ...app, totalRatings: 1, weightedRating: 0 })),
+  }
+}
 
 export function App() {
   const [lang, setLang] = useState<PlaygroundLang>('en')
@@ -38,6 +55,9 @@ export function App() {
   const [manualCountries, setManualCountries] = useState<string[]>(['us'])
   const [dismissedUrlCountries, setDismissedUrlCountries] = useState<string[]>([])
   const [customCountryInput, setCustomCountryInput] = useState('')
+  const [manualPlayCountry, setManualPlayCountry] = useState<string | null>(null)
+  const [manualPlayLang, setManualPlayLang] = useState<string | null>(null)
+  const [showDownloads, setShowDownloads] = useState(false)
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>(
     SAMPLE_PRESETS[0]?.id ?? 'portfolio-dock'
@@ -62,12 +82,13 @@ export function App() {
   }, [lang])
 
   const t = PLAYGROUND_COPY[lang]
-  const parsedInput = useMemo(() => parseAppStoreInput(urlInput), [urlInput])
+  const parsedInput = useMemo(() => parseStoreInput(urlInput), [urlInput])
   const parsedExcludeResult = useMemo(
-    () => parseAppStoreInput(excludeInput, { maxApps: MAX_EXCLUDE_APPS_INPUT }),
+    () => parseStoreInput(excludeInput, { maxApps: MAX_EXCLUDE_APPS_INPUT }),
     [excludeInput]
   )
   const parsedExcluded = parsedExcludeResult.apps
+  const parsedPlayExcluded = parsedExcludeResult.playApps
   const hasInvalidUsername =
     githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
   const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
@@ -94,7 +115,12 @@ export function App() {
     return list
   }, [effectiveCountries])
 
+  const effectivePlayCountry = manualPlayCountry ?? parsedInput.playCountry ?? 'us'
+  const effectivePlayLang = manualPlayLang ?? parsedInput.playLang ?? 'en'
+
   const hasValidLiveIds = Boolean(parsedInput.artistId) || parsedInput.apps.length > 0
+  const hasValidPlayIds = Boolean(parsedInput.playDeveloper) || parsedInput.playApps.length > 0
+  const hasAnyExplicitInput = hasValidLiveIds || hasValidPlayIds
 
   const lookupKey = useMemo(
     () =>
@@ -152,9 +178,19 @@ export function App() {
     () => SAMPLE_PRESETS.find(p => p.id === activePresetId) ?? SAMPLE_PRESETS[0]!,
     [activePresetId]
   )
+  const isPresetPlayStore = resolveStoreKind(activePreset.summary.store) === 'playstore'
 
-  const previewSummary = useMemo<PortfolioSummary>(() => {
-    const rawBase = hasValidLiveIds && liveSummary ? liveSummary : activePreset.summary
+  const showAppStoreSection = hasAnyExplicitInput ? hasValidLiveIds : !isPresetPlayStore
+  const showPlayStoreSection = hasAnyExplicitInput ? hasValidPlayIds : isPresetPlayStore
+
+  const appStorePreviewSummary = useMemo<PortfolioSummary | null>(() => {
+    if (!showAppStoreSection) return null
+    const rawBase =
+      hasValidLiveIds && liveSummary
+        ? liveSummary
+        : !isPresetPlayStore
+          ? activePreset.summary
+          : SAMPLE_PRESETS[0]!.summary
     const excludedSet = new Set(parsedExcluded)
     const filteredApps =
       excludedSet.size > 0
@@ -166,29 +202,87 @@ export function App() {
         ? rawBase
         : recomputeSummaryFromApps(filteredApps, rawBase)
 
-    if (!simulateColdStart) {
-      return base
-    }
-    return {
-      ...base,
-      totalRatings: 2,
-      weightedRating: 0,
-      apps: base.apps.map(app => ({ ...app, totalRatings: 1, weightedRating: 0 })),
-    }
-  }, [hasValidLiveIds, liveSummary, activePreset.summary, parsedExcluded, simulateColdStart])
+    return applyColdStartSimulation(base, simulateColdStart)
+  }, [
+    showAppStoreSection,
+    hasValidLiveIds,
+    liveSummary,
+    isPresetPlayStore,
+    activePreset.summary,
+    parsedExcluded,
+    simulateColdStart,
+  ])
+
+  const playStorePreviewSummary = useMemo<PortfolioSummary | null>(() => {
+    if (!showPlayStoreSection) return null
+    const rawBase = hasValidPlayIds
+      ? buildPlayStorePreviewSummary({
+          playDeveloper: parsedInput.playDeveloper,
+          playApps: parsedInput.playApps,
+          playCountry: effectivePlayCountry,
+        })
+      : {
+          ...activePreset.summary,
+          countriesQueried: [effectivePlayCountry],
+        }
+
+    const excludedSet = new Set(parsedPlayExcluded)
+    const filteredApps =
+      excludedSet.size > 0
+        ? rawBase.apps.filter(app => !excludedSet.has(String(app.trackId)))
+        : rawBase.apps
+
+    const base: PortfolioSummary =
+      filteredApps.length === rawBase.apps.length
+        ? rawBase
+        : recomputeSummaryFromApps(filteredApps, rawBase)
+
+    return applyColdStartSimulation(base, simulateColdStart)
+  }, [
+    showPlayStoreSection,
+    hasValidPlayIds,
+    parsedInput.playDeveloper,
+    parsedInput.playApps,
+    effectivePlayCountry,
+    activePreset.summary,
+    parsedPlayExcluded,
+    simulateColdStart,
+  ])
+
+  const primaryPreviewSummary =
+    appStorePreviewSummary ?? playStorePreviewSummary ?? activePreset.summary
 
   // For live preview of adaptive themes (`auto`, `transparent`), reflect the selected Light/Dark README preview surface directly
-  const previewSvg = useMemo(
+  const appStorePreviewSvg = useMemo(
     () =>
-      renderCard(previewSummary, {
-        theme: selectedTheme,
-        colorScheme: backdrop,
-        title: customTitle.trim() || undefined,
-        hide: hideOptions,
-        allowExternalIcons: true,
-      }),
-    [previewSummary, selectedTheme, backdrop, customTitle, hideOptions]
+      appStorePreviewSummary
+        ? renderCard(appStorePreviewSummary, {
+            theme: selectedTheme,
+            colorScheme: backdrop,
+            title: customTitle.trim() || undefined,
+            hide: hideOptions,
+            allowExternalIcons: true,
+          })
+        : null,
+    [appStorePreviewSummary, selectedTheme, backdrop, customTitle, hideOptions]
   )
+
+  const playStorePreviewSvg = useMemo(
+    () =>
+      playStorePreviewSummary
+        ? renderCard(playStorePreviewSummary, {
+            theme: selectedTheme,
+            colorScheme: backdrop,
+            title: customTitle.trim() || undefined,
+            hide: hideOptions,
+            showDownloads,
+            allowExternalIcons: true,
+          })
+        : null,
+    [playStorePreviewSummary, selectedTheme, backdrop, customTitle, hideOptions, showDownloads]
+  )
+
+  const isDualCardPreview = Boolean(appStorePreviewSvg && playStorePreviewSvg)
 
   // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
@@ -214,8 +308,29 @@ export function App() {
     return filtered
   }, [appCountryOverrides, effectiveCountries])
 
-  const snippetConfig = useMemo(
-    () => ({
+  const snippetConfig = useMemo(() => {
+    const appStoreLinks =
+      showAppStoreSection && appStorePreviewSummary && (!hasValidLiveIds || Boolean(liveSummary))
+        ? appStorePreviewSummary.apps.map(app => ({
+            store: 'appstore' as const,
+            trackId: app.trackId,
+            trackName: app.trackName,
+            country: activeAppCountryOverrides[String(app.trackId)],
+            countriesFound: app.countriesFound,
+          }))
+        : []
+
+    const playStoreLinks =
+      showPlayStoreSection && playStorePreviewSummary && !hasValidPlayIds
+        ? playStorePreviewSummary.apps.map(app => ({
+            store: 'playstore' as const,
+            trackId: app.trackId,
+            trackName: app.trackName,
+            countriesFound: app.countriesFound,
+          }))
+        : []
+
+    return {
       githubUsername,
       artistId: parsedInput.artistId,
       artistCountry: parsedInput.artistCountry,
@@ -226,48 +341,64 @@ export function App() {
       },
       excludeApps: parsedExcluded,
       countries: effectiveCountries,
+      playDeveloper: parsedInput.playDeveloper,
+      playApps: parsedInput.playApps,
+      playExcludeApps: parsedPlayExcluded,
+      playCountry: effectivePlayCountry,
+      playLang: effectivePlayLang,
+      showDownloads,
       themes: workflowThemes,
       title: customTitle.trim() || undefined,
       hide: hideOptions,
       targetBranch,
       cardLinkTarget,
       includeAppLinks,
-      sampleArtistId: hasValidLiveIds ? undefined : activePreset.sampleArtistId,
-      sampleApps: hasValidLiveIds ? undefined : activePreset.sampleApps,
-      appLinks:
-        hasValidLiveIds && !liveSummary
-          ? []
-          : previewSummary.apps.map(app => ({
-              trackId: app.trackId,
-              trackName: app.trackName,
-              country: activeAppCountryOverrides[String(app.trackId)],
-              countriesFound: app.countriesFound,
-            })),
-    }),
-    [
-      githubUsername,
-      parsedInput.artistId,
-      parsedInput.artistCountry,
-      parsedInput.apps,
-      parsedInput.appCountries,
-      activeAppCountryOverrides,
-      parsedExcluded,
-      effectiveCountries,
-      workflowThemes,
-      customTitle,
-      hideOptions,
-      targetBranch,
-      cardLinkTarget,
-      includeAppLinks,
-      hasValidLiveIds,
-      activePreset.sampleArtistId,
-      activePreset.sampleApps,
-      liveSummary,
-      previewSummary.apps,
-    ]
-  )
+      sampleArtistId: hasAnyExplicitInput ? undefined : activePreset.sampleArtistId,
+      sampleApps: hasAnyExplicitInput ? undefined : activePreset.sampleApps,
+      samplePlayDeveloper: hasAnyExplicitInput ? undefined : activePreset.samplePlayDeveloper,
+      samplePlayApps: hasAnyExplicitInput ? undefined : activePreset.samplePlayApps,
+      appLinks: [...appStoreLinks, ...playStoreLinks],
+    }
+  }, [
+    showAppStoreSection,
+    showPlayStoreSection,
+    appStorePreviewSummary,
+    playStorePreviewSummary,
+    hasValidLiveIds,
+    hasValidPlayIds,
+    hasAnyExplicitInput,
+    liveSummary,
+    githubUsername,
+    parsedInput.artistId,
+    parsedInput.artistCountry,
+    parsedInput.apps,
+    parsedInput.appCountries,
+    parsedInput.playDeveloper,
+    parsedInput.playApps,
+    activeAppCountryOverrides,
+    parsedExcluded,
+    parsedPlayExcluded,
+    effectiveCountries,
+    effectivePlayCountry,
+    effectivePlayLang,
+    showDownloads,
+    workflowThemes,
+    customTitle,
+    hideOptions,
+    targetBranch,
+    cardLinkTarget,
+    includeAppLinks,
+    activePreset.sampleArtistId,
+    activePreset.sampleApps,
+    activePreset.samplePlayDeveloper,
+    activePreset.samplePlayApps,
+  ])
 
   const previewAppLinks = useMemo(() => resolveAppLinkEntries(snippetConfig), [snippetConfig])
+  const appStoreChipLinks = useMemo(
+    () => previewAppLinks.filter(entry => entry.store === 'appstore'),
+    [previewAppLinks]
+  )
 
   const workflowYaml = useMemo(() => generateWorkflowYaml(snippetConfig), [snippetConfig])
   const quickLinks = useMemo(
@@ -286,6 +417,19 @@ export function App() {
 
   const activeReadmeCode =
     readmeTab === 'picture' ? readmeHtml : readmeTab === 'markdown' ? readmeMd : readmeSideBySide
+
+  const playDetectedParts = useMemo(() => {
+    const parts: string[] = []
+    if (parsedInput.playDeveloper) {
+      parts.push(`dev: ${parsedInput.playDeveloper}`)
+    }
+    if (parsedInput.playApps.length > 0) {
+      parts.push(
+        `${parsedInput.playApps.length} ${parsedInput.playApps.length === 1 ? 'package' : 'packages'}`
+      )
+    }
+    return parts
+  }, [parsedInput.playDeveloper, parsedInput.playApps.length])
 
   function handleSelectTheme(theme: ThemeName) {
     setSelectedTheme(theme)
@@ -481,20 +625,34 @@ export function App() {
             {/* Product Artifact Stage */}
             <div className="mt-12 sm:mt-14 flex flex-col items-center">
               <div
-                className="w-full max-w-[620px] rounded-[18px] px-6 py-10 flex flex-col items-center justify-center transition-colors duration-200"
+                className={`w-full ${isDualCardPreview ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center transition-colors duration-200`}
                 style={{
                   backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
                 }}
               >
                 <div
-                  className="svg-stage w-full max-w-[495px]"
-                  dangerouslySetInnerHTML={{ __html: previewSvg }}
-                />
+                  className={
+                    isDualCardPreview
+                      ? 'w-full grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
+                      : 'w-full flex justify-center'
+                  }
+                >
+                  {appStorePreviewSvg && (
+                    <div
+                      className="svg-stage w-full max-w-[495px]"
+                      dangerouslySetInnerHTML={{ __html: appStorePreviewSvg }}
+                    />
+                  )}
+                  {playStorePreviewSvg && (
+                    <div
+                      className="svg-stage w-full max-w-[495px]"
+                      dangerouslySetInnerHTML={{ __html: playStorePreviewSvg }}
+                    />
+                  )}
+                </div>
                 {includeAppLinks && previewAppLinks.length > 0 && (
                   <div
-                    className={`mt-2 w-full max-w-[495px] flex flex-wrap items-center gap-1.5 ${
-                      readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'
-                    }`}
+                    className={`mt-2 w-full ${isDualCardPreview ? 'max-w-[920px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
                   >
                     {previewAppLinks.map(entry => (
                       <a
@@ -524,9 +682,18 @@ export function App() {
                 )}
               </div>
 
+              {hasValidPlayIds && (
+                <p
+                  role="note"
+                  className="mt-3 max-w-[680px] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73]"
+                >
+                  {t.playCorsNotice}
+                </p>
+              )}
+
               {/* Quiet preset & download controls directly below the artifact */}
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                {!hasValidLiveIds &&
+                {!hasAnyExplicitInput &&
                   SAMPLE_PRESETS.map(preset => {
                     const active = preset.id === activePresetId
                     return (
@@ -568,7 +735,7 @@ export function App() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Utility Card 1: App Store Links + How to find ID */}
+              {/* Utility Card 1: App Store & Google Play Links + How to find ID */}
               <div className="store-utility-card flex flex-col justify-between gap-4">
                 <div>
                   <label
@@ -586,7 +753,7 @@ export function App() {
                     value={urlInput}
                     onChange={e => setUrlInput(e.target.value)}
                     placeholder={
-                      'https://apps.apple.com/us/developer/google/id281956209\nhttps://apps.apple.com/us/app/claude-by-anthropic/id6473753684'
+                      'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
                     }
                     className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
                   />
@@ -596,21 +763,29 @@ export function App() {
                     <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
                     <div>• {t.urlsHowToApp}</div>
                     <div>• {t.urlsHowToDev}</div>
+                    <div>• {t.urlsHowToPlay}</div>
                   </div>
                 </div>
 
-                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px]">
-                  {lookupStatus === 'loading' && <span>{t.fetchingLive}</span>}
+                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px] space-y-1">
+                  {lookupStatus === 'loading' && <span className="block">{t.fetchingLive}</span>}
                   {lookupStatus === 'loaded' && liveSummary && (
-                    <span className="text-[#0066cc] font-semibold">
-                      {t.liveLoaded(previewSummary.totalApps)}
+                    <span className="block text-[#0066cc] font-semibold">
+                      {t.liveLoaded(
+                        appStorePreviewSummary?.totalApps ?? primaryPreviewSummary.totalApps
+                      )}
                     </span>
                   )}
                   {lookupStatus === 'error' && (
-                    <span className="text-[#b42318] font-medium">{lookupError}</span>
+                    <span className="block text-[#b42318] font-medium">{lookupError}</span>
+                  )}
+                  {playDetectedParts.length > 0 && (
+                    <span className="block text-[#0066cc] font-semibold">
+                      {t.playDetected(playDetectedParts)}
+                    </span>
                   )}
                   {parsedInput.unrecognized.length > 0 && (
-                    <span className="block mt-1">
+                    <span className="block">
                       {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
                     </span>
                   )}
@@ -658,65 +833,116 @@ export function App() {
                   )}
                 </div>
 
-                <div className="border-t border-[#ececef] pt-4">
-                  <div className="flex items-baseline justify-between gap-2 mb-2.5">
-                    <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
-                      {t.storefrontsLabel}
-                    </span>
-                    <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                      {t.storefrontsLimit(effectiveCountries.length)}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {displayedCountries.map(code => {
-                      const selected = effectiveCountries.includes(code)
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          id={`country-${code}`}
-                          aria-pressed={selected}
-                          onClick={() => toggleCountry(code)}
-                          className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
-                        >
-                          {code}
-                        </button>
-                      )
-                    })}
-                    <div className="inline-flex items-center h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] pl-3 pr-1 gap-1 transition-colors focus-within:border-[#0071e3] focus-within:bg-white">
-                      <input
-                        id="custom-country"
-                        type="text"
-                        maxLength={2}
-                        value={customCountryInput}
-                        onChange={e =>
-                          setCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
-                        }
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault()
-                            handleAddCustomCountry()
+                {showAppStoreSection && (
+                  <div className="border-t border-[#ececef] pt-4">
+                    <div className="flex items-baseline justify-between gap-2 mb-2.5">
+                      <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
+                        {t.storefrontsLabel}
+                      </span>
+                      <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                        {t.storefrontsLimit(effectiveCountries.length)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {displayedCountries.map(code => {
+                        const selected = effectiveCountries.includes(code)
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            id={`country-${code}`}
+                            aria-pressed={selected}
+                            onClick={() => toggleCountry(code)}
+                            className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
+                          >
+                            {code}
+                          </button>
+                        )
+                      })}
+                      <div className="inline-flex items-center h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] pl-3 pr-1 gap-1 transition-colors focus-within:border-[#0071e3] focus-within:bg-white">
+                        <input
+                          id="custom-country"
+                          type="text"
+                          maxLength={2}
+                          value={customCountryInput}
+                          onChange={e =>
+                            setCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
                           }
-                        }}
-                        placeholder={t.customCountryPlaceholder}
-                        aria-label={t.customCountryAria}
-                        className="w-[26px] bg-transparent border-0 outline-none text-center font-mono text-[12px] font-medium uppercase text-[#1d1d1f] placeholder:text-[#8e8e93]"
-                      />
-                      <button
-                        type="button"
-                        id="add-custom-country"
-                        disabled={
-                          effectiveCountries.length >= 5 ||
-                          !/^[a-z]{2}$/i.test(customCountryInput.trim())
-                        }
-                        onClick={handleAddCustomCountry}
-                        className="h-[26px] px-2.5 rounded-full bg-[#e8e8ed] text-[#1d1d1f] text-[12px] font-medium border-0 cursor-pointer transition-colors enabled:bg-[#0066cc] enabled:text-white disabled:opacity-45 disabled:cursor-not-allowed"
-                      >
-                        {t.addCountryBtn}
-                      </button>
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              handleAddCustomCountry()
+                            }
+                          }}
+                          placeholder={t.customCountryPlaceholder}
+                          aria-label={t.customCountryAria}
+                          className="w-[26px] bg-transparent border-0 outline-none text-center font-mono text-[12px] font-medium uppercase text-[#1d1d1f] placeholder:text-[#8e8e93]"
+                        />
+                        <button
+                          type="button"
+                          id="add-custom-country"
+                          disabled={
+                            effectiveCountries.length >= 5 ||
+                            !/^[a-z]{2}$/i.test(customCountryInput.trim())
+                          }
+                          onClick={handleAddCustomCountry}
+                          className="h-[26px] px-2.5 rounded-full bg-[#e8e8ed] text-[#1d1d1f] text-[12px] font-medium border-0 cursor-pointer transition-colors enabled:bg-[#0066cc] enabled:text-white disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          {t.addCountryBtn}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
+
+                {showPlayStoreSection && (
+                  <div className="border-t border-[#ececef] pt-4 space-y-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
+                        {t.playRegionLabel}
+                      </span>
+                      <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                        {t.playRegionHint}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {Array.from(new Set([...POPULAR_COUNTRIES, effectivePlayCountry])).map(
+                        code => {
+                          const selected = effectivePlayCountry === code
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              id={`play-country-${code}`}
+                              aria-pressed={selected}
+                              onClick={() => setManualPlayCountry(code)}
+                              className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
+                            >
+                              {code}
+                            </button>
+                          )
+                        }
+                      )}
+                      <label className="inline-flex items-center gap-1.5 ml-auto text-[12px] text-[#6e6e73]">
+                        <span>{t.playLangLabel}</span>
+                        <select
+                          id="play-lang"
+                          value={effectivePlayLang}
+                          onChange={e => setManualPlayLang(e.target.value)}
+                          className="h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] px-3 font-mono text-[12px] font-medium uppercase text-[#1d1d1f] outline-none cursor-pointer"
+                        >
+                          {Array.from(new Set([...POPULAR_PLAY_LANGS, effectivePlayLang])).map(
+                            code => (
+                              <option key={code} value={code}>
+                                {code}
+                              </option>
+                            )
+                          )}
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div>
@@ -891,6 +1117,29 @@ export function App() {
                     {simulateColdStart ? 'On' : 'Off'}
                   </button>
                 </div>
+
+                {showPlayStoreSection && (
+                  <div className="border-t border-[#ececef] pt-4 flex items-start justify-between gap-4">
+                    <div>
+                      <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f]">
+                        {t.showDownloadsTitle}
+                      </span>
+                      <p className="mt-1 text-[13px] font-normal tracking-[-0.18px] text-[#6e6e73]">
+                        {t.showDownloadsDesc}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      id="toggle-show-downloads"
+                      role="switch"
+                      aria-checked={showDownloads}
+                      onClick={() => setShowDownloads(v => !v)}
+                      className={`option-chip shrink-0 px-4 py-1.5 ${showDownloads ? 'option-chip-selected' : ''}`}
+                    >
+                      {showDownloads ? 'On' : 'Off'}
+                    </button>
+                  </div>
+                )}
 
                 <div>
                   <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
@@ -1121,10 +1370,10 @@ export function App() {
                     </div>
                     {includeAppLinks &&
                       effectiveCountries.length > 1 &&
-                      previewAppLinks.length > 0 && (
+                      appStoreChipLinks.length > 0 && (
                         <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px]">
                           <span className="text-[#999999]">{t.appLinkStoreLabel}</span>
-                          {previewAppLinks.map(entry => {
+                          {appStoreChipLinks.map(entry => {
                             const storeOptions = effectiveCountries.includes(entry.country)
                               ? effectiveCountries
                               : [...effectiveCountries, entry.country]

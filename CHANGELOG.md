@@ -4,6 +4,16 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- **Zero-server Google Play Store support (`playstore-{theme}.svg`)**: Added `play_developer` (numeric `dev?id=` or exact developer name `developer?id=`), `play_apps` (Android package IDs), `play_exclude_apps`, `play_country` (`gl`, single region — never summed across countries), `play_lang` (`hl`), opt-in `show_downloads` (default `false` for 100% symmetry with Apple App Store cards), and `play_app_count` action output.
+- **Side-by-Side dual-store generation**: Providing both App Store and Google Play inputs in a single workflow generates both `appstore-{theme}.svg` and `playstore-{theme}.svg` into `target_branch` in one commit with isolated `fallback_on_error` protection.
+- **Zero-dependency Google Play HTML parser & Safari-safe CDN icon inlining**: Uses `SoftwareApplication` JSON-LD as the primary stable source with graceful `AF_initDataCallback` enrichment (`"Varies with device"` normalization) and rewrites `play-lh.googleusercontent.com` icons to `=s200-rp` (PNG) / `=s200-rj` (JPEG) while strictly rejecting WebP.
+- **Web Builder multi-store support (100% zero-server)**: Unified App Store + Google Play URL/package parser, Google Play sample presets, dual-card side-by-side live layout preview, CORS zero-server notice, `gl`/`hl` selectors, `show_downloads` switch, and automatic Play Store / dual-store Workflow YAML & README snippets.
+- **Weekly Google Play Parser Canary CI**: Added `.github/workflows/playstore-canary.yml` to verify live Google Play parsing weekly.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

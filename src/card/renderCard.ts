@@ -1,5 +1,5 @@
-import type { PortfolioSummary } from '@/services/itunes/aggregator'
 import type { HideOption } from '@/services/itunes/schema'
+import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
 import { resolveTheme, type ThemeName } from '@/themes'
 import { renderErrorCard } from './renderErrorCard'
 import { renderPortfolioDockCard } from './renderPortfolioDock'
@@ -11,6 +11,11 @@ export interface RenderCardOptions {
   colorScheme?: 'auto' | 'light' | 'dark'
   title?: string
   hide?: HideOption[]
+  /**
+   * Opt-in Google Play download count display. Defaults to `false` so Google Play cards stay
+   * 100% symmetrical with Apple App Store cards by default.
+   */
+  showDownloads?: boolean
   /**
    * Defaults to `false` to enforce Guardrail #1 (no external `<image href="https://...">` in README SVGs).
    * Only set to `true` for live client-side browser preview in the static Playground.
@@ -25,14 +30,20 @@ export interface RenderCardOptions {
  * - 3+ apps: Mode B (Portfolio Dock Layout)
  */
 export function renderCard(summary: PortfolioSummary, options: RenderCardOptions = {}): string {
+  const store = resolveStoreKind(summary.store)
+
   if (summary.totalApps === 0 || summary.apps.length === 0) {
     const stores = summary.countriesQueried.map(c => c.toUpperCase()).join(', ') || 'US'
     return renderErrorCard({
+      store,
       theme: options.theme,
       colorScheme: options.colorScheme,
-      title: 'No App Store Apps Found',
+      title: store === 'playstore' ? 'No Google Play Apps Found' : 'No App Store Apps Found',
       message: `No apps found in: ${stores}.`,
-      hint: 'For regional apps, set countries: kr,us.',
+      hint:
+        store === 'playstore'
+          ? 'Verify play_developer, play_apps, and play_country.'
+          : 'For regional apps, set countries: kr,us.',
     })
   }
 
@@ -48,6 +59,7 @@ export function renderCard(summary: PortfolioSummary, options: RenderCardOptions
     isAuto: Boolean(effectiveDarkTheme),
     title: options.title,
     hide,
+    showDownloads: options.showDownloads ?? false,
     allowExternalIcons: options.allowExternalIcons ?? false,
   }
 

@@ -344,4 +344,121 @@ describe('runCardGeneration end-to-end', () => {
     expect(resultEmpty.usedFallback).toBe(true)
     expect(warnings.some(w => /No apps found/i.test(w))).toBe(true)
   })
+
+  it('generates both App Store and Google Play SVGs together in one run and supports Google Play CLI flags', async () => {
+    const cliCfg = parseCliArgs([
+      '--play-developer=Google LLC',
+      '--play-apps=com.anthropic.claude',
+      '--play-country=kr',
+      '--play-lang=ko',
+      '--show-downloads=true',
+    ])
+    expect(cliCfg.playDeveloper).toBe('Google LLC')
+    expect(cliCfg.playApps).toEqual(['com.anthropic.claude'])
+    expect(cliCfg.playCountry).toBe('kr')
+    expect(cliCfg.playLang).toBe('ko')
+    expect(cliCfg.showDownloads).toBe(true)
+
+    const outDir = makeTempDir('dual-cards-')
+    const bareDir = makeTempDir('dual-bare-')
+    execFileSync('git', ['init', '--bare', '-q'], { cwd: bareDir })
+
+    const playHtml = `<!doctype html><html><head><script type="application/ld+json">${JSON.stringify(
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'Claude by Anthropic',
+        applicationCategory: 'PRODUCTIVITY',
+        image: 'https://play-lh.googleusercontent.com/claudeIcon123',
+        author: { '@type': 'Person', name: 'Anthropic PBC' },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: '4.6',
+          ratingCount: '985212',
+        },
+      }
+    )}</script></head><body></body></html>`
+
+    const requestedIconUrls: string[] = []
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.includes('itunes.apple.com/lookup')) {
+        return new Response(
+          JSON.stringify({
+            resultCount: 1,
+            results: [
+              {
+                wrapperType: 'track',
+                kind: 'software',
+                trackId: 6473753684,
+                trackName: 'Claude by Anthropic',
+                artistName: 'Anthropic PBC',
+                primaryGenreName: 'Productivity',
+                artworkUrl100: 'https://is1-ssl.mzstatic.com/100x100bb.png',
+                version: '1.26.0',
+                minimumOsVersion: '18.0',
+                releaseDate: '2024-05-01T00:00:00Z',
+                averageUserRating: 4.8,
+                userRatingCount: 350000,
+                supportedDevices: ['iPhone15Pro-iPhone15Pro'],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      }
+      if (url.includes('play.google.com/store/apps/details')) {
+        return new Response(playHtml, { status: 200, headers: { 'content-type': 'text/html' } })
+      }
+      requestedIconUrls.push(url)
+      return new Response(PNG_BYTES, { status: 200, headers: { 'content-type': 'image/png' } })
+    })
+
+    const config = parseActionConfig(
+      {
+        INPUT_APPS: '6473753684',
+        INPUT_PLAY_APPS: 'com.anthropic.claude',
+        INPUT_THEMES: 'auto',
+        INPUT_OUTPUT_DIR: outDir,
+        INPUT_TARGET_BRANCH: 'appstore-stats',
+      },
+      { allowOutsideCwd: true }
+    )
+
+    const result = await runCardGeneration(config, {
+      fetchImpl: mockFetch as typeof fetch,
+      remoteUrlOverride: bareDir,
+      logger: { info: () => {}, warn: () => {}, error: () => {} },
+    })
+
+    expect(result.usedFallback).toBe(false)
+    expect(result.appStoreSummary?.totalApps).toBe(1)
+    expect(result.playStoreSummary?.totalApps).toBe(1)
+    expect(result.assets.map(a => a.filename)).toEqual(['appstore-auto.svg', 'playstore-auto.svg'])
+    expect(requestedIconUrls).toContain(
+      'https://play-lh.googleusercontent.com/claudeIcon123=s200-rp'
+    )
+
+    const appSvg = readFileSync(path.join(outDir, 'appstore-auto.svg'), 'utf8')
+    const playSvg = readFileSync(path.join(outDir, 'playstore-auto.svg'), 'utf8')
+    expect(XMLValidator.validate(appSvg)).toBe(true)
+    expect(XMLValidator.validate(playSvg)).toBe(true)
+    expect(appSvg).toContain('App Store')
+    expect(playSvg).toContain('Google Play')
+    expect(playSvg).toContain('data:image/png;base64,')
+    expect(playSvg).not.toContain('play-lh.googleusercontent.com')
+
+    const publishedFiles = execFileSync(
+      'git',
+      ['ls-tree', '--name-only', 'refs/heads/appstore-stats'],
+      {
+        cwd: bareDir,
+        encoding: 'utf8',
+      }
+    )
+      .trim()
+      .split('\n')
+      .sort()
+    expect(publishedFiles).toEqual(['appstore-auto.svg', 'playstore-auto.svg'])
+  })
 })

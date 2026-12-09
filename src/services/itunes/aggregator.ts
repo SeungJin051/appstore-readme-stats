@@ -1,4 +1,12 @@
 import {
+  ALL_PLATFORM_ORDER,
+  APPLE_PLATFORM_ORDER,
+  type AggregatedApp,
+  type ApplePlatform,
+  type AppPlatform,
+  type PortfolioSummary,
+} from '@/services/types'
+import {
   ItunesArtistRecordSchema,
   ItunesLookupResponseSchema,
   ItunesSoftwareRecordSchema,
@@ -6,42 +14,12 @@ import {
   type PortfolioInput,
 } from './schema'
 
-export type ApplePlatform = 'iPhone' | 'iPad' | 'Mac' | 'Vision'
+export type { AggregatedApp, ApplePlatform, AppPlatform, PortfolioSummary }
 
-const PLATFORM_ORDER: ApplePlatform[] = ['iPhone', 'iPad', 'Mac', 'Vision']
+const PLATFORM_ORDER: ApplePlatform[] = APPLE_PLATFORM_ORDER
 const MAX_CONCURRENT_REQUESTS = 3
 const ARTIST_LOOKUP_LIMIT = 200
 const MAX_RETRY_AFTER_MS = 5000
-
-export interface AggregatedApp {
-  trackId: number
-  trackName: string
-  artistName: string
-  primaryGenreName: string
-  artworkUrl100: string
-  iconDataUri?: string
-  version: string
-  minimumOsVersion?: string
-  releaseDate?: string
-  releaseYear?: number
-  currentVersionReleaseDate?: string
-  weightedRating: number
-  totalRatings: number
-  platforms: ApplePlatform[]
-  countriesFound: string[]
-}
-
-export interface PortfolioSummary {
-  developerName: string
-  totalApps: number
-  weightedRating: number
-  totalRatings: number
-  topGenre: string
-  platforms: ApplePlatform[]
-  sinceYear?: number
-  countriesQueried: string[]
-  apps: AggregatedApp[]
-}
 
 export interface StorefrontPayload {
   country: string
@@ -259,6 +237,7 @@ export function aggregateStorefrontResults(
   })
 
   const aggregatedApps: AggregatedApp[] = Array.from(appMap.values()).map(acc => ({
+    store: 'appstore',
     trackId: acc.trackId,
     trackName: acc.trackName,
     artistName: acc.artistName,
@@ -281,11 +260,14 @@ export function aggregateStorefrontResults(
   const honorPreferredOrder =
     preferredOrderMap.size > 0 &&
     aggregatedApps.length <= 2 &&
-    aggregatedApps.every(app => preferredOrderMap.has(app.trackId))
+    aggregatedApps.every(app => preferredOrderMap.has(Number(app.trackId)))
 
   aggregatedApps.sort((a, b) => {
     if (honorPreferredOrder) {
-      return (preferredOrderMap.get(a.trackId) ?? 0) - (preferredOrderMap.get(b.trackId) ?? 0)
+      return (
+        (preferredOrderMap.get(Number(a.trackId)) ?? 0) -
+        (preferredOrderMap.get(Number(b.trackId)) ?? 0)
+      )
     }
     if (b.totalRatings !== a.totalRatings) {
       return b.totalRatings - a.totalRatings
@@ -295,19 +277,19 @@ export function aggregateStorefrontResults(
     if (tsDiff !== 0) {
       return tsDiff
     }
-    return a.trackId - b.trackId
+    return Number(a.trackId) - Number(b.trackId)
   })
 
   // Portfolio-wide weighted average using unrounded per-app weighted sums
   let portfolioTotalRatings = 0
   let portfolioWeightedSum = 0
-  const allPlatforms = new Set<ApplePlatform>()
+  const allPlatforms = new Set<AppPlatform>()
   let sinceYear: number | undefined
 
   const genreStats = new Map<string, { count: number; ratings: number; firstSeen: number }>()
 
   aggregatedApps.forEach((app, idx) => {
-    const acc = appMap.get(app.trackId)
+    const acc = appMap.get(Number(app.trackId))
     if (acc) {
       portfolioTotalRatings += acc.totalRatings
       portfolioWeightedSum += acc.ratingWeightedSum
@@ -350,6 +332,7 @@ export function aggregateStorefrontResults(
   const developerName = primaryArtistName ?? aggregatedApps[0]?.artistName ?? 'App Store Developer'
 
   return {
+    store: 'appstore',
     developerName,
     totalApps: aggregatedApps.length,
     weightedRating:
@@ -374,7 +357,9 @@ export function recomputeSummaryFromApps(
 ): PortfolioSummary {
   let totalRatings = 0
   let weightedSum = 0
-  const allPlatforms = new Set<ApplePlatform>()
+  let totalInstalls = 0
+  let hasInstalls = false
+  const allPlatforms = new Set<AppPlatform>()
   let sinceYear: number | undefined
   const genreStats = new Map<string, { count: number; ratings: number; firstSeen: number }>()
 
@@ -382,6 +367,10 @@ export function recomputeSummaryFromApps(
     if (app.totalRatings > 0 && app.weightedRating > 0) {
       totalRatings += app.totalRatings
       weightedSum += app.weightedRating * app.totalRatings
+    }
+    if (typeof app.minInstalls === 'number' && app.minInstalls > 0) {
+      totalInstalls += app.minInstalls
+      hasInstalls = true
     }
     for (const p of app.platforms) {
       allPlatforms.add(p)
@@ -423,8 +412,9 @@ export function recomputeSummaryFromApps(
     totalApps: apps.length,
     weightedRating: totalRatings > 0 ? roundToOneDecimal(weightedSum / totalRatings) : 0,
     totalRatings,
+    totalInstalls: hasInstalls ? totalInstalls : undefined,
     topGenre,
-    platforms: PLATFORM_ORDER.filter(p => allPlatforms.has(p)),
+    platforms: ALL_PLATFORM_ORDER.filter(p => allPlatforms.has(p)),
     sinceYear,
     apps,
   }

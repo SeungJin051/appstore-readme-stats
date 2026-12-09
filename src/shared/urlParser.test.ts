@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseAppStoreInput } from './urlParser'
+import { parseAppStoreInput, parseStoreInput } from './urlParser'
 
 describe('parseAppStoreInput', () => {
   it('extracts country, per-app storefront map, and trackId from Korean and US App Store app URLs', () => {
@@ -70,5 +70,46 @@ describe('parseAppStoreInput', () => {
     const manyIds = Array.from({ length: 20 }, (_, i) => String(10000 + i)).join(', ')
     expect(parseAppStoreInput(manyIds).apps).toHaveLength(15)
     expect(parseAppStoreInput(manyIds, { maxApps: 50 }).apps).toHaveLength(20)
+  })
+})
+
+describe('parseStoreInput (App Store + Google Play)', () => {
+  it('parses Google Play app URLs, numeric dev URLs, named developer URLs, and raw package IDs', () => {
+    const result = parseStoreInput(`
+      https://play.google.com/store/apps/dev?id=5700313618786177705&hl=ko&gl=KR
+      https://play.google.com/store/apps/details?id=com.anthropic.claude
+      com.whatsapp, ai.perplexity.app.android, example.com, photo.png
+    `)
+
+    expect(result.playDeveloper).toBe('5700313618786177705')
+    expect(result.playCountry).toBe('kr')
+    expect(result.playLang).toBe('ko')
+    expect(result.playApps).toEqual([
+      'com.anthropic.claude',
+      'com.whatsapp',
+      'ai.perplexity.app.android',
+    ])
+    expect(result.unrecognized).toEqual(['example.com', 'photo.png'])
+
+    const namedDev = parseStoreInput(
+      'https://play.google.com/store/apps/developer?id=Google+LLC&gl=us&hl=en'
+    )
+    expect(namedDev.playDeveloper).toBe('Google LLC')
+    expect(namedDev.playCountry).toBe('us')
+    expect(namedDev.playLang).toBe('en')
+  })
+
+  it('parses mixed App Store and Google Play URLs together cleanly', () => {
+    const mixed = parseStoreInput(`
+      https://apps.apple.com/kr/app/claude/id6473753684
+      https://play.google.com/store/apps/details?id=com.anthropic.claude&gl=kr&hl=ko
+    `)
+
+    expect(mixed.apps).toEqual(['6473753684'])
+    expect(mixed.countries).toEqual(['kr'])
+    expect(mixed.playApps).toEqual(['com.anthropic.claude'])
+    expect(mixed.playCountry).toBe('kr')
+    expect(mixed.playLang).toBe('ko')
+    expect(mixed.unrecognized).toEqual([])
   })
 })

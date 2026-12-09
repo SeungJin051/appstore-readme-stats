@@ -1,5 +1,5 @@
-import type { PortfolioSummary } from '@/services/itunes/aggregator'
 import { MAX_DOCK_ICONS } from '@/services/itunes/schema'
+import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
 import { MIN_RATINGS_FOR_DISPLAY } from '@/shared/constants'
 import {
   escapeXml,
@@ -32,7 +32,17 @@ function buildPortfolioStats(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): StatColumn[] {
-  const { hide } = options
+  const { hide, showDownloads = false } = options
+  const isPlayStore = resolveStoreKind(summary.store) === 'playstore'
+  const hasOptInDownloads =
+    isPlayStore &&
+    showDownloads &&
+    typeof summary.totalInstalls === 'number' &&
+    summary.totalInstalls > 0
+  const downloadsValue = hasOptInDownloads
+    ? `${formatCompactNumber(summary.totalInstalls ?? 0)}+`
+    : ''
+
   const isColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
   const columns: StatColumn[] = [
     {
@@ -55,7 +65,14 @@ function buildPortfolioStats(
       })
     }
 
-    if (!hide.has('genre')) {
+    if (hasOptInDownloads) {
+      columns.push({
+        caption: 'Downloads',
+        value: downloadsValue,
+      })
+    }
+
+    if (columns.length < 4 && !hide.has('genre')) {
       columns.push({
         caption: 'Category',
         value: truncateByVisualWidth(summary.topGenre, 7.2),
@@ -67,10 +84,17 @@ function buildPortfolioStats(
       })
     }
   } else {
-    columns.push({
-      caption: 'Platforms',
-      value: String(summary.platforms.length),
-    })
+    if (hasOptInDownloads) {
+      columns.push({
+        caption: 'Downloads',
+        value: downloadsValue,
+      })
+    } else {
+      columns.push({
+        caption: 'Platforms',
+        value: String(summary.platforms.length),
+      })
+    }
 
     if (!hide.has('genre')) {
       columns.push({
@@ -96,13 +120,14 @@ function buildPortfolioStats(
 }
 
 /**
- * Mode B: Apple-quiet hairline metric strip + elevated squircle app dock (3+ apps).
+ * Mode B: Quiet hairline metric strip + elevated squircle app dock (3+ apps).
  */
 export function renderPortfolioDockCard(
   summary: PortfolioSummary,
   options: RenderLayoutOptions
 ): string {
   const { theme, darkTheme, isAuto, title, hide, allowExternalIcons } = options
+  const storeLabel = resolveStoreKind(summary.store) === 'playstore' ? 'Google Play' : 'App Store'
 
   const rightMetaParts: string[] = []
   if (!hide.has('since') && summary.sinceYear) {
@@ -192,7 +217,7 @@ export function renderPortfolioDockCard(
   const ecosystemSvg = `<text class="as-muted" x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
   const ariaLabel = escapeXml(
-    `${displayOwner} App Store portfolio — ${summary.totalApps} shipped apps`
+    `${displayOwner} ${storeLabel} portfolio — ${summary.totalApps} shipped apps`
   )
 
   return [
@@ -201,7 +226,7 @@ export function renderPortfolioDockCard(
     isAuto ? buildAutoThemeStyle(theme, darkTheme) : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
-    `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">App Store</text>`,
+    `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${storeLabel}</text>`,
     `<text class="as-title" x="24" y="46" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${displayName}</text>`,
     `<text class="as-muted" x="471" y="45" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${rightMeta}</text>`,
     `<line class="as-line" x1="24" y1="59" x2="471" y2="59" stroke="${theme.border}" stroke-width="1"/>`,

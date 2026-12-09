@@ -278,4 +278,69 @@ describe('playground snippet generators', () => {
       '<a href="https://apps.apple.com/kr/app/id6754769898"><kbd>&ensp;동리미 ↗&ensp;</kbd></a>'
     )
   })
+
+  it('generates Google Play-only and dual App Store + Google Play workflow YAML and README snippets', () => {
+    const playOnlyOpts = {
+      githubUsername: 'octocat',
+      apps: [],
+      countries: ['us'],
+      playDeveloper: '5700313618786177705',
+      playApps: ['com.anthropic.claude'],
+      playCountry: 'kr',
+      playLang: 'ko',
+      showDownloads: false,
+      themes: ['auto'] as const,
+      hide: [],
+      targetBranch: 'appstore-stats',
+      cardLinkTarget: 'appstore' as const,
+      includeAppLinks: true,
+    }
+
+    const playYamlDefault = generateWorkflowYaml({
+      ...playOnlyOpts,
+      themes: [...playOnlyOpts.themes],
+    })
+    expect(playYamlDefault).toContain("play_developer: '5700313618786177705'")
+    expect(playYamlDefault).toContain("play_apps: 'com.anthropic.claude'")
+    expect(playYamlDefault).toContain("play_country: 'kr'")
+    expect(playYamlDefault).toContain("play_lang: 'ko'")
+    expect(playYamlDefault).not.toContain('show_downloads')
+    expect(playYamlDefault).not.toContain('artist_id:')
+
+    const playYamlWithDownloads = generateWorkflowYaml({
+      ...playOnlyOpts,
+      showDownloads: true,
+      themes: [...playOnlyOpts.themes],
+    })
+    expect(playYamlWithDownloads).toContain("show_downloads: 'true'")
+
+    const playMd = generateReadmeMarkdownSnippet(
+      { ...playOnlyOpts, themes: [...playOnlyOpts.themes] },
+      'auto'
+    )
+    expect(playMd).toContain('playstore-auto.svg')
+    expect(playMd).toContain('https://play.google.com/store/apps/dev?id=5700313618786177705')
+    expect(playMd).toContain('https://play.google.com/store/apps/details?id=com.anthropic.claude')
+
+    // Dual-store side-by-side snippet emits both appstore and playstore SVGs without placeholder comment
+    const dualSideBySide = generateSideBySideSnippet(
+      {
+        ...playOnlyOpts,
+        apps: ['6473753684'],
+        themes: ['auto'],
+      },
+      'auto'
+    )
+    expect(dualSideBySide).toContain('appstore-auto.svg')
+    expect(dualSideBySide).toContain('playstore-auto.svg')
+    expect(dualSideBySide).not.toContain('Place a second 495x195')
+
+    const dualPicture = generateReadmePictureSnippet({
+      ...playOnlyOpts,
+      apps: ['6473753684'],
+      themes: ['apple-light', 'github-dark'],
+    })
+    expect(dualPicture).toContain('appstore-github-dark.svg')
+    expect(dualPicture).toContain('playstore-github-dark.svg')
+  })
 })
