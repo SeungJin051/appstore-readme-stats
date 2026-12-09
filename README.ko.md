@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SeungJin051/appstore-readme-stats/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues"><img alt="Issues" src="https://github.com/SeungJin051/appstore-readme-stats/issues?color=0066cc" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats/issues"><img alt="Issues" src="https://img.shields.io/github/issues/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
   <a href="https://github.com/SeungJin051/appstore-readme-stats/pulls"><img alt="Pull Requests" src="https://img.shields.io/github/issues-pr/SeungJin051/appstore-readme-stats?color=0066cc" /></a>
 </p>
 
