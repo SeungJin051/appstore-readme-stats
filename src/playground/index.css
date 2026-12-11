@@ -1,27 +1,24 @@
 @import 'tailwindcss';
 
 :root {
-  /* Apple Design System Tokens */
+  /* Apple HIG Studio Tokens */
   --color-primary: #0066cc;
+  --color-primary-hover: #0055b3;
   --color-primary-focus: #0071e3;
   --color-primary-on-dark: #2997ff;
 
   --color-canvas: #ffffff;
   --color-canvas-parchment: #f5f5f7;
-  --color-surface-pearl: #fafafc;
-  --color-surface-tile-1: #272729;
-  --color-surface-tile-2: #2a2a2c;
-  --color-surface-tile-3: #252527;
-  --color-surface-black: #000000;
+  --color-surface-subtle: #fafafc;
+  --color-surface-elevated: #ffffff;
+  --color-surface-code: #161b22;
 
   --color-ink: #1d1d1f;
-  --color-ink-muted-80: #333333;
-  --color-ink-muted-48: #6e6e73;
-  --color-body-on-dark: #ffffff;
-  --color-body-muted: #cccccc;
+  --color-ink-secondary: #424245;
+  --color-ink-muted: #6e6e73;
 
-  --color-hairline: #e0e0e0;
-  --color-divider-soft: rgba(0, 0, 0, 0.04);
+  --color-hairline: rgba(0, 0, 0, 0.09);
+  --color-hairline-strong: rgba(0, 0, 0, 0.14);
 
   --font-display:
     'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
@@ -39,12 +36,12 @@ html {
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--color-canvas);
+  background-color: var(--color-canvas-parchment);
   color: var(--color-ink);
   font-family: var(--font-text);
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.47;
-  letter-spacing: -0.374px;
+  letter-spacing: -0.22px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -53,53 +50,129 @@ body {
   font-family: var(--font-display);
 }
 
-/* Global Nav (44px pure black) */
-.apple-global-nav {
-  background-color: var(--color-surface-black);
-  height: 44px;
-  color: var(--color-body-on-dark);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.12px;
-}
-
-/* Frosted Sub-Nav (52px parchment 80% + backdrop blur) */
-.apple-sub-nav {
-  background-color: rgba(245, 245, 247, 0.8);
+/* Single Frosted Apple Studio Navbar (56px) */
+.studio-nav {
+  background-color: rgba(255, 255, 255, 0.84);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  height: 52px;
+  border-bottom: 1px solid var(--color-hairline);
+  height: 56px;
 }
 
-/* Store Utility Card (18px radius, 1px hairline, 24px padding, zero card shadow) */
-.store-utility-card {
-  background-color: var(--color-canvas);
+/* Elevated Studio Panel */
+.studio-panel {
+  background-color: var(--color-surface-elevated);
   border: 1px solid var(--color-hairline);
-  border-radius: 18px;
-  padding: 24px;
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
-/* Configurator Option Chip (pill, inset focus blue ring when selected — zero layout shift) */
+/* Compact Segmented Control (Apple macOS / iOS style) */
+.apple-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background-color: rgba(118, 118, 128, 0.12);
+  gap: 2px;
+}
+
+.apple-segmented-btn {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.15px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.apple-segmented-btn:hover {
+  color: var(--color-ink);
+}
+
+.apple-segmented-btn-active {
+  background-color: #ffffff;
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+/* Authentic iOS Toggle Switch Track */
+.ios-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: rgba(120, 120, 128, 0.28);
+  transition: background-color 180ms ease;
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 0;
+  padding: 2px;
+}
+
+.ios-switch[aria-checked='true'] {
+  background-color: #0071e3;
+}
+
+.ios-switch-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-switch[aria-checked='true'] .ios-switch-thumb {
+  transform: translateX(16px);
+}
+
+.ios-switch:focus-visible {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: 2px;
+}
+
+/* Configurator Option Chip */
 .option-chip {
   border-radius: 9999px;
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-hairline-strong);
   background-color: var(--color-canvas);
-  color: var(--color-ink);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.29;
-  letter-spacing: -0.224px;
+  color: var(--color-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.15px;
   transition:
     transform 120ms ease,
     border-color 120ms ease,
-    box-shadow 120ms ease;
+    background-color 120ms ease,
+    color 120ms ease;
   cursor: pointer;
 }
 
+.option-chip:hover {
+  border-color: rgba(0, 0, 0, 0.28);
+  color: var(--color-ink);
+}
+
 .option-chip:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .option-chip:focus-visible {
@@ -109,8 +182,9 @@ body {
 
 .option-chip-selected {
   border-color: var(--color-primary-focus);
-  box-shadow: inset 0 0 0 1px var(--color-primary-focus);
+  background-color: rgba(0, 113, 227, 0.08);
   color: var(--color-primary);
+  font-weight: 600;
 }
 
 /* Primary Blue Pill CTA */
@@ -118,22 +192,35 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   border-radius: 9999px;
   background-color: var(--color-primary);
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.29;
-  letter-spacing: -0.224px;
-  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.15px;
+  padding: 8px 16px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition:
+    background-color 140ms ease,
+    transform 120ms ease;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary-pill:hover {
+  background-color: var(--color-primary-hover);
 }
 
 .btn-primary-pill:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
+}
+
+.btn-primary-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-primary-pill:focus-visible {
@@ -141,27 +228,42 @@ body {
   outline-offset: 2px;
 }
 
-/* Secondary Ghost Blue Pill */
+/* Secondary Subtle Pill */
 .btn-secondary-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   border-radius: 9999px;
-  background-color: transparent;
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.29;
-  letter-spacing: -0.224px;
-  padding: 9px 20px;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  border: 1px solid var(--color-hairline-strong);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.15px;
+  padding: 7px 14px;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 120ms ease;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-secondary-pill:hover {
+  background-color: var(--color-canvas-parchment);
+  border-color: rgba(0, 0, 0, 0.25);
 }
 
 .btn-secondary-pill:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
+}
+
+.btn-secondary-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-secondary-pill:focus-visible {
@@ -169,57 +271,64 @@ body {
   outline-offset: 2px;
 }
 
-/* Pearl Secondary Capsule Button */
-.btn-pearl-capsule {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 11px;
-  background-color: var(--color-surface-pearl);
-  color: var(--color-ink-muted-80);
-  border: 3px solid var(--color-divider-soft);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.29;
-  letter-spacing: -0.224px;
-  padding: 8px 14px;
-  cursor: pointer;
-  transition: transform 120ms ease;
-}
-
-.btn-pearl-capsule:active {
-  transform: scale(0.95);
-}
-
-.btn-pearl-capsule:focus-visible {
-  outline: 2px solid var(--color-primary-focus);
-  outline-offset: 2px;
-}
-
-/* Pill / Rounded Input */
+/* Clean Apple Input */
 .apple-input {
   width: 100%;
-  background-color: var(--color-canvas);
+  background-color: var(--color-surface-subtle);
   color: var(--color-ink);
-  border: 1px solid rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: 10px;
   font-family: var(--font-text);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 400;
   line-height: 1.43;
-  letter-spacing: -0.224px;
+  letter-spacing: -0.15px;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.apple-input:hover {
+  border-color: rgba(0, 0, 0, 0.24);
 }
 
 .apple-input:focus {
-  outline: 2px solid var(--color-primary-focus);
-  outline-offset: -1px;
+  outline: none;
+  background-color: #ffffff;
+  border-color: var(--color-primary-focus);
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
 }
 
-/* Product preview frame */
+/* Bento SVG Stage: fills its container cleanly (NO forced 495px cap so 868px wide cards span 100%!) */
 .svg-stage svg {
   display: block;
   width: 100%;
-  max-width: 495px;
   height: auto;
+}
+
+/* Subtle dark scrollbar for code blocks */
+.code-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.code-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.code-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.code-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
+.code-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.34);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -228,7 +337,6 @@ body {
   }
   .btn-primary-pill:active,
   .btn-secondary-pill:active,
-  .btn-pearl-capsule:active,
   .option-chip:active {
     transform: none;
   }

@@ -97,6 +97,7 @@ const SAMPLE_GITHUB_STATS: GitHubStatsSummary = {
 
 type BackdropMode = 'light' | 'dark'
 type ReadmeTab = 'markdown' | 'picture' | 'side-by-side'
+type ModuleTab = 'header' | 'github' | 'stack' | 'web' | 'media' | 'stores'
 
 function applyColdStartSimulation(
   summary: PortfolioSummary,
@@ -113,15 +114,45 @@ function applyColdStartSimulation(
   }
 }
 
+function IosSwitch({
+  id,
+  checked,
+  label,
+  onToggle,
+}: {
+  id?: string
+  checked: boolean
+  label: string
+  onToggle: () => void
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={e => {
+        e.stopPropagation()
+        onToggle()
+      }}
+      className="ios-switch"
+    >
+      <span className="ios-switch-thumb" />
+    </button>
+  )
+}
+
 export function App() {
   const [lang, setLang] = useState<PlaygroundLang>('en')
+  const [activeTab, setActiveTab] = useState<ModuleTab>('header')
 
-  // Apple Bento README Kit module toggles
+  // Apple Bento README Kit module toggles (default: balanced 2-column Mobile + Bento kit)
   const [includeHeader, setIncludeHeader] = useState(true)
   const [includeGitHubStats, setIncludeGitHubStats] = useState(true)
   const [includeTechStack, setIncludeTechStack] = useState(true)
-  const [includeMedia, setIncludeMedia] = useState(false)
   const [includeWebProjects, setIncludeWebProjects] = useState(false)
+  const [includeMedia, setIncludeMedia] = useState(false)
   const [includeStoreCards, setIncludeStoreCards] = useState(true)
 
   // Profile Header fields
@@ -155,6 +186,7 @@ export function App() {
   const [webProjectsInput, setWebProjectsInput] = useState<string>(WEB_PRESETS.dual)
   const [webLayout, setWebLayout] = useState<WebProjectLayout>('card')
 
+  // Store & Shared settings
   const [urlInput, setUrlInput] = useState('')
   const [excludeInput, setExcludeInput] = useState('')
   const [githubUsername, setGithubUsername] = useState('')
@@ -169,18 +201,15 @@ export function App() {
   const [manualPlayCountry, setManualPlayCountry] = useState<string | null>(null)
   const [manualPlayLang, setManualPlayLang] = useState<string | null>(null)
   const [showDownloads, setShowDownloads] = useState(false)
-  const [cardMode, setCardMode] = useState<CardMode>('unified')
+  const [cardMode, setCardMode] = useState<CardMode>('separate')
   const [pairAppsInput, setPairAppsInput] = useState('')
   const [simulateColdStart, setSimulateColdStart] = useState(false)
-  const [activePresetId, setActivePresetId] = useState<string>(
-    SAMPLE_PRESETS[0]?.id ?? 'portfolio-dock'
-  )
+  const [activePresetId, setActivePresetId] = useState<string>('unified-claude')
   const [readmeTab, setReadmeTab] = useState<ReadmeTab>('markdown')
   const [cardLinkTarget, setCardLinkTarget] = useState<CardLinkTarget>('repo')
   const [includeAppLinks, setIncludeAppLinks] = useState(false)
   const [appCountryOverrides, setAppCountryOverrides] = useState<Record<string, string>>({})
 
-  // Keyed async lookup state so setState is never called synchronously inside useEffect
   const [lookupState, setLookupState] = useState<{
     key: string
     status: 'loaded' | 'error'
@@ -213,55 +242,41 @@ export function App() {
       }
     }
   }, [pairAppsInput])
-  const hasInvalidUsername =
-    githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
-  const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch)
-
-  const effectiveCountries = useMemo(() => {
-    const activeUrlCountries = parsedInput.countries.filter(c => !dismissedUrlCountries.includes(c))
-    const merged: string[] = []
-    for (const c of [...activeUrlCountries, ...manualCountries]) {
-      const normalized = c.toLowerCase()
-      if (/^[a-z]{2}$/.test(normalized) && !merged.includes(normalized) && merged.length < 5) {
-        merged.push(normalized)
-      }
-    }
-    return merged.length > 0 ? merged : ['us']
-  }, [parsedInput.countries, dismissedUrlCountries, manualCountries])
-
-  const displayedCountries = useMemo(() => {
-    const list: string[] = [...POPULAR_COUNTRIES]
-    for (const code of effectiveCountries) {
-      if (!list.includes(code)) {
-        list.push(code)
-      }
-    }
-    return list
-  }, [effectiveCountries])
-
-  const effectivePlayCountry = manualPlayCountry ?? parsedInput.playCountry ?? 'us'
-  const effectivePlayLang = manualPlayLang ?? parsedInput.playLang ?? 'en'
 
   const hasValidLiveIds = Boolean(parsedInput.artistId) || parsedInput.apps.length > 0
   const hasValidPlayIds = Boolean(parsedInput.playDeveloper) || parsedInput.playApps.length > 0
   const hasAnyExplicitInput = hasValidLiveIds || hasValidPlayIds
+  const hasInvalidUsername =
+    githubUsername.trim().length > 0 && !isValidGitHubUsername(githubUsername)
+  const hasInvalidBranch = targetBranch.trim().length > 0 && !isValidBranchName(targetBranch.trim())
 
-  const lookupKey = useMemo(
-    () =>
-      hasValidLiveIds
-        ? JSON.stringify({
-            artistId: parsedInput.artistId ?? '',
-            apps: parsedInput.apps,
-            countries: effectiveCountries,
-          })
-        : '',
-    [hasValidLiveIds, parsedInput.artistId, parsedInput.apps, effectiveCountries]
+  const effectiveCountries = useMemo(() => {
+    const activeUrlCountries = parsedInput.countries.filter(c => !dismissedUrlCountries.includes(c))
+    const merged = Array.from(new Set([...activeUrlCountries, ...manualCountries])).slice(0, 5)
+    return merged.length > 0 ? merged : ['us']
+  }, [parsedInput.countries, dismissedUrlCountries, manualCountries])
+
+  const effectivePlayCountry = manualPlayCountry ?? parsedInput.playCountry ?? 'us'
+  const effectivePlayLang = manualPlayLang ?? parsedInput.playLang ?? 'en'
+
+  const displayedCountries = useMemo(
+    () => Array.from(new Set([...POPULAR_COUNTRIES, ...effectiveCountries])),
+    [effectiveCountries]
   )
+
+  const lookupKey = useMemo(() => {
+    if (!hasValidLiveIds) return ''
+    return JSON.stringify({
+      artistId: parsedInput.artistId ?? '',
+      apps: parsedInput.apps,
+      countries: effectiveCountries,
+    })
+  }, [hasValidLiveIds, parsedInput.artistId, parsedInput.apps, effectiveCountries])
 
   useEffect(() => {
     if (!lookupKey) return
-
     let cancelled = false
+
     const timer = window.setTimeout(() => {
       lookupPortfolioInBrowser({
         artistId: parsedInput.artistId,
@@ -403,7 +418,6 @@ export function App() {
     playStorePreviewSummary ??
     activePreset.summary
 
-  // For live preview of adaptive themes (`auto`, `transparent`), reflect the selected Light/Dark README preview surface directly
   const appStorePreviewSvg = useMemo(
     () =>
       appStorePreviewSummary
@@ -448,7 +462,6 @@ export function App() {
     [unifiedPreviewSummary, selectedTheme, backdrop, customTitle, hideOptions]
   )
 
-  // Live public GitHub REST preview when user enters a valid GitHub handle
   const normalizedGithubHandle = useMemo(() => {
     if (!githubUsername.trim() || !isValidGitHubUsername(githubUsername)) return ''
     return normalizeGitHubHandle(githubUsername) ?? ''
@@ -469,14 +482,9 @@ export function App() {
         })
         .catch(() => {
           if (cancelled) return
-          setGithubLookupState({
-            username: normalizedGithubHandle,
-            status: 'error',
-            stats: null,
-          })
+          setGithubLookupState({ username: normalizedGithubHandle, status: 'error', stats: null })
         })
-    }, 350)
-
+    }, 400)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
@@ -697,12 +705,11 @@ export function App() {
     return cards
   }, [mediaPreviewSvg, isWideMediaGallery, isWideWebCards, webPreviewCards])
 
-  const isWideStage =
-    Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridCards.length >= 2
   const hasAnyActiveModule =
     Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridCards.length > 0
+  const isSingleNarrowCard =
+    !headerPreviewSvg && wideStageCards.length === 0 && bentoGridCards.length === 1
 
-  // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
     if (readmeTab === 'picture') {
       if (selectedTheme !== 'auto' && selectedTheme !== 'transparent') {
@@ -929,8 +936,10 @@ export function App() {
       setIncludeGitHubStats(true)
       setIncludeTechStack(true)
       setIncludeWebProjects(true)
+      setIncludeMedia(false)
       setIncludeStoreCards(false)
       setTechStackInput(STACK_PRESETS.web)
+      setActiveTab('web')
       return
     }
     if (mode === 'mobile-kit') {
@@ -938,8 +947,12 @@ export function App() {
       setIncludeGitHubStats(true)
       setIncludeTechStack(true)
       setIncludeWebProjects(false)
+      setIncludeMedia(false)
       setIncludeStoreCards(true)
+      setActivePresetId('unified-claude')
+      setCardMode('separate')
       setTechStackInput(STACK_PRESETS.mobile)
+      setActiveTab('header')
       return
     }
     setIncludeHeader(false)
@@ -948,6 +961,9 @@ export function App() {
     setIncludeWebProjects(false)
     setIncludeMedia(false)
     setIncludeStoreCards(true)
+    setActivePresetId('portfolio-dock')
+    setCardMode('separate')
+    setActiveTab('stores')
   }
 
   function toggleCountry(code: string) {
@@ -982,7 +998,7 @@ export function App() {
     setToastMessage(msg)
     window.setTimeout(() => {
       setToastMessage(current => (current === msg ? null : current))
-    }, 4200)
+    }, 3600)
   }
 
   async function copyToClipboard(text: string, label: string) {
@@ -997,33 +1013,122 @@ export function App() {
   function handleJumpToSetup() {
     const installSection = document.getElementById('install')
     installSection?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    window.setTimeout(() => {
-      document.getElementById('copy-workflow')?.focus({ preventScroll: true })
-    }, 350)
   }
 
+  const activeKitPreset: 'mobile-kit' | 'all-dev' | 'store-only' | null =
+    includeHeader &&
+    includeGitHubStats &&
+    includeTechStack &&
+    includeStoreCards &&
+    !includeWebProjects
+      ? 'mobile-kit'
+      : includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards
+        ? 'all-dev'
+        : !includeHeader &&
+            !includeGitHubStats &&
+            !includeTechStack &&
+            !includeWebProjects &&
+            !includeMedia &&
+            includeStoreCards
+          ? 'store-only'
+          : null
+
+  const modules: Array<{
+    id: ModuleTab
+    label: string
+    tag: string
+    enabled: boolean
+    toggle: () => void
+  }> = [
+    {
+      id: 'header',
+      label: t.moduleHeader,
+      tag: '868×136',
+      enabled: includeHeader,
+      toggle: () => {
+        setIncludeHeader(v => {
+          if (!v) setActiveTab('header')
+          return !v
+        })
+      },
+    },
+    {
+      id: 'github',
+      label: t.moduleGitHub,
+      tag: 'GraphQL',
+      enabled: includeGitHubStats,
+      toggle: () => {
+        setIncludeGitHubStats(v => {
+          if (!v) setActiveTab('github')
+          return !v
+        })
+      },
+    },
+    {
+      id: 'stack',
+      label: t.moduleStack,
+      tag: 'Glass',
+      enabled: includeTechStack,
+      toggle: () => {
+        setIncludeTechStack(v => {
+          if (!v) setActiveTab('stack')
+          return !v
+        })
+      },
+    },
+    {
+      id: 'web',
+      label: t.moduleWeb,
+      tag: 'OG Card',
+      enabled: includeWebProjects,
+      toggle: () => {
+        setIncludeWebProjects(v => {
+          if (!v) setActiveTab('web')
+          return !v
+        })
+      },
+    },
+    {
+      id: 'media',
+      label: t.moduleMedia,
+      tag: 'Photo/CSS',
+      enabled: includeMedia,
+      toggle: () => {
+        setIncludeMedia(v => {
+          if (!v) setActiveTab('media')
+          return !v
+        })
+      },
+    },
+    {
+      id: 'stores',
+      label: t.moduleStores,
+      tag: 'iOS/Play',
+      enabled: includeStoreCards,
+      toggle: () => {
+        setIncludeStoreCards(v => {
+          if (!v) setActiveTab('stores')
+          return !v
+        })
+      },
+    },
+  ]
+
+  const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Global Nav — ultra-thin pure black (#000000, 44px) */}
-      <nav className="apple-global-nav" aria-label="Global">
-        <div className="mx-auto max-w-[980px] h-full px-4 sm:px-5 flex items-center justify-between gap-2">
+    <div className="min-h-screen flex flex-col bg-[#f5f5f7] text-[#1d1d1f]">
+      {/* Single Clean Sticky Apple Studio Navbar */}
+      <header className="studio-nav sticky top-0 z-30">
+        <div className="mx-auto max-w-[1360px] h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <a
-            href="#hero"
-            className="inline-flex items-center gap-2 text-white no-underline font-semibold whitespace-nowrap shrink-0"
+            href="#studio"
+            className="inline-flex items-center gap-2.5 text-[#1d1d1f] no-underline shrink-0"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 64 64"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
+            <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <path
                 d="M 17.92,1 L 46.08,1 C 57.3,1 63,6.7 63,17.92 L 63,46.08 C 63,57.3 57.3,63 46.08,63 L 17.92,63 C 6.7,63 1,57.3 1,46.08 L 1,17.92 C 1,6.7 6.7,1 17.92,1 Z"
-                fill="#18181b"
-                stroke="#3f3f46"
-                strokeWidth="2.5"
+                fill="#1d1d1f"
               />
               <path
                 d="M 19 46 L 32 17 L 45 46"
@@ -1040,354 +1145,283 @@ export function App() {
                 strokeOpacity="0.72"
               />
             </svg>
-            <span>appstore-readme-stats</span>
+            <span className="font-display text-[16px] font-semibold tracking-[-0.3px] whitespace-nowrap">
+              appstore-readme-stats
+            </span>
           </a>
-          <div className="flex items-center gap-3 sm:gap-5 whitespace-nowrap">
-            <a
-              href="#configure"
-              className="hidden sm:inline text-[#cccccc] hover:text-white no-underline"
-            >
-              {t.navConfigure}
-            </a>
-            <a href="#install" className="text-[#cccccc] hover:text-white no-underline">
-              {t.navSetup}
-            </a>
-            <a
-              href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:inline text-[#cccccc] hover:text-white no-underline"
-            >
-              {t.navThemes}
-            </a>
+
+          {/* Center Kit Mode Segmented Switcher */}
+          <div className="hidden md:flex items-center">
+            <div className="apple-segmented" role="group" aria-label="Kit presets">
+              <button
+                type="button"
+                id="kit-preset-mobile"
+                aria-pressed={activeKitPreset === 'mobile-kit'}
+                onClick={() => applyKitPreset('mobile-kit')}
+                className={`apple-segmented-btn ${activeKitPreset === 'mobile-kit' ? 'apple-segmented-btn-active' : ''}`}
+              >
+                {t.kitPresetMobileKit}
+              </button>
+              <button
+                type="button"
+                id="kit-preset-all-dev"
+                aria-pressed={activeKitPreset === 'all-dev'}
+                onClick={() => applyKitPreset('all-dev')}
+                className={`apple-segmented-btn ${activeKitPreset === 'all-dev' ? 'apple-segmented-btn-active' : ''}`}
+              >
+                {t.kitPresetAllDev}
+              </button>
+              <button
+                type="button"
+                id="kit-preset-store-only"
+                aria-pressed={activeKitPreset === 'store-only'}
+                onClick={() => applyKitPreset('store-only')}
+                className={`apple-segmented-btn ${activeKitPreset === 'store-only' ? 'apple-segmented-btn-active' : ''}`}
+              >
+                {t.kitPresetStoreOnly}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               id="lang-toggle"
               onClick={() => setLang(prev => (prev === 'en' ? 'ko' : 'en'))}
-              className="cursor-pointer bg-transparent border-0 p-0 text-[12px] text-[#2997ff] font-semibold"
+              className="btn-secondary-pill !px-3 !py-1.5 !text-[12px]"
             >
               {lang === 'en' ? '한국어' : 'English'}
             </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Frosted Sub-Nav (52px parchment 80% + backdrop blur) */}
-      <header className="apple-sub-nav sticky top-0 z-20">
-        <div className="mx-auto max-w-[980px] h-full px-4 sm:px-5 flex items-center justify-between gap-2">
-          <span className="font-display text-[20px] sm:text-[21px] font-semibold leading-[1.19] tracking-[0.231px] text-[#1d1d1f] truncate">
-            {t.subNavTitle}
-          </span>
-          <div className="flex items-center gap-4 sm:gap-5 shrink-0">
-            <a
-              href="#configure"
-              className="hidden sm:inline text-[14px] font-normal tracking-[-0.224px] text-[#1d1d1f] no-underline"
-            >
-              {t.subNavCustomize}
-            </a>
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="btn-primary-pill !py-[6px] !px-[14px] !text-[12px]"
+              className="hidden sm:inline-flex btn-secondary-pill !px-3 !py-1.5 !text-[12px]"
             >
-              {t.starCta}
+              {t.ctaGitHub} ↗
             </a>
+            <button
+              type="button"
+              id="jump-to-setup"
+              onClick={handleJumpToSetup}
+              className="btn-primary-pill !px-3.5 !py-1.5 !text-[12.5px]"
+            >
+              {t.jumpToSetup}
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* Tile 1: Pure White Full-Bleed Product Hero (#ffffff) */}
-        <section id="hero" className="bg-white py-16 sm:py-20 px-5">
-          <div className="mx-auto max-w-[980px] text-center">
-            <h1 className="font-display text-[36px] sm:text-[56px] font-semibold leading-[1.07] tracking-[-0.28px] text-[#1d1d1f]">
-              {t.heroTitle}
-            </h1>
-            <p className="mt-3 text-[20px] sm:text-[26px] font-normal leading-[1.18] tracking-[0.196px] text-[#1d1d1f] max-w-[700px] mx-auto">
-              {t.heroLead}
-            </p>
-            <p className="mt-2 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
-              {t.heroCaption}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <a href="#configure" className="btn-primary-pill !text-[17px] !py-[11px] !px-[22px]">
-                {t.ctaConfigure}
-              </a>
-              <a
-                href={REPO_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-secondary-pill !text-[17px] !py-[11px] !px-[22px]"
-              >
-                {t.ctaGitHub}
-              </a>
+      <main id="studio" className="flex-1">
+        {/* Compact Studio Header + Mobile Kit Preset Switcher */}
+        <section className="mx-auto max-w-[1360px] px-4 sm:px-6 pt-6 pb-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-[26px] sm:text-[32px] font-semibold leading-[1.12] tracking-[-0.5px] text-[#1d1d1f]">
+                {t.heroTitle}
+              </h1>
+              <p className="mt-1 text-[14.5px] text-[#6e6e73] max-w-[700px]">{t.heroLead}</p>
             </div>
-
-            {/* Product Artifact Stage (Apple Bento README Preview) */}
-            <div className="mt-12 sm:mt-14 flex flex-col items-center">
-              <div
-                className={`w-full ${isWideStage ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center gap-4 transition-colors duration-200`}
-                style={{
-                  backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
-                }}
-              >
-                {!hasAnyActiveModule && (
-                  <p className="text-[14px] text-[#6e6e73] py-6">{t.emptyKitHint}</p>
-                )}
-                {headerPreviewSvg && (
-                  <div
-                    className="svg-stage w-full max-w-[868px]"
-                    dangerouslySetInnerHTML={{ __html: headerPreviewSvg }}
-                  />
-                )}
-                {bentoGridCards.length > 0 && (
-                  <div
-                    className={
-                      bentoGridCards.length >= 2
-                        ? 'w-full max-w-[884px] grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
-                        : 'w-full flex justify-center'
-                    }
-                  >
-                    {bentoGridCards.map(card => (
-                      <div
-                        key={card.id}
-                        className="svg-stage w-full max-w-[495px]"
-                        dangerouslySetInnerHTML={{ __html: card.svg }}
-                      />
-                    ))}
-                  </div>
-                )}
-                {wideStageCards.map(card => (
-                  <div
-                    key={card.id}
-                    className="svg-stage w-full max-w-[868px]"
-                    dangerouslySetInnerHTML={{ __html: card.svg }}
-                  />
-                ))}
-                {includeStoreCards && includeAppLinks && previewAppLinks.length > 0 && (
-                  <div
-                    className={`mt-1 w-full ${isWideStage ? 'max-w-[868px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
-                  >
-                    {previewAppLinks.map(entry => (
-                      <a
-                        key={entry.url}
-                        href={entry.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="no-underline"
-                      >
-                        <kbd
-                          className="inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-[11px] leading-[1.2] transition-opacity hover:opacity-80"
-                          style={{
-                            backgroundColor: backdrop === 'dark' ? '#161b22' : '#f6f8fa',
-                            borderColor: backdrop === 'dark' ? '#30363d' : '#d0d7de',
-                            color: backdrop === 'dark' ? '#e6edf3' : '#1f2328',
-                            boxShadow:
-                              backdrop === 'dark'
-                                ? 'inset 0 -1px 0 #30363d'
-                                : 'inset 0 -1px 0 #d0d7de',
-                          }}
-                        >
-                          {entry.label} ↗
-                        </kbd>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {includeStoreCards && hasValidPlayIds && (
-                <p
-                  role="note"
-                  className="mt-3 max-w-[680px] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73]"
-                >
-                  {t.playCorsNotice}
-                </p>
-              )}
-
-              {/* Quick Kit templates + store sample presets directly below the artifact */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <div className="flex md:hidden">
+              <div className="apple-segmented" role="group">
                 <button
                   type="button"
-                  id="kit-preset-mobile"
-                  aria-pressed={
-                    includeHeader && includeGitHubStats && includeTechStack && includeStoreCards
-                  }
                   onClick={() => applyKitPreset('mobile-kit')}
-                  className={`option-chip px-3.5 py-1.5 ${includeHeader && includeGitHubStats && includeTechStack && includeStoreCards ? 'option-chip-selected' : ''}`}
+                  className={`apple-segmented-btn ${activeKitPreset === 'mobile-kit' ? 'apple-segmented-btn-active' : ''}`}
                 >
                   {t.kitPresetMobileKit}
                 </button>
                 <button
                   type="button"
-                  id="kit-preset-all-dev"
-                  aria-pressed={
-                    includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards
-                  }
                   onClick={() => applyKitPreset('all-dev')}
-                  className={`option-chip px-3.5 py-1.5 ${includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards ? 'option-chip-selected' : ''}`}
+                  className={`apple-segmented-btn ${activeKitPreset === 'all-dev' ? 'apple-segmented-btn-active' : ''}`}
                 >
                   {t.kitPresetAllDev}
                 </button>
                 <button
                   type="button"
-                  id="kit-preset-store-only"
-                  aria-pressed={
-                    !includeHeader &&
-                    !includeGitHubStats &&
-                    !includeTechStack &&
-                    !includeWebProjects &&
-                    includeStoreCards
-                  }
                   onClick={() => applyKitPreset('store-only')}
-                  className={`option-chip px-3.5 py-1.5 ${!includeHeader && !includeGitHubStats && !includeTechStack && !includeWebProjects && includeStoreCards ? 'option-chip-selected' : ''}`}
+                  className={`apple-segmented-btn ${activeKitPreset === 'store-only' ? 'apple-segmented-btn-active' : ''}`}
                 >
                   {t.kitPresetStoreOnly}
                 </button>
-                <button
-                  type="button"
-                  id="jump-to-setup"
-                  onClick={handleJumpToSetup}
-                  className="btn-pearl-capsule"
-                >
-                  {t.jumpToSetup}
-                </button>
               </div>
-
-              {includeStoreCards && !hasAnyExplicitInput && (
-                <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-                  {SAMPLE_PRESETS.map(preset => {
-                    const active = preset.id === activePresetId
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        id={`preset-${preset.id}`}
-                        aria-pressed={active}
-                        onClick={() => {
-                          setActivePresetId(preset.id)
-                          setCardMode(preset.sampleCardMode ?? 'separate')
-                        }}
-                        className={`option-chip px-3 py-1 text-[12px] ${active ? 'option-chip-selected' : ''}`}
-                      >
-                        {preset.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
+            </div>
+            <div className="hidden md:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => copyToClipboard(workflowYaml, 'Workflow YAML')}
+                className="btn-secondary-pill"
+              >
+                {t.copyYaml}
+              </button>
+              <button
+                type="button"
+                onClick={() => copyToClipboard(activeReadmeCode, 'README snippet')}
+                className="btn-primary-pill"
+              >
+                {t.copySnippet}
+              </button>
             </div>
           </div>
         </section>
 
-        {/* Tile 2: Parchment Full-Bleed Store Configurator Grid (#f5f5f7) */}
-        <section id="configure" className="bg-[#f5f5f7] py-16 sm:py-20 px-5">
-          <div className="mx-auto max-w-[980px]">
-            <div className="text-center mb-12">
-              <h2 className="font-display text-[32px] sm:text-[40px] font-semibold leading-[1.1] tracking-[-0.28px] text-[#1d1d1f]">
-                {t.configTitle}
-              </h2>
-              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#6e6e73]">
-                {t.configSubtitle}
-              </p>
-            </div>
-
-            {/* Apple Bento Kit Module Selector */}
-            <div className="store-utility-card mb-6 flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {/* Split-Pane Interactive Studio Workbench */}
+        <section id="configure" className="mx-auto max-w-[1360px] px-4 sm:px-6 pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-[410px_minmax(0,1fr)] gap-6 items-start">
+            {/* LEFT PANE: Compact Apple Inspector */}
+            <div className="flex flex-col gap-4">
+              {/* 1. GitHub Handle + Branch Card */}
+              <div className="studio-panel p-5 flex flex-col gap-3">
                 <div>
-                  <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="github-username"
+                      className="text-[12.5px] font-semibold text-[#1d1d1f]"
+                    >
+                      {t.usernameLabel}
+                    </label>
+                    {quickLinks.isReady && (
+                      <a
+                        href={quickLinks.profileRepoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-[11.5px] text-[#0066cc] no-underline hover:underline truncate max-w-[200px]"
+                      >
+                        {quickLinks.username}/{quickLinks.username} ↗
+                      </a>
+                    )}
+                  </div>
+                  <input
+                    id="github-username"
+                    type="text"
+                    value={githubUsername}
+                    onChange={e => setGithubUsername(e.target.value)}
+                    placeholder={t.usernamePlaceholder}
+                    aria-invalid={hasInvalidUsername}
+                    className="apple-input h-[38px] px-3"
+                  />
+                  {hasInvalidUsername ? (
+                    <p className="mt-1 text-[11.5px] text-[#b42318]">{t.invalidUsernameWarning}</p>
+                  ) : (
+                    <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.usernameHint}</p>
+                  )}
+                </div>
+
+                <details className="border-t border-black/[0.07] pt-2.5 group">
+                  <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[12px] text-[#6e6e73] hover:text-[#1d1d1f]">
+                    <span>
+                      {t.advancedBranchToggle}:{' '}
+                      <code className="font-mono text-[#1d1d1f]">
+                        {targetBranch.trim() || 'appstore-stats'}
+                      </code>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-[11px] transition-transform group-open:rotate-180"
+                    >
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="mt-2.5">
+                    <input
+                      id="target-branch"
+                      type="text"
+                      value={targetBranch}
+                      onChange={e => setTargetBranch(e.target.value)}
+                      placeholder="appstore-stats"
+                      aria-invalid={hasInvalidBranch}
+                      className="apple-input h-[36px] px-3 font-mono text-[12.5px]"
+                    />
+                    <p
+                      className={`mt-1 text-[11.5px] ${hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'}`}
+                    >
+                      {hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
+                    </p>
+                  </div>
+                </details>
+              </div>
+
+              {/* 2. Modules Selector Grid (6 Clean Tiles with iOS Switches) */}
+              <div className="studio-panel p-5 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[13.5px] font-semibold text-[#1d1d1f]">
                     {t.kitModulesTitle}
-                  </h3>
-                  <p className="mt-1 text-[13.5px] font-normal tracking-[-0.2px] text-[#6e6e73]">
-                    {t.kitModulesDesc}
-                  </p>
+                  </h2>
+                  <span className="text-[11.5px] text-[#6e6e73]">
+                    {modules.filter(m => m.enabled).length} / {modules.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {modules.map(mod => {
+                    const isFocused = activeTab === mod.id
+                    return (
+                      <div
+                        key={mod.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setActiveTab(mod.id)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            setActiveTab(mod.id)
+                          }
+                        }}
+                        className={`flex items-center justify-between gap-2 rounded-[12px] border px-3 py-2.5 cursor-pointer transition-all select-none ${
+                          isFocused
+                            ? 'border-[#0071e3] bg-[#0071e3]/[0.06]'
+                            : mod.enabled
+                              ? 'border-black/[0.11] bg-white hover:border-black/[0.22]'
+                              : 'border-black/[0.07] bg-[#fafafc] opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[12.5px] font-semibold text-[#1d1d1f] truncate">
+                            {mod.label}
+                          </div>
+                          <div className="text-[10.5px] text-[#6e6e73] font-mono">{mod.tag}</div>
+                        </div>
+                        <IosSwitch
+                          id={`toggle-module-${mod.id}`}
+                          checked={mod.enabled}
+                          label={mod.label}
+                          onToggle={mod.toggle}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  id="toggle-module-header"
-                  aria-pressed={includeHeader}
-                  onClick={() => setIncludeHeader(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeHeader ? 'option-chip-selected' : ''}`}
-                >
-                  {includeHeader ? '✓ ' : ''}
-                  {t.moduleHeader}
-                </button>
-                <button
-                  type="button"
-                  id="toggle-module-github"
-                  aria-pressed={includeGitHubStats}
-                  onClick={() => setIncludeGitHubStats(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeGitHubStats ? 'option-chip-selected' : ''}`}
-                >
-                  {includeGitHubStats ? '✓ ' : ''}
-                  {t.moduleGitHub}
-                </button>
-                <button
-                  type="button"
-                  id="toggle-module-stack"
-                  aria-pressed={includeTechStack}
-                  onClick={() => setIncludeTechStack(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeTechStack ? 'option-chip-selected' : ''}`}
-                >
-                  {includeTechStack ? '✓ ' : ''}
-                  {t.moduleStack}
-                </button>
-                <button
-                  type="button"
-                  id="toggle-module-web"
-                  aria-pressed={includeWebProjects}
-                  onClick={() => setIncludeWebProjects(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeWebProjects ? 'option-chip-selected' : ''}`}
-                >
-                  {includeWebProjects ? '✓ ' : ''}
-                  {t.moduleWeb}
-                </button>
-                <button
-                  type="button"
-                  id="toggle-module-media"
-                  aria-pressed={includeMedia}
-                  onClick={() => setIncludeMedia(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeMedia ? 'option-chip-selected' : ''}`}
-                >
-                  {includeMedia ? '✓ ' : ''}
-                  {t.moduleMedia}
-                </button>
-                <button
-                  type="button"
-                  id="toggle-module-stores"
-                  aria-pressed={includeStoreCards}
-                  onClick={() => setIncludeStoreCards(v => !v)}
-                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeStoreCards ? 'option-chip-selected' : ''}`}
-                >
-                  {includeStoreCards ? '✓ ' : ''}
-                  {t.moduleStores}
-                </button>
-              </div>
-            </div>
 
-            {/* Bento Kit Configuration Cards (Profile Header, GitHub Stats, Tech Stack, Web Projects, Photo / Carousel) */}
-            {(includeHeader ||
-              includeGitHubStats ||
-              includeTechStack ||
-              includeWebProjects ||
-              includeMedia) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                {includeHeader && (
-                  <div className="store-utility-card flex flex-col gap-3.5">
+              {/* 3. Focused Active Module Inspector Panel */}
+              <div className="studio-panel p-5 flex flex-col gap-4">
+                {!isActiveModuleEnabled && (
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f5f7] px-3.5 py-2.5 text-[12px] text-[#6e6e73]">
+                    <span>
+                      {lang === 'ko'
+                        ? '이 모듈이 꺼져 있습니다. 켜면 미리보기에 바로 반영됩니다.'
+                        : 'This module is turned off. Enable it to include in your Bento kit.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => modules.find(m => m.id === activeTab)?.toggle()}
+                      className="btn-primary-pill !px-3 !py-1 !text-[11.5px]"
+                    >
+                      {lang === 'ko' ? '켜기' : 'Enable'}
+                    </button>
+                  </div>
+                )}
+
+                {/* PROFILE HEADER INSPECTOR */}
+                {activeTab === 'header' && (
+                  <>
                     <div>
-                      <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">
                         {t.profileCardTitle}
                       </h3>
-                      <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
-                        {t.profileCardDesc}
-                      </p>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.profileCardDesc}</p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-3">
                       <div>
                         <label
                           htmlFor="profile-name"
@@ -1401,7 +1435,7 @@ export function App() {
                           value={profileName}
                           onChange={e => setProfileName(e.target.value)}
                           placeholder={t.profileNamePlaceholder}
-                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                          className="apple-input h-[38px] px-3"
                         />
                       </div>
                       <div>
@@ -1417,27 +1451,25 @@ export function App() {
                           value={profileRole}
                           onChange={e => setProfileRole(e.target.value)}
                           placeholder={t.profileRolePlaceholder}
-                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                          className="apple-input h-[38px] px-3"
                         />
                       </div>
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="profile-bio"
-                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
-                      >
-                        {t.profileBioLabel}
-                      </label>
-                      <input
-                        id="profile-bio"
-                        type="text"
-                        value={profileBio}
-                        onChange={e => setProfileBio(e.target.value)}
-                        placeholder={t.profileBioPlaceholder}
-                        className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                      <div>
+                        <label
+                          htmlFor="profile-bio"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.profileBioLabel}
+                        </label>
+                        <input
+                          id="profile-bio"
+                          type="text"
+                          value={profileBio}
+                          onChange={e => setProfileBio(e.target.value)}
+                          placeholder={t.profileBioPlaceholder}
+                          className="apple-input h-[38px] px-3"
+                        />
+                      </div>
                       <div>
                         <label
                           htmlFor="profile-status"
@@ -1452,37 +1484,37 @@ export function App() {
                           value={profileStatus}
                           onChange={e => setProfileStatus(e.target.value)}
                           placeholder={t.profileStatusPlaceholder}
-                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                          className="apple-input h-[38px] px-3"
                         />
                       </div>
-                      <label className="flex items-start gap-2.5 cursor-pointer py-1">
-                        <input
+                      <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.07]">
+                        <div>
+                          <div className="text-[12.5px] font-semibold text-[#1d1d1f]">
+                            {t.profileAvatarLabel}
+                          </div>
+                          <div className="text-[11.5px] text-[#6e6e73]">{t.profileAvatarDesc}</div>
+                        </div>
+                        <IosSwitch
                           id="profile-avatar-toggle"
-                          type="checkbox"
                           checked={profileAvatar}
-                          onChange={e => setProfileAvatar(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 accent-[#0066cc] cursor-pointer"
+                          label={t.profileAvatarLabel}
+                          onToggle={() => setProfileAvatar(v => !v)}
                         />
-                        <span className="text-[12px] leading-snug text-[#1d1d1f]">
-                          <strong className="font-semibold block">{t.profileAvatarLabel}</strong>
-                          <span className="text-[#6e6e73]">{t.profileAvatarDesc}</span>
-                        </span>
-                      </label>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
-                {includeGitHubStats && (
-                  <div className="store-utility-card flex flex-col gap-3.5">
+                {/* GITHUB STATS INSPECTOR */}
+                {activeTab === 'github' && (
+                  <>
                     <div>
-                      <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">
                         {t.githubCardTitle}
                       </h3>
-                      <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
-                        {t.githubCardDesc}
-                      </p>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.githubCardDesc}</p>
                     </div>
-                    <div className="text-[12px] rounded-[10px] bg-[#f5f5f7] px-3 py-2 text-[#6e6e73]">
+                    <div className="rounded-[10px] bg-[#f5f5f7] px-3 py-2 text-[12px] text-[#6e6e73]">
                       {githubLookupStatus === 'loading'
                         ? t.githubLiveLoading
                         : githubLookupStatus === 'loaded' && liveGithubStats
@@ -1503,24 +1535,25 @@ export function App() {
                         value={githubTitle}
                         onChange={e => setGithubTitle(e.target.value)}
                         placeholder={t.githubTitlePlaceholder}
-                        className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        className="apple-input h-[38px] px-3"
                       />
                     </div>
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.07]">
+                      <div>
+                        <div className="text-[12.5px] font-semibold text-[#1d1d1f]">
+                          {t.githubPrivateLabel}
+                        </div>
+                        <div className="text-[11.5px] text-[#6e6e73]">{t.githubPrivateDesc}</div>
+                      </div>
+                      <IosSwitch
                         id="github-include-private"
-                        type="checkbox"
                         checked={githubIncludePrivate}
-                        onChange={e => setGithubIncludePrivate(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 accent-[#0066cc] cursor-pointer"
+                        label={t.githubPrivateLabel}
+                        onToggle={() => setGithubIncludePrivate(v => !v)}
                       />
-                      <span className="text-[12px] leading-snug text-[#1d1d1f]">
-                        <strong className="font-semibold block">{t.githubPrivateLabel}</strong>
-                        <span className="text-[#6e6e73]">{t.githubPrivateDesc}</span>
-                      </span>
-                    </label>
-                    <div>
-                      <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5">
+                    </div>
+                    <div className="pt-2 border-t border-black/[0.07]">
+                      <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-2">
                         {t.githubHideLabel}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -1532,7 +1565,7 @@ export function App() {
                               type="button"
                               aria-pressed={active}
                               onClick={() => toggleGithubHide(opt)}
-                              className={`option-chip px-3 py-1 text-[12px] ${active ? 'option-chip-selected' : ''}`}
+                              className={`option-chip px-3 py-1 ${active ? 'option-chip-selected' : ''}`}
                             >
                               {opt}
                             </button>
@@ -1540,43 +1573,40 @@ export function App() {
                         })}
                       </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
-                {includeTechStack && (
-                  <div className="store-utility-card flex flex-col gap-3.5">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                      <div>
-                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
-                          {t.stackCardTitle}
-                        </h3>
-                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
-                          {t.stackCardDesc}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setTechStackInput(STACK_PRESETS.mobile)}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.stackPresetMobile}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTechStackInput(STACK_PRESETS.web)}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.stackPresetWeb}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTechStackInput(STACK_PRESETS.backend)}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.stackPresetBackend}
-                        </button>
-                      </div>
+                {/* TECH STACK INSPECTOR */}
+                {activeTab === 'stack' && (
+                  <>
+                    <div>
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">
+                        {t.stackCardTitle}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.stackCardDesc}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setTechStackInput(STACK_PRESETS.mobile)}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.stackPresetMobile}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTechStackInput(STACK_PRESETS.web)}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.stackPresetWeb}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTechStackInput(STACK_PRESETS.backend)}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.stackPresetBackend}
+                      </button>
                     </div>
                     <div>
                       <label
@@ -1587,22 +1617,21 @@ export function App() {
                       </label>
                       <textarea
                         id="tech-stack-input"
-                        rows={2}
+                        rows={3}
                         value={techStackInput}
                         onChange={e => setTechStackInput(e.target.value)}
                         placeholder={STACK_PRESETS.mobile}
-                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12.5px] resize-y"
+                        className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
                       />
                       <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.stackInputHint}</p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
                         <label
                           htmlFor="stack-title"
                           className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
                         >
-                          {t.stackTitleLabel}{' '}
-                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                          {t.stackTitleLabel}
                         </label>
                         <input
                           id="stack-title"
@@ -1610,7 +1639,7 @@ export function App() {
                           value={stackTitle}
                           onChange={e => setStackTitle(e.target.value)}
                           placeholder={t.stackTitlePlaceholder}
-                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                          className="apple-input h-[36px] px-3"
                         />
                       </div>
                       <div>
@@ -1618,8 +1647,7 @@ export function App() {
                           htmlFor="stack-subtitle"
                           className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
                         >
-                          {t.stackSubtitleLabel}{' '}
-                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                          {t.stackSubtitleLabel}
                         </label>
                         <input
                           id="stack-subtitle"
@@ -1627,46 +1655,43 @@ export function App() {
                           value={stackSubtitle}
                           onChange={e => setStackSubtitle(e.target.value)}
                           placeholder={t.stackSubtitlePlaceholder}
-                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                          className="apple-input h-[36px] px-3"
                         />
                       </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
-                {includeWebProjects && (
-                  <div className="store-utility-card flex flex-col gap-3.5">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                      <div>
-                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
-                          {t.webCardTitle}
-                        </h3>
-                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
-                          {t.webCardDesc}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWebProjectsInput(WEB_PRESETS.dual)
-                            setWebLayout('card')
-                          }}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.webPresetDual}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWebProjectsInput(WEB_PRESETS.wide)
-                            setWebLayout('wide')
-                          }}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.webPresetWide}
-                        </button>
-                      </div>
+                {/* WEB PROJECTS (OG CARDS) INSPECTOR */}
+                {activeTab === 'web' && (
+                  <>
+                    <div>
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">
+                        {t.webCardTitle}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.webCardDesc}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWebProjectsInput(WEB_PRESETS.dual)
+                          setWebLayout('card')
+                        }}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.webPresetDual}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWebProjectsInput(WEB_PRESETS.wide)
+                          setWebLayout('wide')
+                        }}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.webPresetWide}
+                      </button>
                     </div>
                     <div>
                       <label
@@ -1681,66 +1706,65 @@ export function App() {
                         value={webProjectsInput}
                         onChange={e => setWebProjectsInput(e.target.value)}
                         placeholder="https://linear.app"
-                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12px] resize-y"
+                        className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
                       />
                       <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.webInputHint}</p>
                       {parsedWebState.invalid && (
-                        <p className="mt-1 text-[11.5px] text-[#d70015]">{t.webInvalidWarning}</p>
+                        <p className="mt-1 text-[11.5px] text-[#b42318]">{t.webInvalidWarning}</p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[12px] font-semibold text-[#1d1d1f] mr-1">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
+                      <span className="text-[12px] font-semibold text-[#1d1d1f]">
                         {t.webLayoutLabel}
                       </span>
-                      <button
-                        type="button"
-                        id="web-layout-card"
-                        aria-pressed={webLayout === 'card'}
-                        onClick={() => setWebLayout('card')}
-                        className={`option-chip px-3 py-1 text-[12px] ${webLayout === 'card' ? 'option-chip-selected' : ''}`}
-                      >
-                        {t.webLayoutCard}
-                      </button>
-                      <button
-                        type="button"
-                        id="web-layout-wide"
-                        aria-pressed={webLayout === 'wide'}
-                        onClick={() => setWebLayout('wide')}
-                        className={`option-chip px-3 py-1 text-[12px] ${webLayout === 'wide' ? 'option-chip-selected' : ''}`}
-                      >
-                        {t.webLayoutWide}
-                      </button>
+                      <div className="apple-segmented">
+                        <button
+                          type="button"
+                          id="web-layout-card"
+                          aria-pressed={webLayout === 'card'}
+                          onClick={() => setWebLayout('card')}
+                          className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${webLayout === 'card' ? 'apple-segmented-btn-active' : ''}`}
+                        >
+                          {t.webLayoutCard}
+                        </button>
+                        <button
+                          type="button"
+                          id="web-layout-wide"
+                          aria-pressed={webLayout === 'wide'}
+                          onClick={() => setWebLayout('wide')}
+                          className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${webLayout === 'wide' ? 'apple-segmented-btn-active' : ''}`}
+                        >
+                          {t.webLayoutWide}
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
 
-                {includeMedia && (
-                  <div className="store-utility-card flex flex-col gap-3.5">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                      <div>
-                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
-                          {t.mediaCardTitle}
-                        </h3>
-                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
-                          {t.mediaCardDesc}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setMediaItemsInput(MEDIA_PRESETS.single)}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.mediaPresetSingle}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMediaItemsInput(MEDIA_PRESETS.carousel)}
-                          className="option-chip px-2.5 py-1 text-[11.5px]"
-                        >
-                          {t.mediaPresetCarousel}
-                        </button>
-                      </div>
+                {/* PHOTO / CAROUSEL INSPECTOR */}
+                {activeTab === 'media' && (
+                  <>
+                    <div>
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">
+                        {t.mediaCardTitle}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.mediaCardDesc}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setMediaItemsInput(MEDIA_PRESETS.single)}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.mediaPresetSingle}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMediaItemsInput(MEDIA_PRESETS.carousel)}
+                        className="option-chip px-2.5 py-1 !text-[11.5px]"
+                      >
+                        {t.mediaPresetCarousel}
+                      </button>
                     </div>
                     <div>
                       <label
@@ -1755,24 +1779,24 @@ export function App() {
                         value={mediaItemsInput}
                         onChange={e => setMediaItemsInput(e.target.value)}
                         placeholder={MEDIA_PRESETS.single}
-                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12px] resize-y"
+                        className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
                       />
                       <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.mediaInputHint}</p>
                       {parsedMediaState.invalid && (
-                        <p className="mt-1 text-[11.5px] text-[#d70015]">{t.mediaInvalidWarning}</p>
+                        <p className="mt-1 text-[11.5px] text-[#b42318]">{t.mediaInvalidWarning}</p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[12px] font-semibold text-[#1d1d1f] mr-1">
-                          {t.mediaLayoutLabel}
-                        </span>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
+                      <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                        {t.mediaLayoutLabel}
+                      </span>
+                      <div className="apple-segmented">
                         <button
                           type="button"
                           id="media-layout-card"
                           aria-pressed={mediaLayout === 'card'}
                           onClick={() => setMediaLayout('card')}
-                          className={`option-chip px-3 py-1 text-[12px] ${mediaLayout === 'card' ? 'option-chip-selected' : ''}`}
+                          className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${mediaLayout === 'card' ? 'apple-segmented-btn-active' : ''}`}
                         >
                           {t.mediaLayoutCard}
                         </button>
@@ -1781,850 +1805,756 @@ export function App() {
                           id="media-layout-wide"
                           aria-pressed={mediaLayout === 'wide'}
                           onClick={() => setMediaLayout('wide')}
-                          className={`option-chip px-3 py-1 text-[12px] ${mediaLayout === 'wide' ? 'option-chip-selected' : ''}`}
+                          className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${mediaLayout === 'wide' ? 'apple-segmented-btn-active' : ''}`}
                         >
                           {t.mediaLayoutWide}
                         </button>
                       </div>
-                      {parsedMediaState.slides.length > 1 && (
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor="media-interval"
-                            className="text-[12px] font-semibold text-[#1d1d1f]"
-                          >
-                            {t.mediaIntervalLabel}
-                          </label>
-                          <input
-                            id="media-interval"
-                            type="number"
-                            min={2}
-                            max={15}
-                            value={mediaInterval}
-                            onChange={e => {
-                              const val = Number(e.target.value)
-                              if (Number.isFinite(val)) {
-                                setMediaInterval(Math.max(2, Math.min(15, Math.round(val))))
-                              }
-                            }}
-                            className="apple-input !w-[64px] rounded-[11px] px-2.5 py-1 text-center font-mono text-[12.5px]"
-                          />
-                        </div>
-                      )}
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className={`grid grid-cols-1 ${includeStoreCards ? 'md:grid-cols-2' : ''} gap-6`}>
-              {/* Utility Card 1: App Store & Google Play Links + How to find ID */}
-              {includeStoreCards && (
-                <div className="store-utility-card flex flex-col justify-between gap-4">
-                  <div>
-                    <label
-                      htmlFor="appstore-urls"
-                      className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]"
-                    >
-                      {t.urlsLabel}
-                    </label>
-                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
-                      {t.urlsDesc}
-                    </p>
-                    <textarea
-                      id="appstore-urls"
-                      rows={4}
-                      value={urlInput}
-                      onChange={e => setUrlInput(e.target.value)}
-                      placeholder={
-                        'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
-                      }
-                      className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
-                    />
-
-                    {/* Compact ID finder micro-guide */}
-                    <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73] space-y-1">
-                      <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
-                      <div>• {t.urlsHowToApp}</div>
-                      <div>• {t.urlsHowToDev}</div>
-                      <div>• {t.urlsHowToPlay}</div>
-                    </div>
-                  </div>
-
-                  <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px] space-y-1">
-                    {lookupStatus === 'loading' && <span className="block">{t.fetchingLive}</span>}
-                    {lookupStatus === 'loaded' && liveSummary && (
-                      <span className="block text-[#0066cc] font-semibold">
-                        {t.liveLoaded(
-                          appStorePreviewSummary?.totalApps ?? primaryPreviewSummary.totalApps
-                        )}
-                      </span>
-                    )}
-                    {lookupStatus === 'error' && (
-                      <span className="block text-[#b42318] font-medium">{lookupError}</span>
-                    )}
-                    {playDetectedParts.length > 0 && (
-                      <span className="block text-[#0066cc] font-semibold">
-                        {t.playDetected(playDetectedParts)}
-                      </span>
-                    )}
-                    {parsedInput.unrecognized.length > 0 && (
-                      <span className="block">
-                        {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Utility Card 2: GitHub Repository, Storefronts & Optional Overrides */}
-              <div className="store-utility-card flex flex-col justify-between gap-4">
-                <div>
-                  <label
-                    htmlFor="github-username"
-                    className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5"
-                  >
-                    {t.usernameLabel}
-                  </label>
-                  <input
-                    id="github-username"
-                    type="text"
-                    value={githubUsername}
-                    onChange={e => setGithubUsername(e.target.value)}
-                    placeholder={t.usernamePlaceholder}
-                    aria-invalid={hasInvalidUsername}
-                    className="apple-input h-[40px] rounded-[11px] px-3.5"
-                  />
-                  {hasInvalidUsername ? (
-                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#b42318]">
-                      {t.invalidUsernameWarning}
-                    </p>
-                  ) : quickLinks.isReady ? (
-                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                      {t.usernameTargetPrefix}{' '}
-                      <a
-                        href={quickLinks.profileRepoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono text-[#0066cc] no-underline hover:underline"
-                      >
-                        github.com/{quickLinks.username}/{quickLinks.username} ↗
-                      </a>
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                      {t.usernameHint}
-                    </p>
-                  )}
-                </div>
-
-                {includeStoreCards && showAppStoreSection && (
-                  <div className="border-t border-[#ececef] pt-4">
-                    <div className="flex items-baseline justify-between gap-2 mb-2.5">
-                      <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
-                        {t.storefrontsLabel}
-                      </span>
-                      <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                        {t.storefrontsLimit(effectiveCountries.length)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {displayedCountries.map(code => {
-                        const selected = effectiveCountries.includes(code)
-                        return (
-                          <button
-                            key={code}
-                            type="button"
-                            id={`country-${code}`}
-                            aria-pressed={selected}
-                            onClick={() => toggleCountry(code)}
-                            className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
-                          >
-                            {code}
-                          </button>
-                        )
-                      })}
-                      <div className="inline-flex items-center h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] pl-3 pr-1 gap-1 transition-colors focus-within:border-[#0071e3] focus-within:bg-white">
-                        <input
-                          id="custom-country"
-                          type="text"
-                          maxLength={2}
-                          value={customCountryInput}
-                          onChange={e =>
-                            setCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
-                          }
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault()
-                              handleAddCustomCountry()
-                            }
-                          }}
-                          placeholder={t.customCountryPlaceholder}
-                          aria-label={t.customCountryAria}
-                          className="w-[26px] bg-transparent border-0 outline-none text-center font-mono text-[12px] font-medium uppercase text-[#1d1d1f] placeholder:text-[#8e8e93]"
-                        />
-                        <button
-                          type="button"
-                          id="add-custom-country"
-                          disabled={
-                            effectiveCountries.length >= 5 ||
-                            !/^[a-z]{2}$/i.test(customCountryInput.trim())
-                          }
-                          onClick={handleAddCustomCountry}
-                          className="h-[26px] px-2.5 rounded-full bg-[#e8e8ed] text-[#1d1d1f] text-[12px] font-medium border-0 cursor-pointer transition-colors enabled:bg-[#0066cc] enabled:text-white disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          {t.addCountryBtn}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {includeStoreCards && showPlayStoreSection && (
-                  <div className="border-t border-[#ececef] pt-4 space-y-3">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
-                        {t.playRegionLabel}
-                      </span>
-                      <span className="text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                        {t.playRegionHint}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {Array.from(new Set([...POPULAR_COUNTRIES, effectivePlayCountry])).map(
-                        code => {
-                          const selected = effectivePlayCountry === code
-                          return (
-                            <button
-                              key={code}
-                              type="button"
-                              id={`play-country-${code}`}
-                              aria-pressed={selected}
-                              onClick={() => setManualPlayCountry(code)}
-                              className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium uppercase ${selected ? 'option-chip-selected' : ''}`}
-                            >
-                              {code}
-                            </button>
-                          )
-                        }
-                      )}
-                      <label className="inline-flex items-center gap-1.5 ml-auto text-[12px] text-[#6e6e73]">
-                        <span>{t.playLangLabel}</span>
-                        <select
-                          id="play-lang"
-                          value={effectivePlayLang}
-                          onChange={e => setManualPlayLang(e.target.value)}
-                          className="h-[34px] rounded-full border border-[#e0e0e0] bg-[#fafafc] px-3 font-mono text-[12px] font-medium uppercase text-[#1d1d1f] outline-none cursor-pointer"
-                        >
-                          {Array.from(new Set([...POPULAR_PLAY_LANGS, effectivePlayLang])).map(
-                            code => (
-                              <option key={code} value={code}>
-                                {code}
-                              </option>
-                            )
-                          )}
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {includeStoreCards && showDualStoreOptions && (
-                  <div className="border-t border-[#ececef] pt-4 space-y-3">
-                    <div>
-                      <span className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-2">
-                        {t.cardModeLabel}
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {CARD_MODES.map(mode => {
-                          const selected = cardMode === mode
-                          const label =
-                            mode === 'separate'
-                              ? t.cardModeSeparate
-                              : mode === 'unified'
-                                ? t.cardModeUnified
-                                : t.cardModeBoth
-                          return (
-                            <button
-                              key={mode}
-                              type="button"
-                              id={`card-mode-${mode}`}
-                              aria-pressed={selected}
-                              onClick={() => setCardMode(mode)}
-                              className={`option-chip h-[34px] px-3.5 inline-flex items-center justify-center text-[13px] font-medium ${selected ? 'option-chip-selected' : ''}`}
-                            >
-                              {label}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                        {t.cardModeHint}
-                      </p>
-                    </div>
-
-                    {cardMode !== 'separate' && (
-                      <div>
+                    {parsedMediaState.slides.length > 1 && (
+                      <div className="flex items-center justify-between gap-2">
                         <label
-                          htmlFor="pair-apps"
-                          className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
+                          htmlFor="media-interval"
+                          className="text-[12px] font-semibold text-[#1d1d1f]"
                         >
-                          <span>{t.pairAppsLabel}</span>
-                          <span className="font-normal text-[12px] text-[#6e6e73]">
-                            {t.optionalTag}
-                          </span>
+                          {t.mediaIntervalLabel}
                         </label>
                         <input
-                          id="pair-apps"
-                          type="text"
-                          value={pairAppsInput}
-                          onChange={e => setPairAppsInput(e.target.value)}
-                          placeholder={t.pairAppsPlaceholder}
-                          aria-invalid={Boolean(parsedPairAppsState.error)}
-                          className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
+                          id="media-interval"
+                          type="number"
+                          min={2}
+                          max={15}
+                          value={mediaInterval}
+                          onChange={e => {
+                            const val = Number(e.target.value)
+                            if (Number.isFinite(val)) {
+                              setMediaInterval(Math.max(2, Math.min(15, Math.round(val))))
+                            }
+                          }}
+                          className="apple-input !w-[68px] h-[34px] px-2 text-center font-mono text-[12.5px]"
                         />
-                        <p
-                          className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
-                            parsedPairAppsState.error ? 'text-[#b42318]' : 'text-[#6e6e73]'
-                          }`}
-                        >
-                          {parsedPairAppsState.error ? t.invalidPairAppsWarning : t.pairAppsHint}
-                        </p>
                       </div>
                     )}
-                  </div>
+                  </>
                 )}
 
-                {includeStoreCards && (
-                  <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                {/* APP STORE & GOOGLE PLAY INSPECTOR */}
+                {activeTab === 'stores' && (
+                  <>
                     <div>
-                      <label
-                        htmlFor="custom-title"
-                        className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                      >
-                        <span>{t.customTitleLabel}</span>
-                        <span className="font-normal text-[12px] text-[#6e6e73]">
-                          {t.optionalTag}
-                        </span>
-                      </label>
-                      <input
-                        id="custom-title"
-                        type="text"
-                        maxLength={80}
-                        value={customTitle}
-                        onChange={e => setCustomTitle(e.target.value)}
-                        placeholder={t.customTitlePlaceholder}
-                        className="apple-input h-[40px] rounded-[11px] px-3.5"
-                      />
+                      <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.urlsLabel}</h3>
+                      <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.urlsDesc}</p>
                     </div>
                     <div>
-                      <label
-                        htmlFor="exclude-apps"
-                        className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                      >
-                        <span>{t.excludeLabel}</span>
-                        <span className="font-normal text-[12px] text-[#6e6e73]">
-                          {t.optionalTag}
-                        </span>
-                      </label>
-                      <input
-                        id="exclude-apps"
-                        type="text"
-                        value={excludeInput}
-                        onChange={e => setExcludeInput(e.target.value)}
-                        placeholder={t.excludePlaceholder}
-                        className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
+                      <textarea
+                        id="appstore-urls"
+                        rows={3}
+                        value={urlInput}
+                        onChange={e => setUrlInput(e.target.value)}
+                        placeholder={
+                          'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
+                        }
+                        className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
                       />
-                      {parsedExcludeResult.unrecognized.length > 0 && (
-                        <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                          {t.ignoredLabel} {parsedExcludeResult.unrecognized.slice(0, 3).join(', ')}
-                        </p>
-                      )}
+                      <div className="mt-1.5 text-[11.5px] space-y-0.5">
+                        {lookupStatus === 'loading' && (
+                          <span className="block text-[#6e6e73]">{t.fetchingLive}</span>
+                        )}
+                        {lookupStatus === 'loaded' && liveSummary && (
+                          <span className="block text-[#0066cc] font-semibold">
+                            {t.liveLoaded(
+                              appStorePreviewSummary?.totalApps ?? primaryPreviewSummary.totalApps
+                            )}
+                          </span>
+                        )}
+                        {lookupStatus === 'error' && (
+                          <span className="block text-[#b42318]">{lookupError}</span>
+                        )}
+                        {playDetectedParts.length > 0 && (
+                          <span className="block text-[#0066cc] font-semibold">
+                            {t.playDetected(playDetectedParts)}
+                          </span>
+                        )}
+                        {parsedInput.unrecognized.length > 0 && (
+                          <span className="block text-[#6e6e73]">
+                            {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
 
-                <details className="border-t border-[#ececef] pt-3.5 group">
-                  <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f]">
-                    <span>
-                      {t.advancedBranchToggle}{' '}
-                      <code className="font-mono text-[#1d1d1f]">
-                        ({targetBranch.trim() || 'appstore-stats'})
-                      </code>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-[11px] transition-transform group-open:rotate-180"
-                    >
-                      ▾
-                    </span>
-                  </summary>
-                  <div className="mt-3">
-                    <label
-                      htmlFor="target-branch"
-                      className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5"
-                    >
-                      {t.branchLabel}
-                    </label>
-                    <input
-                      id="target-branch"
-                      type="text"
-                      value={targetBranch}
-                      onChange={e => setTargetBranch(e.target.value)}
-                      placeholder="appstore-stats"
-                      aria-invalid={hasInvalidBranch}
-                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
-                    />
-                    <p
-                      className={`mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] ${
-                        hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'
-                      }`}
-                    >
-                      {hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
-                    </p>
-                  </div>
-                </details>
+                    {showDualStoreOptions && (
+                      <div className="pt-2.5 border-t border-black/[0.07] space-y-2.5">
+                        <span className="block text-[12px] font-semibold text-[#1d1d1f]">
+                          {t.cardModeLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {CARD_MODES.map(mode => {
+                            const selected = cardMode === mode
+                            const label =
+                              mode === 'separate'
+                                ? t.cardModeSeparate
+                                : mode === 'unified'
+                                  ? t.cardModeUnified
+                                  : t.cardModeBoth
+                            return (
+                              <button
+                                key={mode}
+                                type="button"
+                                id={`card-mode-${mode}`}
+                                aria-pressed={selected}
+                                onClick={() => setCardMode(mode)}
+                                className={`option-chip px-3 py-1 ${selected ? 'option-chip-selected' : ''}`}
+                              >
+                                {label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        {cardMode !== 'separate' && (
+                          <div>
+                            <label
+                              htmlFor="pair-apps"
+                              className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                            >
+                              {t.pairAppsLabel}{' '}
+                              <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                            </label>
+                            <input
+                              id="pair-apps"
+                              type="text"
+                              value={pairAppsInput}
+                              onChange={e => setPairAppsInput(e.target.value)}
+                              placeholder={t.pairAppsPlaceholder}
+                              className="apple-input h-[36px] px-3 font-mono text-[12px]"
+                            />
+                            {parsedPairAppsState.error && (
+                              <p className="mt-1 text-[11.5px] text-[#b42318]">
+                                {t.invalidPairAppsWarning}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {showAppStoreSection && (
+                      <div className="pt-2.5 border-t border-black/[0.07]">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                            {t.storefrontsLabel}
+                          </span>
+                          <span className="text-[11px] text-[#6e6e73]">
+                            {t.storefrontsLimit(effectiveCountries.length)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {displayedCountries.map(code => {
+                            const selected = effectiveCountries.includes(code)
+                            return (
+                              <button
+                                key={code}
+                                type="button"
+                                id={`country-${code}`}
+                                aria-pressed={selected}
+                                onClick={() => toggleCountry(code)}
+                                className={`option-chip h-[30px] px-3 uppercase ${selected ? 'option-chip-selected' : ''}`}
+                              >
+                                {code}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <div className="mt-2 flex items-center gap-1.5">
+                          <input
+                            id="custom-country"
+                            type="text"
+                            maxLength={2}
+                            value={customCountryInput}
+                            onChange={e =>
+                              setCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
+                            }
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                handleAddCustomCountry()
+                              }
+                            }}
+                            placeholder="ISO (FR)"
+                            aria-label={t.customCountryAria}
+                            className="apple-input !w-[86px] h-[32px] px-2.5 font-mono text-[12px] uppercase"
+                          />
+                          <button
+                            type="button"
+                            id="add-custom-country"
+                            disabled={
+                              effectiveCountries.length >= 5 ||
+                              !/^[a-z]{2}$/i.test(customCountryInput.trim())
+                            }
+                            onClick={handleAddCustomCountry}
+                            className="btn-secondary-pill !h-[32px] !px-3 !text-[12px]"
+                          >
+                            + {t.addCountryBtn}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {showPlayStoreSection && (
+                      <div className="pt-2.5 border-t border-black/[0.07] space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                            {t.playRegionLabel}
+                          </span>
+                          <select
+                            id="play-lang"
+                            value={effectivePlayLang}
+                            onChange={e => setManualPlayLang(e.target.value)}
+                            aria-label={t.playLangLabel}
+                            className="h-[28px] rounded-[8px] border border-black/[0.14] bg-[#fafafc] px-2 font-mono text-[11.5px] uppercase text-[#1d1d1f]"
+                          >
+                            {Array.from(new Set([...POPULAR_PLAY_LANGS, effectivePlayLang])).map(
+                              code => (
+                                <option key={code} value={code}>
+                                  hl: {code}
+                                </option>
+                              )
+                            )}
+                          </select>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {Array.from(new Set([...POPULAR_COUNTRIES, effectivePlayCountry])).map(
+                            code => {
+                              const selected = effectivePlayCountry === code
+                              return (
+                                <button
+                                  key={code}
+                                  type="button"
+                                  id={`play-country-${code}`}
+                                  aria-pressed={selected}
+                                  onClick={() => setManualPlayCountry(code)}
+                                  className={`option-chip h-[30px] px-3 uppercase ${selected ? 'option-chip-selected' : ''}`}
+                                >
+                                  {code}
+                                </button>
+                              )
+                            }
+                          )}
+                        </div>
+                        {showSeparateCards && (
+                          <div className="flex items-center justify-between gap-3 pt-1.5">
+                            <span className="text-[12px] font-medium text-[#1d1d1f]">
+                              {t.showDownloadsTitle}
+                            </span>
+                            <IosSwitch
+                              id="show-downloads-toggle"
+                              checked={showDownloads}
+                              label={t.showDownloadsTitle}
+                              onToggle={() => setShowDownloads(v => !v)}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="pt-2.5 border-t border-black/[0.07] space-y-2.5">
+                      <div>
+                        <label
+                          htmlFor="custom-title"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.customTitleLabel}{' '}
+                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                        </label>
+                        <input
+                          id="custom-title"
+                          type="text"
+                          maxLength={80}
+                          value={customTitle}
+                          onChange={e => setCustomTitle(e.target.value)}
+                          placeholder={t.customTitlePlaceholder}
+                          className="apple-input h-[36px] px-3"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="exclude-apps"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.excludeLabel}{' '}
+                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                        </label>
+                        <input
+                          id="exclude-apps"
+                          type="text"
+                          value={excludeInput}
+                          onChange={e => setExcludeInput(e.target.value)}
+                          placeholder={t.excludePlaceholder}
+                          className="apple-input h-[36px] px-3 font-mono text-[12px]"
+                        />
+                      </div>
+                      <div>
+                        <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5">
+                          {t.hideFieldsLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {HIDE_OPTIONS.map(opt => {
+                            const active = hideOptions.includes(opt)
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                id={`hide-${opt}`}
+                                aria-pressed={active}
+                                onClick={() => toggleHideOption(opt)}
+                                className={`option-chip px-3 py-1 ${active ? 'option-chip-selected' : ''}`}
+                              >
+                                {opt}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
+            </div>
 
-              {/* Utility Card 3: Theme & Backdrop */}
-              <div className="store-utility-card space-y-5">
-                <div>
-                  <span className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f] mb-3">
-                    {t.appearanceTitle}
-                  </span>
-                  <div className="flex flex-wrap gap-2.5">
-                    {THEME_NAMES.map(name => {
-                      const active = selectedTheme === name
+            {/* RIGHT PANE: Sticky Live Bento Canvas */}
+            <div className="lg:sticky lg:top-[72px] flex flex-col gap-3">
+              <div className="studio-panel overflow-hidden">
+                {/* Inline Canvas Toolbar: Theme Swatches + Light/Dark README Surface Switch */}
+                <div className="px-4 sm:px-5 py-3 border-b border-black/[0.07] bg-white flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {THEME_NAMES.map(themeName => {
+                      const selected = selectedTheme === themeName
                       const swatchBg =
-                        name === 'auto'
+                        themeName === 'auto'
                           ? 'linear-gradient(135deg, #ffffff 50%, #0D1117 50%)'
-                          : name === 'play-light'
-                            ? 'linear-gradient(135deg, #ffffff 55%, #01875f 55%)'
-                            : name === 'play-dark'
-                              ? 'linear-gradient(135deg, #1c1b1f 55%, #34a853 55%)'
-                              : THEMES[name].bg === 'none'
-                                ? 'repeating-conic-gradient(#d2d2d7 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
-                                : THEMES[name].bg
+                          : themeName === 'transparent'
+                            ? 'repeating-conic-gradient(#d1d5db 0% 25%, #ffffff 0% 50%) 50% / 6px 6px'
+                            : THEMES[themeName].bg
                       return (
                         <button
-                          key={name}
+                          key={themeName}
                           type="button"
-                          id={`theme-${name}`}
-                          aria-pressed={active}
-                          onClick={() => handleSelectTheme(name)}
-                          className={`option-chip px-3.5 py-2 inline-flex items-center gap-2 ${active ? 'option-chip-selected' : ''}`}
+                          id={`theme-${themeName}`}
+                          aria-pressed={selected}
+                          onClick={() => handleSelectTheme(themeName)}
+                          className={`option-chip inline-flex items-center gap-1.5 px-2.5 py-1 !text-[12px] ${selected ? 'option-chip-selected' : ''}`}
                         >
                           <span
-                            className="h-3.5 w-3.5 rounded-full border border-black/20 shrink-0"
+                            className="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
                             style={{ background: swatchBg }}
                           />
-                          <span>{getThemeLabel(name)}</span>
+                          <span>{getThemeLabel(themeName)}</span>
                         </button>
                       )
                     })}
                   </div>
-                </div>
 
-                <div>
-                  <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    {t.previewSurfaceLabel}
-                  </span>
-                  <div className="flex gap-2">
+                  <div
+                    className="apple-segmented shrink-0"
+                    role="group"
+                    aria-label={t.previewSurfaceLabel}
+                  >
                     <button
                       type="button"
-                      id="backdrop-light"
+                      id="surface-light"
                       aria-pressed={backdrop === 'light'}
                       onClick={() => setBackdrop('light')}
-                      className={`option-chip px-4 py-1.5 ${backdrop === 'light' ? 'option-chip-selected' : ''}`}
+                      className={`apple-segmented-btn !text-[11.5px] !px-3 !py-1 ${backdrop === 'light' ? 'apple-segmented-btn-active' : ''}`}
                     >
                       {t.surfaceLight}
                     </button>
                     <button
                       type="button"
-                      id="backdrop-dark"
+                      id="surface-dark"
                       aria-pressed={backdrop === 'dark'}
                       onClick={() => setBackdrop('dark')}
-                      className={`option-chip px-4 py-1.5 ${backdrop === 'dark' ? 'option-chip-selected' : ''}`}
+                      className={`apple-segmented-btn !text-[11.5px] !px-3 !py-1 ${backdrop === 'dark' ? 'apple-segmented-btn-active' : ''}`}
                     >
                       {t.surfaceDark}
                     </button>
                   </div>
                 </div>
-              </div>
 
-              {/* Utility Card 4: Cold-Start & Metric Visibility */}
-              <div className="store-utility-card space-y-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
-                      {t.coldStartTitle}
-                    </span>
-                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
-                      {t.coldStartDesc}
+                {/* Live True-Scale Bento Preview Stage */}
+                <div
+                  className="px-4 sm:px-6 py-6 sm:py-8 flex flex-col items-center justify-center gap-3 transition-colors duration-200 min-h-[340px]"
+                  style={{
+                    backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
+                  }}
+                >
+                  {!hasAnyActiveModule && (
+                    <p className="text-[13.5px] text-[#6e6e73] py-12 text-center">
+                      {t.emptyKitHint}
                     </p>
-                  </div>
-                  <button
-                    type="button"
-                    id="toggle-cold-start"
-                    role="switch"
-                    aria-checked={simulateColdStart}
-                    onClick={() => setSimulateColdStart(v => !v)}
-                    className={`option-chip shrink-0 px-4 py-1.5 ${simulateColdStart ? 'option-chip-selected' : ''}`}
-                  >
-                    {simulateColdStart ? 'On' : 'Off'}
-                  </button>
+                  )}
+
+                  {headerPreviewSvg && (
+                    <div
+                      className="svg-stage w-full max-w-[868px]"
+                      dangerouslySetInnerHTML={{ __html: headerPreviewSvg }}
+                    />
+                  )}
+
+                  {bentoGridCards.length > 0 && (
+                    <div
+                      className={
+                        isSingleNarrowCard
+                          ? 'w-full max-w-[495px]'
+                          : 'w-full max-w-[868px] grid grid-cols-1 md:grid-cols-2 gap-3 items-start'
+                      }
+                    >
+                      {bentoGridCards.map(card => (
+                        <div
+                          key={card.id}
+                          className="svg-stage w-full"
+                          dangerouslySetInnerHTML={{ __html: card.svg }}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {wideStageCards.map(card => (
+                    <div
+                      key={card.id}
+                      className="svg-stage w-full max-w-[868px]"
+                      dangerouslySetInnerHTML={{ __html: card.svg }}
+                    />
+                  ))}
+
+                  {includeStoreCards && includeAppLinks && previewAppLinks.length > 0 && (
+                    <div className="mt-1 w-full max-w-[868px] flex flex-wrap items-center justify-center gap-1.5">
+                      {previewAppLinks.map(entry => (
+                        <a
+                          key={entry.url}
+                          href={entry.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="no-underline"
+                        >
+                          <kbd
+                            className="inline-flex items-center rounded-[6px] border px-2 py-[3px] font-mono text-[11px] leading-[1.2] transition-opacity hover:opacity-80"
+                            style={{
+                              backgroundColor: backdrop === 'dark' ? '#161b22' : '#f6f8fa',
+                              borderColor: backdrop === 'dark' ? '#30363d' : '#d0d7de',
+                              color: backdrop === 'dark' ? '#e6edf3' : '#1f2328',
+                            }}
+                          >
+                            {entry.label} ↗
+                          </kbd>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {showPlayStoreSection && !(showDualStoreOptions && cardMode === 'unified') && (
-                  <div className="border-t border-[#ececef] pt-4 flex items-start justify-between gap-4">
-                    <div>
-                      <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f]">
-                        {t.showDownloadsTitle}
-                      </span>
-                      <p className="mt-1 text-[13px] font-normal tracking-[-0.18px] text-[#6e6e73]">
-                        {t.showDownloadsDesc}
-                      </p>
+                {/* Compact Canvas Footer Bar */}
+                <div className="px-4 sm:px-5 py-3 border-t border-black/[0.07] bg-white flex flex-wrap items-center justify-between gap-3">
+                  {includeStoreCards && !hasAnyExplicitInput ? (
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor="sample-preset-select"
+                        className="text-[12px] font-medium text-[#6e6e73]"
+                      >
+                        {lang === 'ko' ? '스토어 예시' : 'Store Sample'}
+                      </label>
+                      <select
+                        id="sample-preset-select"
+                        value={activePresetId}
+                        onChange={e => {
+                          const next = SAMPLE_PRESETS.find(p => p.id === e.target.value)
+                          if (next) {
+                            setActivePresetId(next.id)
+                            if (next.sampleCardMode) setCardMode(next.sampleCardMode)
+                          }
+                        }}
+                        className="h-[30px] rounded-[8px] border border-black/[0.14] bg-[#fafafc] px-2.5 text-[12px] font-medium text-[#1d1d1f] outline-none cursor-pointer"
+                      >
+                        {SAMPLE_PRESETS.map(preset => (
+                          <option key={preset.id} value={preset.id}>
+                            {preset.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <button
-                      type="button"
-                      id="toggle-show-downloads"
-                      role="switch"
-                      aria-checked={showDownloads}
-                      onClick={() => setShowDownloads(v => !v)}
-                      className={`option-chip shrink-0 px-4 py-1.5 ${showDownloads ? 'option-chip-selected' : ''}`}
-                    >
-                      {showDownloads ? 'On' : 'Off'}
-                    </button>
-                  </div>
-                )}
+                  ) : (
+                    <span className="text-[12px] text-[#6e6e73]">{t.heroCaption}</span>
+                  )}
 
-                <div>
-                  <span className="block text-[14px] font-semibold tracking-[-0.224px] text-[#1d1d1f] mb-2">
-                    {t.hideFieldsLabel}
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {HIDE_OPTIONS.map(opt => {
-                      const active = hideOptions.includes(opt)
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          id={`hide-${opt}`}
-                          aria-pressed={active}
-                          onClick={() => toggleHideOption(opt)}
-                          className={`option-chip px-3.5 py-1.5 ${active ? 'option-chip-selected' : ''}`}
-                        >
-                          {opt}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  {includeStoreCards && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] text-[#6e6e73]">{t.coldStartTitle}</span>
+                      <IosSwitch
+                        id="cold-start-toggle"
+                        checked={simulateColdStart}
+                        label={t.coldStartTitle}
+                        onToggle={() => setSimulateColdStart(v => !v)}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
+
+              {includeStoreCards && hasValidPlayIds && (
+                <p role="note" className="text-[12px] text-[#6e6e73] px-1">
+                  {t.playCorsNotice}
+                </p>
+              )}
             </div>
           </div>
         </section>
 
-        {/* Tile 3: Near-Black Full-Bleed Tile (#272729) — 3-Step Guided Setup & FAQ */}
-        <section id="install" className="bg-[#272729] text-white py-16 sm:py-20 px-5">
-          <div className="mx-auto max-w-[980px]">
-            <div className="text-center mb-12">
-              <h2 className="font-display text-[32px] sm:text-[40px] font-semibold leading-[1.1] tracking-[-0.28px] text-white">
-                {t.installTitle}
-              </h2>
-              <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.374px] text-[#cccccc] max-w-[680px] mx-auto">
-                {t.installSubtitle}
-              </p>
+        {/* Clean 3-Step Setup Section */}
+        <section id="install" className="border-t border-black/[0.08] bg-white py-14 sm:py-16">
+          <div className="mx-auto max-w-[1360px] px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+              <div>
+                <h2 className="font-display text-[26px] sm:text-[32px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1d1d1f]">
+                  {t.installTitle}
+                </h2>
+                <p className="mt-1 text-[14.5px] text-[#6e6e73]">{t.installSubtitle}</p>
+              </div>
               {!quickLinks.isReady && (
-                <p className="mt-3 text-[14px] font-normal tracking-[-0.224px] text-[#2997ff]">
-                  {t.usernameReminder}
-                </p>
+                <p className="text-[12.5px] text-[#0066cc] font-medium">{t.usernameReminder}</p>
               )}
             </div>
 
-            <div className="space-y-6">
-              {/* Step 1: Create Workflow YAML */}
-              <div className="rounded-[18px] bg-[#252527] border border-white/10 overflow-hidden">
-                <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
-                  <div className="max-w-[640px]">
-                    <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
-                      {t.step1Title}
-                    </h3>
-                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
-                      {t.step1Desc}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {quickLinks.isReady && (
-                      <a
-                        href={quickLinks.createWorkflowUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[14px] font-normal tracking-[-0.224px] text-[#2997ff] no-underline hover:underline"
-                      >
-                        {t.step1Link}
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      id="copy-workflow"
-                      onClick={() => copyToClipboard(workflowYaml, 'Workflow YAML')}
-                      className="btn-primary-pill"
-                    >
-                      {t.copyYaml}
-                    </button>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+              {/* Step 1: Workflow YAML */}
+              <div className="studio-panel p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-[16px] font-semibold text-[#1d1d1f]">{t.step1Title}</h3>
+                    <p className="mt-1 text-[13px] text-[#6e6e73] leading-relaxed">{t.step1Desc}</p>
                   </div>
                 </div>
-                <pre className="m-0 p-6 text-[13px] leading-relaxed text-[#f5f5f7] overflow-x-auto font-mono">
+                <div className="flex flex-wrap items-center gap-2">
+                  {quickLinks.isReady ? (
+                    <a
+                      href={quickLinks.createWorkflowUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary-pill"
+                    >
+                      {t.step1Link}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      title={t.usernameReminder}
+                      className="btn-primary-pill"
+                    >
+                      {t.step1Link}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    id="copy-workflow"
+                    onClick={() => copyToClipboard(workflowYaml, 'Workflow YAML')}
+                    className="btn-secondary-pill"
+                  >
+                    {t.copyYaml}
+                  </button>
+                </div>
+                <pre className="code-scroll m-0 flex-1 overflow-x-auto rounded-[12px] bg-[#161b22] p-4 font-mono text-[12px] leading-relaxed text-[#e6edf3]">
                   <code>{workflowYaml}</code>
                 </pre>
               </div>
 
-              {/* Step 2: Run Workflow Once (Explicit Callout) */}
-              <div className="rounded-[18px] bg-[#2a2a2c] border border-white/10 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="max-w-[650px]">
-                  <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
-                    {t.step2Title}
-                  </h3>
-                  <p className="mt-1.5 text-[14px] font-normal leading-relaxed tracking-[-0.224px] text-[#cccccc] m-0">
-                    {t.step2Desc}
-                  </p>
-                  <p className="mt-2 text-[12px] font-normal tracking-[-0.12px] text-[#cccccc]/80 m-0">
-                    {t.step2Note}
-                  </p>
-                </div>
-                {quickLinks.isReady && (
-                  <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
-                    <a
-                      href={quickLinks.actionsTabUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-primary-pill"
-                    >
-                      {t.step2ActionsLink}
-                    </a>
-                    <a
-                      href={quickLinks.permissionsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[12px] font-normal tracking-[-0.12px] text-[#2997ff] no-underline hover:underline"
-                    >
-                      {t.step2PermsLink}
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {/* Step 3: Embed in README */}
-              <div className="rounded-[18px] bg-[#252527] border border-white/10 overflow-hidden">
-                <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+              {/* Step 3: README Embed */}
+              <div className="studio-panel p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-[17px] font-semibold tracking-[-0.374px] text-white m-0">
-                      {t.step3Title}
-                    </h3>
-                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#cccccc] m-0">
-                      {t.step3Desc}
-                    </p>
-                    <div
-                      role="tablist"
-                      aria-label="README embed format"
-                      className="mt-3 flex flex-wrap items-center gap-3 text-[14px]"
-                    >
-                      <button
-                        type="button"
-                        id="tab-markdown"
-                        role="tab"
-                        aria-selected={readmeTab === 'markdown'}
-                        onClick={() => setReadmeTab('markdown')}
-                        className={`cursor-pointer bg-transparent border-0 p-0 ${
-                          readmeTab === 'markdown'
-                            ? 'text-[#2997ff] font-semibold'
-                            : 'text-[#cccccc] font-normal'
-                        }`}
-                      >
-                        {t.tabMarkdown}
-                      </button>
-                      <span aria-hidden="true" className="text-white/25">
-                        ·
-                      </span>
-                      <button
-                        type="button"
-                        id="tab-picture"
-                        role="tab"
-                        aria-selected={readmeTab === 'picture'}
-                        onClick={() => setReadmeTab('picture')}
-                        className={`cursor-pointer bg-transparent border-0 p-0 ${
-                          readmeTab === 'picture'
-                            ? 'text-[#2997ff] font-semibold'
-                            : 'text-[#cccccc] font-normal'
-                        }`}
-                      >
-                        {t.tabPicture}
-                      </button>
-                      <span aria-hidden="true" className="text-white/25">
-                        ·
-                      </span>
-                      <button
-                        type="button"
-                        id="tab-side-by-side"
-                        role="tab"
-                        aria-selected={readmeTab === 'side-by-side'}
-                        onClick={() => setReadmeTab('side-by-side')}
-                        className={`cursor-pointer bg-transparent border-0 p-0 ${
-                          readmeTab === 'side-by-side'
-                            ? 'text-[#2997ff] font-semibold'
-                            : 'text-[#cccccc] font-normal'
-                        }`}
-                      >
-                        {t.tabSideBySide}
-                      </button>
-                    </div>
-                    <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[#cccccc]">
-                      <div className="inline-flex items-center gap-2">
-                        <span className="text-[#999999]">{t.cardLinkLabel}</span>
-                        <button
-                          type="button"
-                          id="link-target-repo"
-                          aria-pressed={cardLinkTarget === 'repo'}
-                          onClick={() => setCardLinkTarget('repo')}
-                          className={`cursor-pointer bg-transparent border-0 p-0 ${
-                            cardLinkTarget === 'repo'
-                              ? 'text-[#2997ff] font-semibold'
-                              : 'text-[#cccccc] font-normal'
-                          }`}
-                        >
-                          {t.cardLinkRepo}
-                        </button>
-                        <span aria-hidden="true" className="text-white/25">
-                          /
-                        </span>
-                        <button
-                          type="button"
-                          id="link-target-appstore"
-                          aria-pressed={cardLinkTarget === 'appstore'}
-                          onClick={() => setCardLinkTarget('appstore')}
-                          className={`cursor-pointer bg-transparent border-0 p-0 ${
-                            cardLinkTarget === 'appstore'
-                              ? 'text-[#2997ff] font-semibold'
-                              : 'text-[#cccccc] font-normal'
-                          }`}
-                        >
-                          {t.cardLinkAppStore}
-                        </button>
-                      </div>
-                      <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          id="toggle-app-links"
-                          type="checkbox"
-                          checked={includeAppLinks}
-                          onChange={e => setIncludeAppLinks(e.target.checked)}
-                          className="accent-[#0071e3] cursor-pointer"
-                        />
-                        <span className={includeAppLinks ? 'text-white font-semibold' : ''}>
-                          {t.includeAppLinksLabel}
-                        </span>
-                      </label>
-                    </div>
-                    {includeAppLinks &&
-                      effectiveCountries.length > 1 &&
-                      appStoreChipLinks.length > 0 && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px]">
-                          <span className="text-[#999999]">{t.appLinkStoreLabel}</span>
-                          {appStoreChipLinks.map(entry => {
-                            const storeOptions = effectiveCountries.includes(entry.country)
-                              ? effectiveCountries
-                              : [...effectiveCountries, entry.country]
-                            return (
-                              <span
-                                key={entry.trackId}
-                                className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/[0.04] pl-2.5 pr-1.5 py-1 text-[#f5f5f7]"
-                              >
-                                <span className="max-w-[140px] truncate">{entry.label}</span>
-                                <select
-                                  id={`app-store-${entry.trackId}`}
-                                  aria-label={`${entry.label} storefront`}
-                                  value={entry.country}
-                                  onChange={e =>
-                                    setAppCountryOverrides(prev => ({
-                                      ...prev,
-                                      [entry.trackId]: e.target.value,
-                                    }))
-                                  }
-                                  className="rounded-[5px] border border-white/15 bg-[#1d1d1f] px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-[#2997ff] cursor-pointer outline-none"
-                                >
-                                  {storeOptions.map(code => (
-                                    <option key={code} value={code} className="bg-[#1d1d1f]">
-                                      {code.toUpperCase()}
-                                    </option>
-                                  ))}
-                                </select>
-                              </span>
-                            )
-                          })}
-                        </div>
-                      )}
-                    {readmeTab === 'picture' && (
-                      <p
-                        role="note"
-                        className="mt-3 rounded-[10px] bg-[#2997ff]/10 border border-[#2997ff]/30 px-3 py-2 text-[12px] leading-relaxed text-[#d6e8ff] max-w-[640px]"
-                      >
-                        {t.pictureWorkflowWarning(workflowThemes.join(','))}
-                      </p>
-                    )}
+                    <h3 className="text-[16px] font-semibold text-[#1d1d1f]">{t.step3Title}</h3>
+                    <p className="mt-1 text-[13px] text-[#6e6e73] leading-relaxed">{t.step3Desc}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {quickLinks.isReady && (
-                      <a
-                        href={quickLinks.editReadmeUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[14px] font-normal tracking-[-0.224px] text-[#2997ff] no-underline hover:underline"
-                      >
-                        {t.step3Link}
-                      </a>
-                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    id="copy-readme"
+                    onClick={() => copyToClipboard(activeReadmeCode, 'README snippet')}
+                    className="btn-primary-pill"
+                  >
+                    {t.copySnippet}
+                  </button>
+                  {quickLinks.isReady && (
+                    <a
+                      href={quickLinks.editReadmeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-secondary-pill"
+                    >
+                      {t.step3Link}
+                    </a>
+                  )}
+                </div>
+
+                {/* Embed Mode Segmented Control */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="apple-segmented" role="tablist">
                     <button
                       type="button"
-                      id="copy-readme"
-                      onClick={() =>
-                        copyToClipboard(
-                          activeReadmeCode,
-                          readmeTab === 'picture'
-                            ? t.tabPicture
-                            : readmeTab === 'markdown'
-                              ? t.tabMarkdown
-                              : t.tabSideBySide
-                        )
-                      }
-                      className="btn-primary-pill"
+                      role="tab"
+                      id="tab-markdown"
+                      aria-selected={readmeTab === 'markdown'}
+                      onClick={() => setReadmeTab('markdown')}
+                      className={`apple-segmented-btn !text-[12px] ${readmeTab === 'markdown' ? 'apple-segmented-btn-active' : ''}`}
                     >
-                      {t.copySnippet}
+                      {t.tabMarkdown}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="tab-picture"
+                      aria-selected={readmeTab === 'picture'}
+                      onClick={() => setReadmeTab('picture')}
+                      className={`apple-segmented-btn !text-[12px] ${readmeTab === 'picture' ? 'apple-segmented-btn-active' : ''}`}
+                    >
+                      {t.tabPicture}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="tab-side-by-side"
+                      aria-selected={readmeTab === 'side-by-side'}
+                      onClick={() => setReadmeTab('side-by-side')}
+                      className={`apple-segmented-btn !text-[12px] ${readmeTab === 'side-by-side' ? 'apple-segmented-btn-active' : ''}`}
+                    >
+                      {t.tabSideBySide}
                     </button>
                   </div>
                 </div>
-                <pre className="m-0 p-6 text-[13px] leading-relaxed text-[#f5f5f7] overflow-x-auto font-mono">
+
+                {readmeTab === 'picture' && (
+                  <p className="rounded-[10px] bg-[#0066cc]/[0.07] px-3 py-2 text-[12px] text-[#0055b3]">
+                    {t.pictureWorkflowWarning(workflowThemes.join(','))}
+                  </p>
+                )}
+
+                {includeStoreCards && (
+                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#6e6e73]">
+                    <div className="flex items-center gap-1.5">
+                      <span>{t.cardLinkLabel}</span>
+                      <button
+                        type="button"
+                        onClick={() => setCardLinkTarget('repo')}
+                        className={`option-chip px-2.5 py-0.5 !text-[11.5px] ${cardLinkTarget === 'repo' ? 'option-chip-selected' : ''}`}
+                      >
+                        {t.cardLinkRepo}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCardLinkTarget('appstore')}
+                        className={`option-chip px-2.5 py-0.5 !text-[11.5px] ${cardLinkTarget === 'appstore' ? 'option-chip-selected' : ''}`}
+                      >
+                        {t.cardLinkAppStore}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 ml-auto">
+                      <span>{t.includeAppLinksLabel}</span>
+                      <IosSwitch
+                        id="include-app-links"
+                        checked={includeAppLinks}
+                        label={t.includeAppLinksLabel}
+                        onToggle={() => setIncludeAppLinks(v => !v)}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {includeStoreCards &&
+                  includeAppLinks &&
+                  effectiveCountries.length > 1 &&
+                  appStoreChipLinks.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#6e6e73]">
+                      <span>{t.appLinkStoreLabel}</span>
+                      {appStoreChipLinks.map(entry => (
+                        <label
+                          key={entry.trackId}
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-black/[0.12] px-2 py-0.5"
+                        >
+                          <span className="max-w-[110px] truncate text-[#1d1d1f]">
+                            {entry.label}
+                          </span>
+                          <select
+                            value={entry.country}
+                            onChange={e =>
+                              setAppCountryOverrides(prev => ({
+                                ...prev,
+                                [entry.trackId]: e.target.value,
+                              }))
+                            }
+                            className="bg-transparent font-mono text-[11px] uppercase text-[#0066cc] outline-none cursor-pointer"
+                          >
+                            {effectiveCountries.map(code => (
+                              <option key={code} value={code}>
+                                {code}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                <pre className="code-scroll m-0 flex-1 overflow-x-auto rounded-[12px] bg-[#161b22] p-4 font-mono text-[12px] leading-relaxed text-[#e6edf3]">
                   <code>{activeReadmeCode}</code>
                 </pre>
               </div>
             </div>
 
-            {/* Quick Troubleshooting FAQ inside the dark setup section */}
-            <div className="mt-14 pt-10 border-t border-white/10">
-              <h3 className="font-display text-[21px] font-semibold tracking-[0.231px] text-white mb-6">
-                {t.faqTitle}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {t.faqs.map(item => (
-                  <div
-                    key={item.q}
-                    className="rounded-[18px] bg-[#252527] border border-white/10 p-5"
+            {/* Step 2: Compact Full-Width Run & Permissions Strip */}
+            <div className="mt-6 studio-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="text-[14.5px] font-semibold text-[#1d1d1f]">{t.step2Title}</h3>
+                <p className="text-[12.5px] text-[#6e6e73] leading-relaxed">{t.step2Desc}</p>
+                <p className="text-[12px] text-[#6e6e73]">{t.step2Note}</p>
+              </div>
+              {quickLinks.isReady && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href={quickLinks.actionsTabUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-secondary-pill !text-[12px]"
                   >
-                    <h4 className="text-[14px] font-semibold leading-snug tracking-[-0.224px] text-white m-0">
-                      {item.q}
-                    </h4>
-                    <p className="mt-2 text-[13px] font-normal leading-relaxed tracking-[-0.12px] text-[#cccccc] m-0">
-                      {item.a}
-                    </p>
-                  </div>
+                    {t.step2ActionsLink}
+                  </a>
+                  <a
+                    href={quickLinks.permissionsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-secondary-pill !text-[12px]"
+                  >
+                    {t.step2PermsLink}
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Compact Collapsible FAQ */}
+            <div className="mt-10 studio-panel p-5 sm:p-6">
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f] mb-3">{t.faqTitle}</h3>
+              <div className="divide-y divide-black/[0.07]">
+                {t.faqs.map(faq => (
+                  <details key={faq.q} className="py-3 first:pt-0 last:pb-0 group">
+                    <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-4 text-[13.5px] font-medium text-[#1d1d1f]">
+                      <span>{faq.q}</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[#6e6e73] text-[12px] transition-transform group-open:rotate-180"
+                      >
+                        ▾
+                      </span>
+                    </summary>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[#6e6e73]">{faq.a}</p>
+                  </details>
                 ))}
               </div>
             </div>
@@ -2632,30 +2562,30 @@ export function App() {
         </section>
       </main>
 
-      {/* Parchment Footer (#f5f5f7) */}
-      <footer className="bg-[#f5f5f7] py-12 px-5">
-        <div className="mx-auto max-w-[980px] border-t border-[#e0e0e0] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] font-normal leading-normal tracking-[-0.12px] text-[#6e6e73]">
-          <span>
+      {/* Clean Minimal Footer */}
+      <footer className="border-t border-black/[0.08] bg-[#f5f5f7] py-6 px-4 sm:px-6 text-[12px] text-[#6e6e73]">
+        <div className="mx-auto max-w-[1360px] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
             {t.footerLeftPrefix}{' '}
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-[#0066cc] no-underline"
+              className="text-[#1d1d1f] font-medium no-underline hover:underline"
             >
               SeungJin051
             </a>
-          </span>
-          <span>{t.footerRight}</span>
+          </div>
+          <div className="max-w-[680px] sm:text-right">{t.footerRight}</div>
         </div>
       </footer>
 
-      {/* Copy Toast */}
+      {/* Crisp Floating Toast */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1d1d1f] text-white px-5 py-2 text-[14px] font-normal tracking-[-0.224px]"
+          className="fixed bottom-5 right-5 z-50 rounded-full bg-[#1d1d1f] text-white px-4 py-2 text-[13px] font-medium shadow-lg"
         >
           {toastMessage}
         </div>

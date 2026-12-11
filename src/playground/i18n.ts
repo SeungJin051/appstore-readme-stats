@@ -306,7 +306,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     moduleHeader: 'Profile Header',
     moduleGitHub: 'GitHub Stats',
     moduleStack: 'Tech Stack',
-    moduleStores: 'App Store / Play',
+    moduleStores: 'Store Apps',
     profileCardTitle: 'Profile Header',
     profileCardDesc: 'Wide 868×136 Apple editorial banner aligned cleanly above two 430px cards.',
     profileNameLabel: 'Display Name',
@@ -345,7 +345,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     stackPresetMobile: 'Mobile + Full-Stack',
     stackPresetWeb: 'Frontend / Full-Stack',
     stackPresetBackend: 'Backend / AI',
-    moduleMedia: 'Photo / Carousel',
+    moduleMedia: 'Photo & Media',
     mediaCardTitle: 'Photo & Carousel Showcase',
     mediaCardDesc:
       'Add 1 photo for a framed standalone card (regular or 100% full width), or 2–4 lines for a pure-CSS README carousel with descriptions underneath.',
@@ -353,14 +353,14 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     mediaInputHint:
       'Supports https:// PNG/JPG URLs or repo paths like assets/desk.jpg (base64-inlined by GitHub Actions).',
     mediaLayoutLabel: 'Card Width',
-    mediaLayoutCard: 'Card (495px)',
+    mediaLayoutCard: 'Card (2-Col)',
     mediaLayoutWide: 'Full Width (100%)',
     mediaIntervalLabel: 'Slide interval (sec)',
     mediaPresetSingle: 'Single Photo',
     mediaPresetCarousel: '3-Slide Carousel',
     mediaInvalidWarning:
       'Use https:// URLs or relative .png/.jpg paths (e.g. assets/photo.jpg :: Title :: Description).',
-    moduleWeb: 'Web Projects (OG)',
+    moduleWeb: 'Web OG Cards',
     webCardTitle: 'Web Projects (Apple OG Cards)',
     webCardDesc:
       'Paste website URLs (1–4 lines). GitHub Actions auto-fetches OG preview image, title, description, and favicon into individual clickable Apple share cards.',
@@ -368,8 +368,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     webInputHint:
       'Each URL generates its own clickable card (web-1, web-2…) so visitors jump straight to each live site.',
     webLayoutLabel: 'Card Layout',
-    webLayoutCard: 'Vertical Card (495px)',
-    webLayoutWide: 'Wide Editorial (100%)',
+    webLayoutCard: 'Card (2-Col)',
+    webLayoutWide: 'Wide (100%)',
     webPresetDual: '2-Column Sample',
     webPresetWide: 'Wide Showcase Sample',
     webInvalidWarning: 'Enter public https:// website URLs (e.g. https://myapp.dev).',
@@ -512,7 +512,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     moduleHeader: '프로필 헤더',
     moduleGitHub: 'GitHub Stats',
     moduleStack: '기술 스택',
-    moduleStores: 'App Store / Play',
+    moduleStores: '앱 스토어',
     profileCardTitle: '프로필 헤더 (자기소개)',
     profileCardDesc: '2열 카드(430px × 2) 위에 칼같이 맞는 868×136 애플 에디토리얼 배너입니다.',
     profileNameLabel: '표시 이름',
@@ -550,7 +550,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     stackPresetMobile: '모바일 + 풀스택',
     stackPresetWeb: '프론트 / 풀스택',
     stackPresetBackend: '백엔드 / AI',
-    moduleMedia: '사진 / 캐러셀',
+    moduleMedia: '사진·캐러셀',
     mediaCardTitle: '단독 사진 & 캐러셀 쇼케이스',
     mediaCardDesc:
       '사진 1줄이면 단독 사진 카드(일반 또는 너비 100%), 2~4줄을 넣으면 사진 아래 설명이 함께 전환되는 순수 CSS 캐러셀 카드가 생성됩니다.',
@@ -558,14 +558,14 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     mediaInputHint:
       'https:// PNG/JPG URL 또는 레포 상대경로(예: assets/desk.jpg)를 지원하며 Action이 Base64로 안전하게 인라인합니다.',
     mediaLayoutLabel: '카드 너비',
-    mediaLayoutCard: '카드형 (495px)',
+    mediaLayoutCard: '카드형 (2열)',
     mediaLayoutWide: '전체 너비 (100%)',
     mediaIntervalLabel: '슬라이드 전환 간격(초)',
     mediaPresetSingle: '단독 사진 예시',
     mediaPresetCarousel: '3장 캐러셀 예시',
     mediaInvalidWarning:
       'https:// URL 또는 상대 .png/.jpg 경로 형식으로 입력해 주세요 (예: assets/photo.jpg :: 제목 :: 설명).',
-    moduleWeb: '웹 프로젝트 (OG)',
+    moduleWeb: '웹 OG 카드',
     webCardTitle: '웹 프로젝트 (Apple OG 공유카드)',
     webCardDesc:
       '웹사이트 URL만 1~4줄 넣으면 GitHub Action이 OG 썸네일·파비콘·제목·설명을 자동 추출해 각각 클릭 이동되는 Apple 링크 프리뷰 카드를 만듭니다.',
@@ -573,8 +573,8 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     webInputHint:
       'URL마다 개별 카드(web-1, web-2…)가 생성되어 README에서 카드 클릭 시 바로 해당 서비스로 이동합니다.',
     webLayoutLabel: '카드 형태',
-    webLayoutCard: '세로형 카드 (495px)',
-    webLayoutWide: '가로형 전체 너비 (100%)',
+    webLayoutCard: '세로형 (2열)',
+    webLayoutWide: '와이드 (100%)',
     webPresetDual: '2열 카드 예시',
     webPresetWide: '와이드 가로형 예시',
     webInvalidWarning: '공개 https:// 웹사이트 URL 형식으로 입력해 주세요 (예: https://myapp.dev).',

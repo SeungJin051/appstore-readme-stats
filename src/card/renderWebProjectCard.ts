@@ -283,17 +283,17 @@ export function renderWebProjectCard(
         data.siteName && data.siteName.toLowerCase() !== domain.toLowerCase()
           ? `${data.siteName} · ${domain}`
           : domain,
-        52
+        44
       )
-      const cardTitle = truncateByVisualWidth(titleText, 46)
-      const descLines = descText ? wrapTextLines(descText, 64, 2) : []
+      const cardTitle = truncateByVisualWidth(titleText, 38)
+      const descLines = descText ? wrapTextLines(descText, 54, 2) : []
       const descSvg = descLines
         .map(
           (line, i) =>
             `<text class="as-muted" x="${colX}" y="${87 + i * 18}" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="13" font-weight="400" letter-spacing="-0.1">${escapeXml(line)}</text>`
         )
         .join('')
-      const footerUrlText = truncateByVisualWidth(displayUrlPath, 60)
+      const footerUrlText = truncateByVisualWidth(displayUrlPath, 54)
 
       return [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}" viewBox="0 0 ${cardW} ${cardH}" role="img" aria-label="${escapeXml(ariaLabel)}">`,
@@ -342,10 +342,10 @@ export function renderWebProjectCard(
       data.siteName && data.siteName.toLowerCase() !== domain.toLowerCase()
         ? `${data.siteName} · ${domain}`
         : domain,
-      36
+      28
     )
 
-    const titleLines = wrapTextLines(titleText, 24, 2)
+    const titleLines = wrapTextLines(titleText, 21, 2)
     const titleStartY = 82
     const titleLineHeight = 25
     const titleSvg = titleLines
@@ -357,7 +357,7 @@ export function renderWebProjectCard(
 
     const descStartY = titleStartY + titleLines.length * titleLineHeight + 6
     const maxDescLines = titleLines.length > 1 ? 2 : 3
-    const descLines = descText ? wrapTextLines(descText, 40, maxDescLines) : []
+    const descLines = descText ? wrapTextLines(descText, 31, maxDescLines) : []
     const descSvg = descLines
       .map(
         (line, i) =>
@@ -367,7 +367,7 @@ export function renderWebProjectCard(
 
     const footerLineY = 198
     const footerUrlY = 220
-    const footerUrlText = truncateByVisualWidth(displayUrlPath, 44)
+    const footerUrlText = truncateByVisualWidth(displayUrlPath, 34)
 
     return [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}" viewBox="0 0 ${cardW} ${cardH}" role="img" aria-label="${escapeXml(ariaLabel)}">`,
@@ -437,9 +437,9 @@ export function renderWebProjectCard(
     titleColor: theme.title,
   })
 
-  const domainLabel = truncateByVisualWidth(domain, 36)
-  const cardTitle = truncateByVisualWidth(titleText, 38)
-  const descLines = descText ? wrapTextLines(descText, 48, 2) : []
+  const domainLabel = truncateByVisualWidth(domain, 30)
+  const cardTitle = truncateByVisualWidth(titleText, 30)
+  const descLines = descText ? wrapTextLines(descText, 36, 2) : []
 
   const descSvg = descLines
     .map(
