@@ -1816,63 +1816,65 @@ export function App() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 ${includeStoreCards ? 'md:grid-cols-2' : ''} gap-6`}>
               {/* Utility Card 1: App Store & Google Play Links + How to find ID */}
-              <div className="store-utility-card flex flex-col justify-between gap-4">
-                <div>
-                  <label
-                    htmlFor="appstore-urls"
-                    className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]"
-                  >
-                    {t.urlsLabel}
-                  </label>
-                  <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
-                    {t.urlsDesc}
-                  </p>
-                  <textarea
-                    id="appstore-urls"
-                    rows={4}
-                    value={urlInput}
-                    onChange={e => setUrlInput(e.target.value)}
-                    placeholder={
-                      'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
-                    }
-                    className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
-                  />
+              {includeStoreCards && (
+                <div className="store-utility-card flex flex-col justify-between gap-4">
+                  <div>
+                    <label
+                      htmlFor="appstore-urls"
+                      className="block text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]"
+                    >
+                      {t.urlsLabel}
+                    </label>
+                    <p className="mt-1 text-[14px] font-normal tracking-[-0.224px] text-[#6e6e73]">
+                      {t.urlsDesc}
+                    </p>
+                    <textarea
+                      id="appstore-urls"
+                      rows={4}
+                      value={urlInput}
+                      onChange={e => setUrlInput(e.target.value)}
+                      placeholder={
+                        'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
+                      }
+                      className="apple-input mt-4 rounded-[11px] px-3.5 py-2.5 font-mono text-[13px] resize-y"
+                    />
 
-                  {/* Compact ID finder micro-guide */}
-                  <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73] space-y-1">
-                    <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
-                    <div>• {t.urlsHowToApp}</div>
-                    <div>• {t.urlsHowToDev}</div>
-                    <div>• {t.urlsHowToPlay}</div>
+                    {/* Compact ID finder micro-guide */}
+                    <div className="mt-3 pt-3 border-t border-[#e0e0e0] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73] space-y-1">
+                      <div className="font-semibold text-[#1d1d1f]">{t.urlsHowToTitle}</div>
+                      <div>• {t.urlsHowToApp}</div>
+                      <div>• {t.urlsHowToDev}</div>
+                      <div>• {t.urlsHowToPlay}</div>
+                    </div>
+                  </div>
+
+                  <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px] space-y-1">
+                    {lookupStatus === 'loading' && <span className="block">{t.fetchingLive}</span>}
+                    {lookupStatus === 'loaded' && liveSummary && (
+                      <span className="block text-[#0066cc] font-semibold">
+                        {t.liveLoaded(
+                          appStorePreviewSummary?.totalApps ?? primaryPreviewSummary.totalApps
+                        )}
+                      </span>
+                    )}
+                    {lookupStatus === 'error' && (
+                      <span className="block text-[#b42318] font-medium">{lookupError}</span>
+                    )}
+                    {playDetectedParts.length > 0 && (
+                      <span className="block text-[#0066cc] font-semibold">
+                        {t.playDetected(playDetectedParts)}
+                      </span>
+                    )}
+                    {parsedInput.unrecognized.length > 0 && (
+                      <span className="block">
+                        {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
+                      </span>
+                    )}
                   </div>
                 </div>
-
-                <div className="text-[12px] font-normal tracking-[-0.12px] text-[#6e6e73] min-h-[18px] space-y-1">
-                  {lookupStatus === 'loading' && <span className="block">{t.fetchingLive}</span>}
-                  {lookupStatus === 'loaded' && liveSummary && (
-                    <span className="block text-[#0066cc] font-semibold">
-                      {t.liveLoaded(
-                        appStorePreviewSummary?.totalApps ?? primaryPreviewSummary.totalApps
-                      )}
-                    </span>
-                  )}
-                  {lookupStatus === 'error' && (
-                    <span className="block text-[#b42318] font-medium">{lookupError}</span>
-                  )}
-                  {playDetectedParts.length > 0 && (
-                    <span className="block text-[#0066cc] font-semibold">
-                      {t.playDetected(playDetectedParts)}
-                    </span>
-                  )}
-                  {parsedInput.unrecognized.length > 0 && (
-                    <span className="block">
-                      {t.ignoredLabel} {parsedInput.unrecognized.slice(0, 3).join(', ')}
-                    </span>
-                  )}
-                </div>
-              </div>
+              )}
 
               {/* Utility Card 2: GitHub Repository, Storefronts & Optional Overrides */}
               <div className="store-utility-card flex flex-col justify-between gap-4">
@@ -1915,7 +1917,7 @@ export function App() {
                   )}
                 </div>
 
-                {showAppStoreSection && (
+                {includeStoreCards && showAppStoreSection && (
                   <div className="border-t border-[#ececef] pt-4">
                     <div className="flex items-baseline justify-between gap-2 mb-2.5">
                       <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
@@ -1977,7 +1979,7 @@ export function App() {
                   </div>
                 )}
 
-                {showPlayStoreSection && (
+                {includeStoreCards && showPlayStoreSection && (
                   <div className="border-t border-[#ececef] pt-4 space-y-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f]">
@@ -2026,7 +2028,7 @@ export function App() {
                   </div>
                 )}
 
-                {showDualStoreOptions && (
+                {includeStoreCards && showDualStoreOptions && (
                   <div className="border-t border-[#ececef] pt-4 space-y-3">
                     <div>
                       <span className="block text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-2">
@@ -2092,52 +2094,54 @@ export function App() {
                   </div>
                 )}
 
-                <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div>
-                    <label
-                      htmlFor="custom-title"
-                      className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                    >
-                      <span>{t.customTitleLabel}</span>
-                      <span className="font-normal text-[12px] text-[#6e6e73]">
-                        {t.optionalTag}
-                      </span>
-                    </label>
-                    <input
-                      id="custom-title"
-                      type="text"
-                      maxLength={80}
-                      value={customTitle}
-                      onChange={e => setCustomTitle(e.target.value)}
-                      placeholder={t.customTitlePlaceholder}
-                      className="apple-input h-[40px] rounded-[11px] px-3.5"
-                    />
+                {includeStoreCards && (
+                  <div className="border-t border-[#ececef] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div>
+                      <label
+                        htmlFor="custom-title"
+                        className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
+                      >
+                        <span>{t.customTitleLabel}</span>
+                        <span className="font-normal text-[12px] text-[#6e6e73]">
+                          {t.optionalTag}
+                        </span>
+                      </label>
+                      <input
+                        id="custom-title"
+                        type="text"
+                        maxLength={80}
+                        value={customTitle}
+                        onChange={e => setCustomTitle(e.target.value)}
+                        placeholder={t.customTitlePlaceholder}
+                        className="apple-input h-[40px] rounded-[11px] px-3.5"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="exclude-apps"
+                        className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
+                      >
+                        <span>{t.excludeLabel}</span>
+                        <span className="font-normal text-[12px] text-[#6e6e73]">
+                          {t.optionalTag}
+                        </span>
+                      </label>
+                      <input
+                        id="exclude-apps"
+                        type="text"
+                        value={excludeInput}
+                        onChange={e => setExcludeInput(e.target.value)}
+                        placeholder={t.excludePlaceholder}
+                        className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
+                      />
+                      {parsedExcludeResult.unrecognized.length > 0 && (
+                        <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
+                          {t.ignoredLabel} {parsedExcludeResult.unrecognized.slice(0, 3).join(', ')}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <label
-                      htmlFor="exclude-apps"
-                      className="flex items-baseline gap-1 text-[13px] font-semibold leading-[1.35] tracking-[-0.18px] text-[#1d1d1f] mb-1.5 whitespace-nowrap"
-                    >
-                      <span>{t.excludeLabel}</span>
-                      <span className="font-normal text-[12px] text-[#6e6e73]">
-                        {t.optionalTag}
-                      </span>
-                    </label>
-                    <input
-                      id="exclude-apps"
-                      type="text"
-                      value={excludeInput}
-                      onChange={e => setExcludeInput(e.target.value)}
-                      placeholder={t.excludePlaceholder}
-                      className="apple-input h-[40px] rounded-[11px] px-3.5 font-mono text-[13px]"
-                    />
-                    {parsedExcludeResult.unrecognized.length > 0 && (
-                      <p className="mt-1.5 text-[12px] leading-[1.35] tracking-[-0.12px] text-[#6e6e73]">
-                        {t.ignoredLabel} {parsedExcludeResult.unrecognized.slice(0, 3).join(', ')}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                )}
 
                 <details className="border-t border-[#ececef] pt-3.5 group">
                   <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f]">

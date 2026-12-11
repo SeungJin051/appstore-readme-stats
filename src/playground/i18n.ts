@@ -175,15 +175,16 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     subNavCustomize: 'Customize',
     starCta: 'GitHub',
     heroTitle: 'App Store README Stats',
-    heroLead: 'Generate Apple App Store & Google Play SVG cards for your GitHub README.',
+    heroLead:
+      'Build an Apple-styled GitHub README Kit — Profile Header, GitHub Stats, Tech Stack, Web OG Cards & Mobile Stores.',
     heroCaption:
-      'Runs zero-server inside GitHub Actions. No external backend, no .p8 key, no Play Console credentials.',
+      'Runs 100% zero-server inside GitHub Actions. No 503 downtime, no hosted backend, no .p8 or Play Console keys.',
     ctaConfigure: 'Configure',
     ctaGitHub: 'GitHub',
     jumpToSetup: 'Get Setup Code ↓',
     configTitle: 'Configure',
     configSubtitle:
-      'Paste App Store and/or Google Play links to preview your card and generate workflow & README snippets.',
+      'Toggle any Apple Bento modules below to live-preview your profile and generate ready-to-paste workflow & README code.',
     urlsLabel: 'App Store & Google Play URLs or IDs',
     urlsDesc:
       'Mix App Store developer/app links with Google Play developer/app links or package IDs on separate lines.',
@@ -383,15 +384,15 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     starCta: 'GitHub',
     heroTitle: 'App Store README Stats',
     heroLead:
-      'Apple App Store 및 Google Play 출시 앱을 GitHub 프로필 README SVG 카드로 생성합니다.',
+      '프로필 헤더·GitHub Stats·기술 스택·웹 OG 카드·모바일 스토어까지 애플 감성 GitHub README 키트를 한 번에 만드세요.',
     heroCaption:
-      'GitHub Actions만으로 동작하는 완전 무서버 구조입니다. 외부 서버, .p8 키, Play Console 인증이 필요 없습니다.',
+      'GitHub Actions만으로 동작하는 100% 무서버 구조입니다. 서버 503 중단, .p8 키, Play Console 인증이 필요 없습니다.',
     ctaConfigure: '설정하기',
     ctaGitHub: 'GitHub',
     jumpToSetup: '적용 코드 보러 가기 ↓',
     configTitle: '카드 설정',
     configSubtitle:
-      'App Store 또는 Google Play 링크를 붙여넣으면 카드 미리보기와 워크플로·README 코드를 생성합니다.',
+      '원하는 Apple Bento 모듈만 켜면 실시간 미리보기와 워크플로·README 적용 코드가 즉시 생성됩니다.',
     urlsLabel: 'App Store & Google Play URL 또는 ID',
     urlsDesc:
       'App Store 개발자/앱 링크와 Google Play 개발자/앱 링크(또는 패키지명)를 한 곳에 섞어 넣어도 자동 인식됩니다.',
