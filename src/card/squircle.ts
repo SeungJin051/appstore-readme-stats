@@ -3,6 +3,9 @@ import { THEMES, type CardTheme } from '@/themes'
 
 export const CARD_WIDTH = 495
 export const CARD_HEIGHT = 195
+/** Wide Apple Editorial Profile Header dimensions (aligns cleanly with two 430px cards side-by-side) */
+export const HEADER_WIDTH = 868
+export const HEADER_HEIGHT = 136
 /** Store utility card corner radius ({rounded.lg}) */
 export const CARD_RADIUS = 18
 
@@ -95,10 +98,22 @@ export function buildProductShadowDef(): string {
 }
 
 /**
+ * Flat Apple store utility card container with customizable dimensions: crisp 1px hairline border, zero card shadow or gradient.
+ */
+export function renderCardShellWithSize(
+  theme: CardTheme,
+  width: number,
+  height: number,
+  radius: number = CARD_RADIUS
+): string {
+  return `<rect class="as-shell" x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${radius}" fill="${escapeXml(theme.bg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`
+}
+
+/**
  * Flat Apple store utility card container: 18px radius, crisp 1px hairline border, zero card shadow or gradient.
  */
 export function renderCardShell(theme: CardTheme): string {
-  return `<rect class="as-shell" x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${CARD_HEIGHT - 1}" rx="${CARD_RADIUS}" fill="${escapeXml(theme.bg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`
+  return renderCardShellWithSize(theme, CARD_WIDTH, CARD_HEIGHT, CARD_RADIUS)
 }
 
 function hashSeed(input: string): number {

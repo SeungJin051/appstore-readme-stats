@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/logo.svg" width="72" alt="App Store Readme Stats" />
   <h1>App Store Readme Stats</h1>
-  <p>Show your Apple App Store &amp; Google Play Store portfolio on your GitHub README via GitHub Actions.</p>
+  <p>Zero-server Apple-styled GitHub README Kit — App Store &amp; Google Play cards, GitHub Stats, Liquid Glass Tech Stack, Web Project OG cards, and Photo/Carousel via GitHub Actions.</p>
 </div>
 
 <!-- prettier-ignore -->
@@ -14,6 +14,8 @@
 
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/">Web Builder</a>
+  ·
+  <a href="#apple-bento-readme-kit">Bento Kit</a>
   ·
   <a href="#demos--themes">Demos</a>
   ·
@@ -36,7 +38,27 @@
   <sub>Portfolio Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · Unified Cross-Platform (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
-Uses Apple's public iTunes Lookup API and public Google Play Store listings inside your own repository's GitHub Actions, committing `495×195` SVG cards (`appstore-*.svg`, `playstore-*.svg`, or unified `mobile-*.svg`) to a separate branch (`appstore-stats`). No external server, no `.p8` key, no Play Console credentials.
+Runs 100% **zero-server** inside your own repository's GitHub Actions — committing static SVG cards (`header`, `github`, `stack`, `web-1..4`, `media`, `appstore`, `playstore`, `mobile`) to a dedicated branch (`appstore-stats`). No hosted backend, no `503` downtime, no `.p8` key, no Play Console credentials.
+
+## Apple Bento README Kit
+
+Built for **all developers** — mix and match Apple-styled modules with or without mobile store cards:
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-header-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-header-light.svg" /><img width="868" alt="Apple Editorial Profile Header" src="./assets/demo-header-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-github-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-github-light.svg" /><img width="430" alt="Zero-Server GitHub Stats" src="./assets/demo-github-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
+</p>
+
+- **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial Apple typography aligned cleanly above two `430px` Bento cards, with optional Base64 squircle GitHub avatar.
+- **Zero-Server GitHub Stats (`github-{theme}.svg`, `495×195`)**: GraphQL + REST fallback replacement for hosted stats cards — no Vercel `503` outages or shared rate limits.
+- **Liquid Glass Tech Stack (`stack-{theme}.svg`, `495×195`)**: Brand-colored inline SVG stack logos inside Apple Liquid Glass pills (grouped rows or flat grid).
+- **Web Project OG Share Cards (`web-1..4-{theme}.svg`)**: Paste website URLs to auto-fetch `og:image`, `apple-touch-icon`, title, and description into individual clickable Apple link preview cards — vertical `card` (`495×346`) or full-width `wide` (`868×248`), with compact auto-fallback (`868×148` / `495×226`) when no OG image exists.
+- **Photo & CSS Carousel (`media-{theme}.svg`)**: 1 photo for a framed standalone card (`card` `495×310` or `wide` `868×380`), or 2–4 photos for a pure-CSS crossfade README carousel with synced captions underneath.
 
 ## Demos & Themes
 
@@ -185,35 +207,71 @@ Optional: add adaptive `<kbd>` store chips directly underneath (or link the card
 
 ## Options
 
-| Input               | Default                              | Description                                                                                                           |
-| :------------------ | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `artist_id`         | `''`                                 | App Store developer ID to fetch all shipped iOS/macOS apps                                                            |
-| `apps`              | `''`                                 | Comma-separated App Store trackIds (max 15); merged and deduplicated with `artist_id`                                 |
-| `exclude_apps`      | `''`                                 | Comma-separated App Store trackIds to exclude from `artist_id` (max 50)                                               |
-| `countries`         | `us`                                 | Up to 5 ISO-2 App Store storefronts (e.g. `kr,us,jp`); first sets locale, ratings sum                                 |
-| `play_developer`    | `''`                                 | Google Play developer numeric ID (`dev?id=`) or exact name (`developer?id=`)                                          |
-| `play_apps`         | `''`                                 | Comma-separated Google Play package names (e.g. `com.anthropic.claude`, max 15)                                       |
-| `play_exclude_apps` | `''`                                 | Comma-separated Google Play package names to exclude from `play_developer` (max 50)                                   |
-| `play_country`      | `us`                                 | Single ISO-2 Google Play country `gl` (Play metrics are global and never summed)                                      |
-| `play_lang`         | `en`                                 | Google Play display language `hl` (e.g. `en`, `ko`, `ja`)                                                             |
-| `show_downloads`    | `false`                              | Show Google Play download counts (`50M+`) on standalone Play cards (`false` = symmetrical)                            |
-| `card_mode`         | `separate`                           | Dual-store mode: `separate` (`appstore`+`playstore`), `unified` (`mobile-*.svg`), or `both`                           |
-| `pair_apps`         | `''`                                 | Manual cross-store app pairings for `unified` mode (e.g. `6473753684=com.anthropic.claude`)                           |
-| `themes`            | `auto`                               | Comma-separated themes (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`) |
-| `title`             | Auto                                 | Custom card header title                                                                                              |
-| `hide`              | `''`                                 | Metrics to hide: `ratings`, `reviews`, `genre`, `since`                                                               |
-| `target_branch`     | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)                                                   |
-| `output_dir`        | `dist/appstore-stats`                | Local output directory inside the workspace                                                                           |
-| `commit_message`    | `chore: update App Store stats card` | Commit message on `target_branch`                                                                                     |
-| `token`             | `${{ github.token }}`                | GitHub token with `contents: write`                                                                                   |
-| `fallback_on_error` | `false`                              | Write a status SVG instead of failing the job on lookup errors                                                        |
+| Input                    | Default                              | Description                                                                                                                            |
+| :----------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `artist_id`              | `''`                                 | App Store developer ID to fetch all shipped iOS/macOS apps                                                                             |
+| `apps`                   | `''`                                 | Comma-separated App Store trackIds (max 15); merged and deduplicated with `artist_id`                                                  |
+| `exclude_apps`           | `''`                                 | Comma-separated App Store trackIds to exclude from `artist_id` (max 50)                                                                |
+| `countries`              | `us`                                 | Up to 5 ISO-2 App Store storefronts (e.g. `kr,us,jp`); first sets locale, ratings sum                                                  |
+| `play_developer`         | `''`                                 | Google Play developer numeric ID (`dev?id=`) or exact name (`developer?id=`)                                                           |
+| `play_apps`              | `''`                                 | Comma-separated Google Play package names (e.g. `com.anthropic.claude`, max 15)                                                        |
+| `play_exclude_apps`      | `''`                                 | Comma-separated Google Play package names to exclude from `play_developer` (max 50)                                                    |
+| `play_country`           | `us`                                 | Single ISO-2 Google Play country `gl` (Play metrics are global and never summed)                                                       |
+| `play_lang`              | `en`                                 | Google Play display language `hl` (e.g. `en`, `ko`, `ja`)                                                                              |
+| `show_downloads`         | `false`                              | Show Google Play download counts (`50M+`) on standalone Play cards (`false` = symmetrical)                                             |
+| `card_mode`              | `separate`                           | Dual-store mode: `separate` (`appstore`+`playstore`), `unified` (`mobile-*.svg`), or `both`                                            |
+| `pair_apps`              | `''`                                 | Manual cross-store app pairings for `unified` mode (e.g. `6473753684=com.anthropic.claude`)                                            |
+| `profile_name`           | `''`                                 | Display name for the Apple Editorial Profile Header card (`header-{theme}.svg`, `868×136`)                                             |
+| `profile_role`           | `''`                                 | Role/headline shown above your name on the Profile Header card                                                                         |
+| `profile_bio`            | `''`                                 | Short one-line bio shown below your name on the Profile Header card                                                                    |
+| `profile_status`         | `''`                                 | Optional location or subtle right-aligned note on the Profile Header card (e.g. `Seoul, KR`)                                           |
+| `profile_avatar`         | `false`                              | Inlines your GitHub avatar as a Base64 Apple squircle on the Profile Header card                                                       |
+| `github_username`        | `''`                                 | GitHub handle for the zero-server Apple GitHub Stats card (`github-{theme}.svg`, `495×195`)                                            |
+| `github_include_private` | `false`                              | Include restricted private contribution counts on the GitHub Stats card                                                                |
+| `github_title`           | Auto                                 | Optional custom title for the GitHub Stats card                                                                                        |
+| `github_hide`            | `''`                                 | GitHub Stats metrics to hide: `stars`, `commits`, `prs`, `issues`, `repos`, `languages`                                                |
+| `tech_stack`             | `''`                                 | Comma-separated or grouped (`Mobile: Swift, Kotlin \| Web: React`) tech stack for Liquid Glass badges (`stack-{theme}.svg`)            |
+| `stack_title`            | `Tech Stack`                         | Optional custom title for the Tech Stack card                                                                                          |
+| `stack_subtitle`         | Auto                                 | Optional right-aligned subtitle for the Tech Stack card                                                                                |
+| `web_projects`           | `''`                                 | 1–4 website URLs (newline or `\|` separated) for Apple OG share cards (`web-1..4-{theme}.svg`); supports `url :: Title :: Desc :: Img` |
+| `web_layout`             | `card`                               | Web Project OG layout: `card` (`495×346` vertical 2-col) or `wide` (`868×248` full width; compact auto-fallback when no OG image)      |
+| `media_items`            | `''`                                 | 1–4 photo slides (`url_or_path :: Title :: Description`) for standalone photo or CSS auto-carousel (`media-{theme}.svg`)               |
+| `media_title`            | `''`                                 | Accessible title for the Photo / Carousel card                                                                                         |
+| `media_layout`           | `card`                               | Photo / Carousel width: `card` (`495×310`, 2-column Bento) or `wide` (`868×380`, 100% full width)                                      |
+| `media_interval`         | `4`                                  | Seconds per slide for CSS auto-carousel when 2–4 `media_items` are provided (`2`–`15`)                                                 |
+| `themes`                 | `auto`                               | Comma-separated themes (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`)                  |
+| `title`                  | Auto                                 | Custom store card header title                                                                                                         |
+| `hide`                   | `''`                                 | Store metrics to hide: `ratings`, `reviews`, `genre`, `since`                                                                          |
+| `target_branch`          | `appstore-stats`                     | Branch to commit SVGs to (keeps other files; set `''` to skip push)                                                                    |
+| `output_dir`             | `dist/appstore-stats`                | Local output directory inside the workspace                                                                                            |
+| `commit_message`         | `chore: update App Store stats card` | Commit message on `target_branch`                                                                                                      |
+| `token`                  | `${{ github.token }}`                | GitHub token with `contents: write` (also used for GitHub GraphQL stats)                                                               |
+| `fallback_on_error`      | `false`                              | Write a status SVG instead of failing the job on lookup errors                                                                         |
 
-Provide at least one App Store input (`artist_id` / `apps`) or Google Play input (`play_developer` / `play_apps`), or combine both to generate separate cards, a single unified `mobile-{theme}.svg`, or `both`.
+Provide at least one card module input (`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, `web_projects`, or `media_items`).
 
-Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `app_count` (total unique apps aggregated — deduplicated count in `unified` mode), `play_app_count` (unique Google Play apps aggregated), and `unified_app_count` (deduplicated cross-platform app count when `unified` / `both` is enabled).
+Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `generated_cards` (comma-separated module names such as `header,github,stack,web,media,appstore`), `app_count` (total unique apps aggregated — deduplicated count in `unified` mode), `play_app_count` (unique Google Play apps aggregated), and `unified_app_count` (deduplicated cross-platform app count when `unified` / `both` is enabled).
 
 <details>
 <summary>More workflow examples</summary>
+
+**All-in-One Apple Bento README Kit (Works for any developer — no mobile apps required):**
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@v1
+  with:
+    profile_name: 'Alex Kim'
+    profile_role: 'Full-Stack & Mobile Engineer'
+    profile_bio: 'Building native iOS apps and zero-server open-source developer tools.'
+    profile_status: 'Seoul, KR'
+    github_username: 'YOUR_USERNAME'
+    tech_stack: 'Mobile: Swift, SwiftUI, Kotlin | Web: TypeScript, React | Cloud: Docker, AWS'
+    web_projects: |
+      https://canvas.studio
+      https://pulse.metrics.dev
+    web_layout: 'card'
+    themes: 'auto'
+```
 
 **Unified Cross-Platform Single Card (`mobile-auto.svg` with automatic deduplication):**
 

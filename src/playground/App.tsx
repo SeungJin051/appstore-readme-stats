@@ -1,7 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { renderCard } from '@/card/renderCard'
+import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
+import { renderMediaCard } from '@/card/renderMediaCard'
+import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
+import { renderTechStackCard } from '@/card/renderTechStack'
+import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+import { fetchGitHubStatsViaRest, type GitHubStatsSummary } from '@/services/github/fetcher'
+import {
+  GITHUB_HIDE_OPTIONS,
+  normalizeGitHubHandle,
+  type GitHubHideOption,
+} from '@/services/github/schema'
 import { recomputeSummaryFromApps } from '@/services/itunes/aggregator'
 import { HIDE_OPTIONS, MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
+import { parseMediaItems, type MediaSlideInput } from '@/services/media/schema'
+import { buildTechStackData } from '@/services/profile/schema'
 import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
 import {
   CARD_MODES,
@@ -10,6 +23,12 @@ import {
   type AppPair,
   type CardMode,
 } from '@/services/unified/merger'
+import {
+  extractDisplayDomain,
+  parseWebProjectItems,
+  type WebProjectInputItem,
+  type WebProjectLayout,
+} from '@/services/web/schema'
 import { isValidBranchName } from '@/shared/branch'
 import { parseStoreInput } from '@/shared/urlParser'
 import { getThemeAppearance, getThemeLabel, THEME_NAMES, THEMES, type ThemeName } from '@/themes'
@@ -31,6 +50,51 @@ import {
 const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
 const POPULAR_PLAY_LANGS = ['en', 'ko', 'ja', 'de', 'fr', 'es'] as const
 
+const STACK_PRESETS = {
+  mobile: 'Mobile: Swift, SwiftUI, Kotlin, Flutter | Web: TypeScript, React | Cloud: Docker, AWS',
+  web: 'Frontend: TypeScript, React, Next.js, Tailwind | Backend: Node.js, PostgreSQL | Infra: Docker, Vercel',
+  backend:
+    'Languages: Go, Python, Rust, TypeScript | Data: PostgreSQL, Redis | Infra: Kubernetes, AWS',
+} as const
+
+const MEDIA_PRESETS = {
+  single:
+    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Workspace :: Late-night Swift & TypeScript sessions.',
+  carousel: [
+    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Desk Setup :: Minimal studio setup for iOS and web work.',
+    'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=960&q=80 :: Mobile Craft :: Native interfaces tested on real iPhone hardware.',
+    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=960&q=80 :: Open Source :: Zero-server developer tools built in TypeScript.',
+  ].join('\n'),
+} as const
+
+const WEB_PRESETS = {
+  dual: [
+    'https://canvas.studio :: Canvas Studio :: Real-time design & prototyping workspace built with WebGPU and TypeScript. :: https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=960&q=80',
+    'https://pulse.metrics.dev :: Pulse Analytics :: Privacy-first web analytics with sub-50ms edge queries and zero cookies. :: https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=960&q=80',
+  ].join('\n'),
+  wide: 'https://canvas.studio :: Canvas Studio — Spatial Design for the Web :: Build interactive prototypes, design tokens, and production React components in one zero-latency browser canvas. :: https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=960&q=80',
+} as const
+
+const SAMPLE_GITHUB_STATS: GitHubStatsSummary = {
+  username: 'alexkim',
+  name: 'Alex Kim',
+  totalStars: 1284,
+  totalCommits: 942,
+  totalPRs: 168,
+  totalIssues: 74,
+  totalContributions: 1184,
+  publicRepos: 42,
+  followers: 318,
+  sinceYear: 2020,
+  topLanguages: [
+    { name: 'TypeScript', color: '#3178c6', percentage: 44 },
+    { name: 'Swift', color: '#f05138', percentage: 31 },
+    { name: 'Kotlin', color: '#a97bff', percentage: 16 },
+    { name: 'Go', color: '#00add8', percentage: 9 },
+  ],
+  source: 'graphql',
+}
+
 type BackdropMode = 'light' | 'dark'
 type ReadmeTab = 'markdown' | 'picture' | 'side-by-side'
 
@@ -51,6 +115,46 @@ function applyColdStartSimulation(
 
 export function App() {
   const [lang, setLang] = useState<PlaygroundLang>('en')
+
+  // Apple Bento README Kit module toggles
+  const [includeHeader, setIncludeHeader] = useState(true)
+  const [includeGitHubStats, setIncludeGitHubStats] = useState(true)
+  const [includeTechStack, setIncludeTechStack] = useState(true)
+  const [includeMedia, setIncludeMedia] = useState(false)
+  const [includeWebProjects, setIncludeWebProjects] = useState(false)
+  const [includeStoreCards, setIncludeStoreCards] = useState(true)
+
+  // Profile Header fields
+  const [profileName, setProfileName] = useState('Alex Kim')
+  const [profileRole, setProfileRole] = useState('Full-Stack & Mobile Engineer')
+  const [profileBio, setProfileBio] = useState('iOS apps and open-source developer tools.')
+  const [profileStatus, setProfileStatus] = useState('Seoul, KR')
+  const [profileAvatar, setProfileAvatar] = useState(false)
+
+  // GitHub Stats fields
+  const [githubIncludePrivate, setGithubIncludePrivate] = useState(false)
+  const [githubTitle, setGithubTitle] = useState('')
+  const [githubHide, setGithubHide] = useState<GitHubHideOption[]>([])
+  const [githubLookupState, setGithubLookupState] = useState<{
+    username: string
+    status: 'loaded' | 'error'
+    stats: GitHubStatsSummary | null
+  } | null>(null)
+
+  // Tech Stack fields
+  const [techStackInput, setTechStackInput] = useState<string>(STACK_PRESETS.mobile)
+  const [stackTitle, setStackTitle] = useState('')
+  const [stackSubtitle, setStackSubtitle] = useState('')
+
+  // Photo / Carousel fields
+  const [mediaItemsInput, setMediaItemsInput] = useState<string>(MEDIA_PRESETS.carousel)
+  const [mediaLayout, setMediaLayout] = useState<'card' | 'wide'>('wide')
+  const [mediaInterval, setMediaInterval] = useState<number>(4)
+
+  // Web Projects (Apple OG Share Cards) fields
+  const [webProjectsInput, setWebProjectsInput] = useState<string>(WEB_PRESETS.dual)
+  const [webLayout, setWebLayout] = useState<WebProjectLayout>('card')
+
   const [urlInput, setUrlInput] = useState('')
   const [excludeInput, setExcludeInput] = useState('')
   const [githubUsername, setGithubUsername] = useState('')
@@ -65,7 +169,7 @@ export function App() {
   const [manualPlayCountry, setManualPlayCountry] = useState<string | null>(null)
   const [manualPlayLang, setManualPlayLang] = useState<string | null>(null)
   const [showDownloads, setShowDownloads] = useState(false)
-  const [cardMode, setCardMode] = useState<CardMode>('separate')
+  const [cardMode, setCardMode] = useState<CardMode>('unified')
   const [pairAppsInput, setPairAppsInput] = useState('')
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>(
@@ -344,12 +448,259 @@ export function App() {
     [unifiedPreviewSummary, selectedTheme, backdrop, customTitle, hideOptions]
   )
 
+  // Live public GitHub REST preview when user enters a valid GitHub handle
+  const normalizedGithubHandle = useMemo(() => {
+    if (!githubUsername.trim() || !isValidGitHubUsername(githubUsername)) return ''
+    return normalizeGitHubHandle(githubUsername) ?? ''
+  }, [githubUsername])
+
+  const shouldFetchGitHub = Boolean(
+    normalizedGithubHandle && (includeGitHubStats || (includeHeader && profileAvatar))
+  )
+
+  useEffect(() => {
+    if (!shouldFetchGitHub) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      fetchGitHubStatsViaRest(normalizedGithubHandle)
+        .then(stats => {
+          if (cancelled) return
+          setGithubLookupState({ username: normalizedGithubHandle, status: 'loaded', stats })
+        })
+        .catch(() => {
+          if (cancelled) return
+          setGithubLookupState({
+            username: normalizedGithubHandle,
+            status: 'error',
+            stats: null,
+          })
+        })
+    }, 350)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [shouldFetchGitHub, normalizedGithubHandle])
+
+  const activeGithubLookup =
+    shouldFetchGitHub && githubLookupState?.username === normalizedGithubHandle
+      ? githubLookupState
+      : null
+  const githubLookupStatus: 'idle' | 'loading' | 'loaded' | 'error' = !shouldFetchGitHub
+    ? 'idle'
+    : activeGithubLookup
+      ? activeGithubLookup.status
+      : 'loading'
+  const liveGithubStats = activeGithubLookup?.stats ?? null
+
+  const effectiveGithubStats = useMemo<GitHubStatsSummary>(() => {
+    if (liveGithubStats) return liveGithubStats
+    if (normalizedGithubHandle) {
+      return {
+        ...SAMPLE_GITHUB_STATS,
+        username: normalizedGithubHandle,
+        name: profileName.trim() || normalizedGithubHandle,
+      }
+    }
+    return SAMPLE_GITHUB_STATS
+  }, [liveGithubStats, normalizedGithubHandle, profileName])
+
+  const headerPreviewSvg = useMemo(() => {
+    if (!includeHeader) return null
+    const avatarUrl =
+      liveGithubStats?.avatarUrl ??
+      (normalizedGithubHandle
+        ? `https://github.com/${encodeURIComponent(normalizedGithubHandle)}.png?size=160`
+        : undefined)
+    return renderProfileHeaderCard(
+      {
+        name: profileName.trim() || liveGithubStats?.name || normalizedGithubHandle || 'Alex Kim',
+        role: profileRole.trim() || undefined,
+        bio: profileBio.trim() || undefined,
+        status: profileStatus.trim() || undefined,
+        handle: normalizedGithubHandle || 'alexkim',
+        avatarUrl,
+      },
+      {
+        theme: selectedTheme,
+        colorScheme: backdrop,
+        showAvatar: profileAvatar && Boolean(avatarUrl),
+        allowExternalIcons: true,
+      }
+    )
+  }, [
+    includeHeader,
+    profileName,
+    profileRole,
+    profileBio,
+    profileStatus,
+    profileAvatar,
+    normalizedGithubHandle,
+    liveGithubStats?.name,
+    liveGithubStats?.avatarUrl,
+    selectedTheme,
+    backdrop,
+  ])
+
+  const githubPreviewSvg = useMemo(() => {
+    if (!includeGitHubStats) return null
+    return renderGitHubStatsCard(effectiveGithubStats, {
+      theme: selectedTheme,
+      colorScheme: backdrop,
+      title: githubTitle.trim() || undefined,
+      hide: githubHide,
+    })
+  }, [includeGitHubStats, effectiveGithubStats, selectedTheme, backdrop, githubTitle, githubHide])
+
+  const techStackData = useMemo(
+    () =>
+      buildTechStackData({
+        techStack: techStackInput,
+        stackTitle: stackTitle.trim() || undefined,
+        stackSubtitle: stackSubtitle.trim() || undefined,
+      }),
+    [techStackInput, stackTitle, stackSubtitle]
+  )
+
+  const techStackPreviewSvg = useMemo(() => {
+    if (!includeTechStack || !techStackData) return null
+    return renderTechStackCard(techStackData, {
+      theme: selectedTheme,
+      colorScheme: backdrop,
+    })
+  }, [includeTechStack, techStackData, selectedTheme, backdrop])
+
+  const parsedMediaState = useMemo<{ slides: MediaSlideInput[]; invalid: boolean }>(() => {
+    if (!mediaItemsInput.trim()) return { slides: [], invalid: false }
+    try {
+      return { slides: parseMediaItems(mediaItemsInput), invalid: false }
+    } catch {
+      return { slides: [], invalid: true }
+    }
+  }, [mediaItemsInput])
+
+  const mediaPreviewSvg = useMemo(() => {
+    if (!includeMedia || parsedMediaState.slides.length === 0) return null
+    return renderMediaCard(
+      {
+        layout: mediaLayout,
+        intervalSec: mediaInterval,
+        slides: parsedMediaState.slides,
+      },
+      {
+        theme: selectedTheme,
+        colorScheme: backdrop,
+        allowExternalIcons: true,
+      }
+    )
+  }, [includeMedia, parsedMediaState.slides, mediaLayout, mediaInterval, selectedTheme, backdrop])
+
+  const parsedWebState = useMemo<{ items: WebProjectInputItem[]; invalid: boolean }>(() => {
+    if (!webProjectsInput.trim()) return { items: [], invalid: false }
+    try {
+      return { items: parseWebProjectItems(webProjectsInput), invalid: false }
+    } catch {
+      return { items: [], invalid: true }
+    }
+  }, [webProjectsInput])
+
+  const webPreviewCards = useMemo(() => {
+    if (!includeWebProjects || parsedWebState.items.length === 0) return []
+    return parsedWebState.items.map((item, idx) => {
+      const domain = extractDisplayDomain(item.url)
+      return {
+        id: `web-${idx + 1}`,
+        url: item.url,
+        svg: renderWebProjectCard(
+          {
+            url: item.url,
+            domain,
+            title: item.title || domain,
+            description:
+              item.description ??
+              'Live OG title, description, preview image, and favicon are auto-fetched by GitHub Actions.',
+            ogImageUrl: item.image && /^https:\/\//i.test(item.image) ? item.image : undefined,
+            layout: webLayout,
+          },
+          {
+            theme: selectedTheme,
+            colorScheme: backdrop,
+            allowExternalIcons: true,
+          }
+        ),
+      }
+    })
+  }, [includeWebProjects, parsedWebState.items, webLayout, selectedTheme, backdrop])
+
   const showUnifiedCard =
+    includeStoreCards &&
     showDualStoreOptions &&
     (cardMode === 'unified' || cardMode === 'both') &&
     Boolean(unifiedPreviewSvg)
-  const showSeparateCards = !showDualStoreOptions || cardMode === 'separate' || cardMode === 'both'
-  const isDualCardPreview = showSeparateCards && Boolean(appStorePreviewSvg && playStorePreviewSvg)
+  const showSeparateCards =
+    includeStoreCards && (!showDualStoreOptions || cardMode === 'separate' || cardMode === 'both')
+
+  const isWideMediaGallery = mediaLayout === 'wide'
+  const isWideWebCards = webLayout === 'wide'
+
+  const bentoGridCards = useMemo(() => {
+    const cards: Array<{ id: string; svg: string }> = []
+    if (githubPreviewSvg) {
+      cards.push({ id: 'github', svg: githubPreviewSvg })
+    }
+    if (techStackPreviewSvg) {
+      cards.push({ id: 'stack', svg: techStackPreviewSvg })
+    }
+    if (mediaPreviewSvg && !isWideMediaGallery) {
+      cards.push({ id: 'media', svg: mediaPreviewSvg })
+    }
+    if (!isWideWebCards) {
+      for (const wc of webPreviewCards) {
+        cards.push({ id: wc.id, svg: wc.svg })
+      }
+    }
+    if (showUnifiedCard && unifiedPreviewSvg) {
+      cards.push({ id: 'unified', svg: unifiedPreviewSvg })
+    }
+    if (showSeparateCards && appStorePreviewSvg) {
+      cards.push({ id: 'appstore', svg: appStorePreviewSvg })
+    }
+    if (showSeparateCards && playStorePreviewSvg) {
+      cards.push({ id: 'playstore', svg: playStorePreviewSvg })
+    }
+    return cards
+  }, [
+    githubPreviewSvg,
+    techStackPreviewSvg,
+    mediaPreviewSvg,
+    isWideMediaGallery,
+    isWideWebCards,
+    webPreviewCards,
+    showUnifiedCard,
+    unifiedPreviewSvg,
+    showSeparateCards,
+    appStorePreviewSvg,
+    playStorePreviewSvg,
+  ])
+
+  const wideStageCards = useMemo(() => {
+    const cards: Array<{ id: string; svg: string }> = []
+    if (mediaPreviewSvg && isWideMediaGallery) {
+      cards.push({ id: 'media-wide', svg: mediaPreviewSvg })
+    }
+    if (isWideWebCards) {
+      for (const wc of webPreviewCards) {
+        cards.push({ id: `${wc.id}-wide`, svg: wc.svg })
+      }
+    }
+    return cards
+  }, [mediaPreviewSvg, isWideMediaGallery, isWideWebCards, webPreviewCards])
+
+  const isWideStage =
+    Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridCards.length >= 2
+  const hasAnyActiveModule =
+    Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridCards.length > 0
 
   // Keep Step 1 YAML `themes:` always in sync with the chosen Step 3 embed mode
   const workflowThemes = useMemo<ThemeName[]>(() => {
@@ -377,7 +728,10 @@ export function App() {
 
   const snippetConfig = useMemo(() => {
     const appStoreLinks =
-      showAppStoreSection && appStorePreviewSummary && (!hasValidLiveIds || Boolean(liveSummary))
+      includeStoreCards &&
+      showAppStoreSection &&
+      appStorePreviewSummary &&
+      (!hasValidLiveIds || Boolean(liveSummary))
         ? appStorePreviewSummary.apps.map(app => ({
             store: 'appstore' as const,
             trackId: app.trackId,
@@ -388,7 +742,7 @@ export function App() {
         : []
 
     const playStoreLinks =
-      showPlayStoreSection && playStorePreviewSummary && !hasValidPlayIds
+      includeStoreCards && showPlayStoreSection && playStorePreviewSummary && !hasValidPlayIds
         ? playStorePreviewSummary.apps.map(app => ({
             store: 'playstore' as const,
             trackId: app.trackId,
@@ -399,6 +753,28 @@ export function App() {
 
     return {
       githubUsername,
+      includeStoreCards,
+      includeHeader,
+      profileName,
+      profileRole,
+      profileBio,
+      profileStatus,
+      profileAvatar,
+      includeGitHubStats,
+      githubIncludePrivate,
+      githubTitle,
+      githubHide,
+      includeTechStack,
+      techStack: techStackInput,
+      stackTitle,
+      stackSubtitle,
+      includeMedia,
+      mediaItems: mediaItemsInput,
+      mediaLayout,
+      mediaInterval,
+      includeWebProjects,
+      webProjects: webProjectsInput,
+      webLayout,
       artistId: parsedInput.artistId,
       artistCountry: parsedInput.artistCountry,
       apps: parsedInput.apps,
@@ -430,6 +806,28 @@ export function App() {
       appLinks: [...appStoreLinks, ...playStoreLinks],
     }
   }, [
+    includeStoreCards,
+    includeHeader,
+    profileName,
+    profileRole,
+    profileBio,
+    profileStatus,
+    profileAvatar,
+    includeGitHubStats,
+    githubIncludePrivate,
+    githubTitle,
+    githubHide,
+    includeTechStack,
+    techStackInput,
+    stackTitle,
+    stackSubtitle,
+    includeMedia,
+    mediaItemsInput,
+    mediaLayout,
+    mediaInterval,
+    includeWebProjects,
+    webProjectsInput,
+    webLayout,
     showAppStoreSection,
     showPlayStoreSection,
     showDualStoreOptions,
@@ -519,6 +917,37 @@ export function App() {
     setHideOptions(prev =>
       prev.includes(opt) ? prev.filter(item => item !== opt) : [...prev, opt]
     )
+  }
+
+  function toggleGithubHide(opt: GitHubHideOption) {
+    setGithubHide(prev => (prev.includes(opt) ? prev.filter(item => item !== opt) : [...prev, opt]))
+  }
+
+  function applyKitPreset(mode: 'all-dev' | 'mobile-kit' | 'store-only') {
+    if (mode === 'all-dev') {
+      setIncludeHeader(true)
+      setIncludeGitHubStats(true)
+      setIncludeTechStack(true)
+      setIncludeWebProjects(true)
+      setIncludeStoreCards(false)
+      setTechStackInput(STACK_PRESETS.web)
+      return
+    }
+    if (mode === 'mobile-kit') {
+      setIncludeHeader(true)
+      setIncludeGitHubStats(true)
+      setIncludeTechStack(true)
+      setIncludeWebProjects(false)
+      setIncludeStoreCards(true)
+      setTechStackInput(STACK_PRESETS.mobile)
+      return
+    }
+    setIncludeHeader(false)
+    setIncludeGitHubStats(false)
+    setIncludeTechStack(false)
+    setIncludeWebProjects(false)
+    setIncludeMedia(false)
+    setIncludeStoreCards(true)
   }
 
   function toggleCountry(code: string) {
@@ -696,47 +1125,50 @@ export function App() {
               </a>
             </div>
 
-            {/* Product Artifact Stage */}
+            {/* Product Artifact Stage (Apple Bento README Preview) */}
             <div className="mt-12 sm:mt-14 flex flex-col items-center">
               <div
-                className={`w-full ${isDualCardPreview ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center gap-4 transition-colors duration-200`}
+                className={`w-full ${isWideStage ? 'max-w-[960px]' : 'max-w-[620px]'} rounded-[18px] px-6 py-10 flex flex-col items-center justify-center gap-4 transition-colors duration-200`}
                 style={{
                   backgroundColor: backdrop === 'dark' ? '#0D1117' : '#f5f5f7',
                 }}
               >
-                {showUnifiedCard && unifiedPreviewSvg && (
-                  <div className="w-full flex flex-col items-center gap-2">
-                    <div
-                      className="svg-stage w-full max-w-[495px]"
-                      dangerouslySetInnerHTML={{ __html: unifiedPreviewSvg }}
-                    />
-                  </div>
+                {!hasAnyActiveModule && (
+                  <p className="text-[14px] text-[#6e6e73] py-6">{t.emptyKitHint}</p>
                 )}
-                {showSeparateCards && (
+                {headerPreviewSvg && (
+                  <div
+                    className="svg-stage w-full max-w-[868px]"
+                    dangerouslySetInnerHTML={{ __html: headerPreviewSvg }}
+                  />
+                )}
+                {bentoGridCards.length > 0 && (
                   <div
                     className={
-                      isDualCardPreview
-                        ? 'w-full grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
+                      bentoGridCards.length >= 2
+                        ? 'w-full max-w-[884px] grid grid-cols-1 lg:grid-cols-2 gap-4 items-center justify-items-center'
                         : 'w-full flex justify-center'
                     }
                   >
-                    {appStorePreviewSvg && (
+                    {bentoGridCards.map(card => (
                       <div
+                        key={card.id}
                         className="svg-stage w-full max-w-[495px]"
-                        dangerouslySetInnerHTML={{ __html: appStorePreviewSvg }}
+                        dangerouslySetInnerHTML={{ __html: card.svg }}
                       />
-                    )}
-                    {playStorePreviewSvg && (
-                      <div
-                        className="svg-stage w-full max-w-[495px]"
-                        dangerouslySetInnerHTML={{ __html: playStorePreviewSvg }}
-                      />
-                    )}
+                    ))}
                   </div>
                 )}
-                {includeAppLinks && previewAppLinks.length > 0 && (
+                {wideStageCards.map(card => (
                   <div
-                    className={`mt-1 w-full ${isDualCardPreview ? 'max-w-[920px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
+                    key={card.id}
+                    className="svg-stage w-full max-w-[868px]"
+                    dangerouslySetInnerHTML={{ __html: card.svg }}
+                  />
+                ))}
+                {includeStoreCards && includeAppLinks && previewAppLinks.length > 0 && (
+                  <div
+                    className={`mt-1 w-full ${isWideStage ? 'max-w-[868px] justify-center' : `max-w-[495px] ${readmeTab === 'side-by-side' ? 'justify-center' : 'justify-start'}`} flex flex-wrap items-center gap-1.5`}
                   >
                     {previewAppLinks.map(entry => (
                       <a
@@ -766,7 +1198,7 @@ export function App() {
                 )}
               </div>
 
-              {hasValidPlayIds && (
+              {includeStoreCards && hasValidPlayIds && (
                 <p
                   role="note"
                   className="mt-3 max-w-[680px] text-[12px] leading-relaxed tracking-[-0.12px] text-[#6e6e73]"
@@ -775,10 +1207,58 @@ export function App() {
                 </p>
               )}
 
-              {/* Quiet preset & download controls directly below the artifact */}
+              {/* Quick Kit templates + store sample presets directly below the artifact */}
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                {!hasAnyExplicitInput &&
-                  SAMPLE_PRESETS.map(preset => {
+                <button
+                  type="button"
+                  id="kit-preset-mobile"
+                  aria-pressed={
+                    includeHeader && includeGitHubStats && includeTechStack && includeStoreCards
+                  }
+                  onClick={() => applyKitPreset('mobile-kit')}
+                  className={`option-chip px-3.5 py-1.5 ${includeHeader && includeGitHubStats && includeTechStack && includeStoreCards ? 'option-chip-selected' : ''}`}
+                >
+                  {t.kitPresetMobileKit}
+                </button>
+                <button
+                  type="button"
+                  id="kit-preset-all-dev"
+                  aria-pressed={
+                    includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards
+                  }
+                  onClick={() => applyKitPreset('all-dev')}
+                  className={`option-chip px-3.5 py-1.5 ${includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards ? 'option-chip-selected' : ''}`}
+                >
+                  {t.kitPresetAllDev}
+                </button>
+                <button
+                  type="button"
+                  id="kit-preset-store-only"
+                  aria-pressed={
+                    !includeHeader &&
+                    !includeGitHubStats &&
+                    !includeTechStack &&
+                    !includeWebProjects &&
+                    includeStoreCards
+                  }
+                  onClick={() => applyKitPreset('store-only')}
+                  className={`option-chip px-3.5 py-1.5 ${!includeHeader && !includeGitHubStats && !includeTechStack && !includeWebProjects && includeStoreCards ? 'option-chip-selected' : ''}`}
+                >
+                  {t.kitPresetStoreOnly}
+                </button>
+                <button
+                  type="button"
+                  id="jump-to-setup"
+                  onClick={handleJumpToSetup}
+                  className="btn-pearl-capsule"
+                >
+                  {t.jumpToSetup}
+                </button>
+              </div>
+
+              {includeStoreCards && !hasAnyExplicitInput && (
+                <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                  {SAMPLE_PRESETS.map(preset => {
                     const active = preset.id === activePresetId
                     return (
                       <button
@@ -790,21 +1270,14 @@ export function App() {
                           setActivePresetId(preset.id)
                           setCardMode(preset.sampleCardMode ?? 'separate')
                         }}
-                        className={`option-chip px-3.5 py-1.5 ${active ? 'option-chip-selected' : ''}`}
+                        className={`option-chip px-3 py-1 text-[12px] ${active ? 'option-chip-selected' : ''}`}
                       >
                         {preset.label}
                       </button>
                     )
                   })}
-                <button
-                  type="button"
-                  id="jump-to-setup"
-                  onClick={handleJumpToSetup}
-                  className="btn-pearl-capsule"
-                >
-                  {t.jumpToSetup}
-                </button>
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -820,6 +1293,528 @@ export function App() {
                 {t.configSubtitle}
               </p>
             </div>
+
+            {/* Apple Bento Kit Module Selector */}
+            <div className="store-utility-card mb-6 flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                    {t.kitModulesTitle}
+                  </h3>
+                  <p className="mt-1 text-[13.5px] font-normal tracking-[-0.2px] text-[#6e6e73]">
+                    {t.kitModulesDesc}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  id="toggle-module-header"
+                  aria-pressed={includeHeader}
+                  onClick={() => setIncludeHeader(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeHeader ? 'option-chip-selected' : ''}`}
+                >
+                  {includeHeader ? '✓ ' : ''}
+                  {t.moduleHeader}
+                </button>
+                <button
+                  type="button"
+                  id="toggle-module-github"
+                  aria-pressed={includeGitHubStats}
+                  onClick={() => setIncludeGitHubStats(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeGitHubStats ? 'option-chip-selected' : ''}`}
+                >
+                  {includeGitHubStats ? '✓ ' : ''}
+                  {t.moduleGitHub}
+                </button>
+                <button
+                  type="button"
+                  id="toggle-module-stack"
+                  aria-pressed={includeTechStack}
+                  onClick={() => setIncludeTechStack(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeTechStack ? 'option-chip-selected' : ''}`}
+                >
+                  {includeTechStack ? '✓ ' : ''}
+                  {t.moduleStack}
+                </button>
+                <button
+                  type="button"
+                  id="toggle-module-web"
+                  aria-pressed={includeWebProjects}
+                  onClick={() => setIncludeWebProjects(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeWebProjects ? 'option-chip-selected' : ''}`}
+                >
+                  {includeWebProjects ? '✓ ' : ''}
+                  {t.moduleWeb}
+                </button>
+                <button
+                  type="button"
+                  id="toggle-module-media"
+                  aria-pressed={includeMedia}
+                  onClick={() => setIncludeMedia(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeMedia ? 'option-chip-selected' : ''}`}
+                >
+                  {includeMedia ? '✓ ' : ''}
+                  {t.moduleMedia}
+                </button>
+                <button
+                  type="button"
+                  id="toggle-module-stores"
+                  aria-pressed={includeStoreCards}
+                  onClick={() => setIncludeStoreCards(v => !v)}
+                  className={`option-chip px-4 py-2 text-[13px] font-medium ${includeStoreCards ? 'option-chip-selected' : ''}`}
+                >
+                  {includeStoreCards ? '✓ ' : ''}
+                  {t.moduleStores}
+                </button>
+              </div>
+            </div>
+
+            {/* Bento Kit Configuration Cards (Profile Header, GitHub Stats, Tech Stack, Web Projects, Photo / Carousel) */}
+            {(includeHeader ||
+              includeGitHubStats ||
+              includeTechStack ||
+              includeWebProjects ||
+              includeMedia) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                {includeHeader && (
+                  <div className="store-utility-card flex flex-col gap-3.5">
+                    <div>
+                      <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                        {t.profileCardTitle}
+                      </h3>
+                      <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
+                        {t.profileCardDesc}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="profile-name"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.profileNameLabel}
+                        </label>
+                        <input
+                          id="profile-name"
+                          type="text"
+                          value={profileName}
+                          onChange={e => setProfileName(e.target.value)}
+                          placeholder={t.profileNamePlaceholder}
+                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="profile-role"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.profileRoleLabel}
+                        </label>
+                        <input
+                          id="profile-role"
+                          type="text"
+                          value={profileRole}
+                          onChange={e => setProfileRole(e.target.value)}
+                          placeholder={t.profileRolePlaceholder}
+                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="profile-bio"
+                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                      >
+                        {t.profileBioLabel}
+                      </label>
+                      <input
+                        id="profile-bio"
+                        type="text"
+                        value={profileBio}
+                        onChange={e => setProfileBio(e.target.value)}
+                        placeholder={t.profileBioPlaceholder}
+                        className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                      <div>
+                        <label
+                          htmlFor="profile-status"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.profileStatusLabel}{' '}
+                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                        </label>
+                        <input
+                          id="profile-status"
+                          type="text"
+                          value={profileStatus}
+                          onChange={e => setProfileStatus(e.target.value)}
+                          placeholder={t.profileStatusPlaceholder}
+                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        />
+                      </div>
+                      <label className="flex items-start gap-2.5 cursor-pointer py-1">
+                        <input
+                          id="profile-avatar-toggle"
+                          type="checkbox"
+                          checked={profileAvatar}
+                          onChange={e => setProfileAvatar(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 accent-[#0066cc] cursor-pointer"
+                        />
+                        <span className="text-[12px] leading-snug text-[#1d1d1f]">
+                          <strong className="font-semibold block">{t.profileAvatarLabel}</strong>
+                          <span className="text-[#6e6e73]">{t.profileAvatarDesc}</span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {includeGitHubStats && (
+                  <div className="store-utility-card flex flex-col gap-3.5">
+                    <div>
+                      <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                        {t.githubCardTitle}
+                      </h3>
+                      <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
+                        {t.githubCardDesc}
+                      </p>
+                    </div>
+                    <div className="text-[12px] rounded-[10px] bg-[#f5f5f7] px-3 py-2 text-[#6e6e73]">
+                      {githubLookupStatus === 'loading'
+                        ? t.githubLiveLoading
+                        : githubLookupStatus === 'loaded' && liveGithubStats
+                          ? t.githubLiveLoaded(liveGithubStats.username)
+                          : t.githubLiveFallback}
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="github-card-title"
+                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                      >
+                        {t.githubTitleLabel}{' '}
+                        <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                      </label>
+                      <input
+                        id="github-card-title"
+                        type="text"
+                        value={githubTitle}
+                        onChange={e => setGithubTitle(e.target.value)}
+                        placeholder={t.githubTitlePlaceholder}
+                        className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                      />
+                    </div>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        id="github-include-private"
+                        type="checkbox"
+                        checked={githubIncludePrivate}
+                        onChange={e => setGithubIncludePrivate(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#0066cc] cursor-pointer"
+                      />
+                      <span className="text-[12px] leading-snug text-[#1d1d1f]">
+                        <strong className="font-semibold block">{t.githubPrivateLabel}</strong>
+                        <span className="text-[#6e6e73]">{t.githubPrivateDesc}</span>
+                      </span>
+                    </label>
+                    <div>
+                      <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5">
+                        {t.githubHideLabel}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {GITHUB_HIDE_OPTIONS.map(opt => {
+                          const active = githubHide.includes(opt)
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => toggleGithubHide(opt)}
+                              className={`option-chip px-3 py-1 text-[12px] ${active ? 'option-chip-selected' : ''}`}
+                            >
+                              {opt}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {includeTechStack && (
+                  <div className="store-utility-card flex flex-col gap-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                      <div>
+                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                          {t.stackCardTitle}
+                        </h3>
+                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
+                          {t.stackCardDesc}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setTechStackInput(STACK_PRESETS.mobile)}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.stackPresetMobile}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTechStackInput(STACK_PRESETS.web)}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.stackPresetWeb}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTechStackInput(STACK_PRESETS.backend)}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.stackPresetBackend}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="tech-stack-input"
+                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                      >
+                        {t.stackInputLabel}
+                      </label>
+                      <textarea
+                        id="tech-stack-input"
+                        rows={2}
+                        value={techStackInput}
+                        onChange={e => setTechStackInput(e.target.value)}
+                        placeholder={STACK_PRESETS.mobile}
+                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12.5px] resize-y"
+                      />
+                      <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.stackInputHint}</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="stack-title"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.stackTitleLabel}{' '}
+                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                        </label>
+                        <input
+                          id="stack-title"
+                          type="text"
+                          value={stackTitle}
+                          onChange={e => setStackTitle(e.target.value)}
+                          placeholder={t.stackTitlePlaceholder}
+                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="stack-subtitle"
+                          className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                        >
+                          {t.stackSubtitleLabel}{' '}
+                          <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                        </label>
+                        <input
+                          id="stack-subtitle"
+                          type="text"
+                          value={stackSubtitle}
+                          onChange={e => setStackSubtitle(e.target.value)}
+                          placeholder={t.stackSubtitlePlaceholder}
+                          className="apple-input rounded-[11px] px-3 py-2 text-[13px]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {includeWebProjects && (
+                  <div className="store-utility-card flex flex-col gap-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                      <div>
+                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                          {t.webCardTitle}
+                        </h3>
+                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
+                          {t.webCardDesc}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWebProjectsInput(WEB_PRESETS.dual)
+                            setWebLayout('card')
+                          }}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.webPresetDual}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWebProjectsInput(WEB_PRESETS.wide)
+                            setWebLayout('wide')
+                          }}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.webPresetWide}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="web-projects-input"
+                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                      >
+                        {t.webInputLabel}
+                      </label>
+                      <textarea
+                        id="web-projects-input"
+                        rows={4}
+                        value={webProjectsInput}
+                        onChange={e => setWebProjectsInput(e.target.value)}
+                        placeholder="https://linear.app"
+                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12px] resize-y"
+                      />
+                      <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.webInputHint}</p>
+                      {parsedWebState.invalid && (
+                        <p className="mt-1 text-[11.5px] text-[#d70015]">{t.webInvalidWarning}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#1d1d1f] mr-1">
+                        {t.webLayoutLabel}
+                      </span>
+                      <button
+                        type="button"
+                        id="web-layout-card"
+                        aria-pressed={webLayout === 'card'}
+                        onClick={() => setWebLayout('card')}
+                        className={`option-chip px-3 py-1 text-[12px] ${webLayout === 'card' ? 'option-chip-selected' : ''}`}
+                      >
+                        {t.webLayoutCard}
+                      </button>
+                      <button
+                        type="button"
+                        id="web-layout-wide"
+                        aria-pressed={webLayout === 'wide'}
+                        onClick={() => setWebLayout('wide')}
+                        className={`option-chip px-3 py-1 text-[12px] ${webLayout === 'wide' ? 'option-chip-selected' : ''}`}
+                      >
+                        {t.webLayoutWide}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {includeMedia && (
+                  <div className="store-utility-card flex flex-col gap-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                      <div>
+                        <h3 className="text-[17px] font-semibold leading-[1.24] tracking-[-0.374px] text-[#1d1d1f]">
+                          {t.mediaCardTitle}
+                        </h3>
+                        <p className="mt-1 text-[13.5px] tracking-[-0.2px] text-[#6e6e73]">
+                          {t.mediaCardDesc}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setMediaItemsInput(MEDIA_PRESETS.single)}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.mediaPresetSingle}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMediaItemsInput(MEDIA_PRESETS.carousel)}
+                          className="option-chip px-2.5 py-1 text-[11.5px]"
+                        >
+                          {t.mediaPresetCarousel}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="media-items-input"
+                        className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                      >
+                        {t.mediaInputLabel}
+                      </label>
+                      <textarea
+                        id="media-items-input"
+                        rows={4}
+                        value={mediaItemsInput}
+                        onChange={e => setMediaItemsInput(e.target.value)}
+                        placeholder={MEDIA_PRESETS.single}
+                        className="apple-input rounded-[11px] px-3 py-2 font-mono text-[12px] resize-y"
+                      />
+                      <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.mediaInputHint}</p>
+                      {parsedMediaState.invalid && (
+                        <p className="mt-1 text-[11.5px] text-[#d70015]">{t.mediaInvalidWarning}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[12px] font-semibold text-[#1d1d1f] mr-1">
+                          {t.mediaLayoutLabel}
+                        </span>
+                        <button
+                          type="button"
+                          id="media-layout-card"
+                          aria-pressed={mediaLayout === 'card'}
+                          onClick={() => setMediaLayout('card')}
+                          className={`option-chip px-3 py-1 text-[12px] ${mediaLayout === 'card' ? 'option-chip-selected' : ''}`}
+                        >
+                          {t.mediaLayoutCard}
+                        </button>
+                        <button
+                          type="button"
+                          id="media-layout-wide"
+                          aria-pressed={mediaLayout === 'wide'}
+                          onClick={() => setMediaLayout('wide')}
+                          className={`option-chip px-3 py-1 text-[12px] ${mediaLayout === 'wide' ? 'option-chip-selected' : ''}`}
+                        >
+                          {t.mediaLayoutWide}
+                        </button>
+                      </div>
+                      {parsedMediaState.slides.length > 1 && (
+                        <div className="flex items-center gap-2">
+                          <label
+                            htmlFor="media-interval"
+                            className="text-[12px] font-semibold text-[#1d1d1f]"
+                          >
+                            {t.mediaIntervalLabel}
+                          </label>
+                          <input
+                            id="media-interval"
+                            type="number"
+                            min={2}
+                            max={15}
+                            value={mediaInterval}
+                            onChange={e => {
+                              const val = Number(e.target.value)
+                              if (Number.isFinite(val)) {
+                                setMediaInterval(Math.max(2, Math.min(15, Math.round(val))))
+                              }
+                            }}
+                            className="apple-input !w-[64px] rounded-[11px] px-2.5 py-1 text-center font-mono text-[12.5px]"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Utility Card 1: App Store & Google Play Links + How to find ID */}

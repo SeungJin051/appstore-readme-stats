@@ -68,6 +68,13 @@
   3. **Tier 2 (충돌 안전 제목 정규화):** `by <개발자명>` 및 부제 구분자(`:`, `-`, `|`, `—`)를 제거한 정규화 키로 1:1 유일 일치하는 쌍만 병합한다. 부분 문자열 포함 매칭을 금지하여 `YouTube` ↔ `YouTube Kids`, `Google` ↔ `Google Maps` 같은 오병합을 원천 차단한다.
 - **공통 지표 대칭 유지 및 아이콘 재사용:** 통합 카드(`mobile-{theme}.svg`)는 `show_downloads`를 항상 무시하고 양 스토어 공통 지표(평점·리뷰 수 가중 합산·플랫폼)만 표시한다. `inlineTopAppIcons`는 이미 유효한 PNG/JPEG Data URI가 채워진 앱 아이콘을 재패치하지 않아 `card_mode: 'both'`에서도 중복 네트워크 요청이 발생하지 않는다.
 
+### Trap G: Apple Bento README 키트 (GitHub Stats · Header · Liquid Glass Stack · Photo/Carousel · Web OG Cards)
+
+- **무서버 GitHub Stats (`src/services/github/`, `src/card/renderGitHubStats.ts`):** 외부 호스팅 서버의 `503` 중단·공용 토큰 한도를 원천 차단하기 위해 GitHub Actions 내부에서 `GITHUB_TOKEN`으로 GraphQL API(`contributionsCollection`, repositories, languages)를 우선 조회하며, 토큰이 없거나 로컬 CLI·웹 빌더 브라우저 환경에서는 공개 REST API(`fetchGitHubStatsViaRest`)로 자동 폴백한다.
+- **프로필 헤더 & 리퀴드 글래스 기술 스택 (`src/card/renderProfileHeader.ts`, `src/card/renderTechStack.ts`, `src/card/techIcons.ts`):** `header-{theme}.svg`는 2열 카드(`430px × 2`)와 칼같이 정렬되는 `868×136` 규격이며, 아바타는 Base64 PNG/JPEG 스쿼클로 인라인된다. `stack-{theme}.svg`는 외부 아이콘 CDN 없이 25+종 인라인 `24×24` 벡터 로고와 공식 브랜드 틴트 + 광학 하이라이트(Liquid Glass)로 렌더링되며, Apple HIG 원칙에 따라 `font-weight="500"`을 사용하지 않는다.
+- **사진 / 순수 CSS 캐러셀 (`src/services/media/`, `src/card/renderMediaCard.ts`):** 1장은 단독 프레임 사진(`card` `495×310` 또는 100% `wide` `868×380`), 2~4장은 `@keyframes` 기반 순수 CSS 크로스페이드 캐러셀로 렌더링한다. 원격 HTTPS 또는 워크스페이스 경계 내 상대 경로(`.png`/`.jpg`, `..` 탈출 차단)만 허용하며 최대 `1 MiB`·바이너리 매직 바이트 검증으로 WebP를 차단한다.
+- **웹 프로젝트 Apple OG 공유카드 (`src/services/web/`, `src/card/renderWebProjectCard.ts`):** 프로젝트 URL(최대 4개)마다 개별 클릭 가능한 `web-1..4-{theme}.svg`를 생성한다. 사설/루프백 호스트(SSRF)를 차단한 뒤 HTML `<head>` 최대 `256 KiB`만 읽어 `og:image`·`twitter:image`·`apple-touch-icon`·`og:title`·`og:description`을 추출하고 PNG/JPEG 매직 바이트 검증 후 Base64로 인라인한다. `web_layout: 'card'`(`495×346`)와 `1.91:1` 원본 비율을 유지하는 `web_layout: 'wide'`(`868×248`)를 모두 지원하며, OG 이미지가 없거나 WebP 전용인 사이트는 자동으로 컴팩트 Apple 리치 링크(`868×148` 좌측 `116×116` 타일 / `495×226`)로 축소 렌더링한다.
+
 ## 3. Rate Limit & Safe Branch Publishing Protection
 
 1. **분산 실행 & Batch Lookup:** 각 사용자의 GitHub Actions 러너가 개별 IP에서 일 1회만 실행되므로 공용 서버 IP 차단 문제가 근본적으로 제거된다. 복수 `apps` ID는 콤마로 묶어 국가당 단 1회 요청하며, Google Play는 동시성 제한(3개)과 `Retry-After` 기반 백오프를 적용한다.

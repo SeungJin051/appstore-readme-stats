@@ -12,6 +12,7 @@ import {
 
 export interface ErrorCardOptions {
   store?: StoreKind
+  label?: string
   title?: string
   message: string
   hint?: string
@@ -24,12 +25,14 @@ export interface ErrorCardOptions {
  */
 export function renderErrorCard(options: ErrorCardOptions): string {
   const store = resolveStoreKind(options.store)
-  const storeLabel =
-    store === 'unified'
-      ? 'App Store · Google Play'
-      : store === 'playstore'
-        ? 'Google Play'
-        : 'App Store'
+  const storeLabel = escapeXml(
+    options.label ??
+      (store === 'unified'
+        ? 'App Store · Google Play'
+        : store === 'playstore'
+          ? 'Google Play'
+          : 'App Store')
+  )
   const resolved = resolveTheme(options.theme)
   const scheme = options.colorScheme ?? 'auto'
   const theme = scheme === 'dark' && resolved.darkTheme ? resolved.darkTheme : resolved.theme

@@ -55,6 +55,78 @@ inputs:
     description: 'Optional comma-separated manual App Store = Google Play pairings for unified mode when app titles differ across stores (e.g. 6473753684=com.anthropic.claude)'
     required: false
     default: ''
+  profile_name:
+    description: 'Display name for the Apple Editorial Profile Header card (header-{theme}.svg, 868x136)'
+    required: false
+    default: ''
+  profile_role:
+    description: 'Role or headline shown above your name on the Profile Header card (e.g. Full-Stack & iOS Engineer)'
+    required: false
+    default: ''
+  profile_bio:
+    description: 'Short one-line bio shown below your name on the Profile Header card'
+    required: false
+    default: ''
+  profile_status:
+    description: 'Optional status pill shown on the top-right of the Profile Header card (e.g. Building in Seoul)'
+    required: false
+    default: ''
+  profile_avatar:
+    description: 'When true and github_username is set, inlines your GitHub avatar as an Apple squircle on the Profile Header card'
+    required: false
+    default: 'false'
+  github_username:
+    description: 'GitHub handle to generate a zero-server Apple-style GitHub Stats card (github-{theme}.svg, 495x195)'
+    required: false
+    default: ''
+  github_include_private:
+    description: 'When true, includes restricted private contribution counts on the GitHub Stats card (requires token access)'
+    required: false
+    default: 'false'
+  github_title:
+    description: 'Optional custom header title for the GitHub Stats card'
+    required: false
+    default: ''
+  github_hide:
+    description: 'Comma-separated GitHub Stats metrics to hide (stars, commits, prs, issues, repos, languages)'
+    required: false
+    default: ''
+  tech_stack:
+    description: 'Comma-separated technologies (Swift, TypeScript, React) or grouped Tech Specs (Mobile: Swift, Kotlin | Web: TypeScript, React) for stack-{theme}.svg (495x195)'
+    required: false
+    default: ''
+  stack_title:
+    description: 'Optional custom header title for the Tech Stack card (defaults to Tech Stack)'
+    required: false
+    default: ''
+  stack_subtitle:
+    description: 'Optional right-aligned subtitle for the Tech Stack card (defaults to technology count)'
+    required: false
+    default: ''
+  media_items:
+    description: 'Photo or CSS Carousel slides (1-4 lines or " | " separated): "url_or_path :: Optional Title :: Description underneath photo"'
+    required: false
+    default: ''
+  media_title:
+    description: 'Optional accessible title for the Photo / Carousel card (media-{theme}.svg)'
+    required: false
+    default: ''
+  media_layout:
+    description: 'Width mode for the Photo / Carousel card: card (495x310, 2-column Bento) or wide (868x380, full 100% width)'
+    required: false
+    default: 'card'
+  media_interval:
+    description: 'Seconds per slide when 2-4 media_items are provided for CSS auto-carousel (2-15, default 4)'
+    required: false
+    default: '4'
+  web_projects:
+    description: 'Web project URLs (1-4 lines or " | " separated) for Apple-style OG share cards (web-1-{theme}.svg ...): "https://example.com" or "https://example.com :: Title :: Description :: Optional OG image"'
+    required: false
+    default: ''
+  web_layout:
+    description: 'Layout for Web Project OG cards: card (495x346 vertical iMessage/Safari style, 2-column Bento) or wide (868x248 horizontal 100% width)'
+    required: false
+    default: 'card'
   themes:
     description: 'Comma-separated card themes to generate (auto, apple-light, apple-dark, github-dark, play-light, play-dark, transparent)'
     required: false
@@ -68,7 +140,7 @@ inputs:
     required: false
     default: ''
   output_dir:
-    description: 'Local directory where generated appstore-{theme}.svg, playstore-{theme}.svg, and/or mobile-{theme}.svg files are written'
+    description: 'Local directory where generated SVG cards (header/github/stack/web-1..4/media/appstore/playstore/mobile) are written'
     required: false
     default: 'dist/appstore-stats'
   target_branch:
@@ -80,7 +152,7 @@ inputs:
     required: false
     default: 'chore: update App Store stats card'
   token:
-    description: 'GitHub token with contents:write permission for pushing to target_branch'
+    description: 'GitHub token with contents:write permission for pushing to target_branch and querying GitHub GraphQL stats'
     required: false
     default: ${{ github.token }}
   fallback_on_error:
@@ -91,6 +163,8 @@ inputs:
 outputs:
   files:
     description: 'Newline-separated list of generated SVG file paths'
+  generated_cards:
+    description: 'Comma-separated list of card modules generated in this run (header, github, stack, web, media, appstore, playstore, mobile)'
   app_count:
     description: 'Total number of unique apps aggregated across enabled stores (deduplicated count in unified mode)'
   play_app_count:

@@ -97,6 +97,73 @@ export interface PlaygroundCopy {
   footerRight: string
   copiedSuffix: string
   copyFailed: string
+  // Apple Bento README Kit Studio
+  kitModulesTitle: string
+  kitModulesDesc: string
+  kitPresetAllDev: string
+  kitPresetMobileKit: string
+  kitPresetStoreOnly: string
+  moduleHeader: string
+  moduleGitHub: string
+  moduleStack: string
+  moduleStores: string
+  profileCardTitle: string
+  profileCardDesc: string
+  profileNameLabel: string
+  profileNamePlaceholder: string
+  profileRoleLabel: string
+  profileRolePlaceholder: string
+  profileBioLabel: string
+  profileBioPlaceholder: string
+  profileStatusLabel: string
+  profileStatusPlaceholder: string
+  profileAvatarLabel: string
+  profileAvatarDesc: string
+  githubCardTitle: string
+  githubCardDesc: string
+  githubLiveLoading: string
+  githubLiveLoaded: (username: string) => string
+  githubLiveFallback: string
+  githubTitleLabel: string
+  githubTitlePlaceholder: string
+  githubPrivateLabel: string
+  githubPrivateDesc: string
+  githubHideLabel: string
+  stackCardTitle: string
+  stackCardDesc: string
+  stackInputLabel: string
+  stackInputHint: string
+  stackTitleLabel: string
+  stackTitlePlaceholder: string
+  stackSubtitleLabel: string
+  stackSubtitlePlaceholder: string
+  stackPresetMobile: string
+  stackPresetWeb: string
+  stackPresetBackend: string
+  moduleMedia: string
+  mediaCardTitle: string
+  mediaCardDesc: string
+  mediaInputLabel: string
+  mediaInputHint: string
+  mediaLayoutLabel: string
+  mediaLayoutCard: string
+  mediaLayoutWide: string
+  mediaIntervalLabel: string
+  mediaPresetSingle: string
+  mediaPresetCarousel: string
+  mediaInvalidWarning: string
+  moduleWeb: string
+  webCardTitle: string
+  webCardDesc: string
+  webInputLabel: string
+  webInputHint: string
+  webLayoutLabel: string
+  webLayoutCard: string
+  webLayoutWide: string
+  webPresetDual: string
+  webPresetWide: string
+  webInvalidWarning: string
+  emptyKitHint: string
 }
 
 export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
@@ -229,6 +296,83 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       'App Store is a service mark of Apple Inc. Google Play is a trademark of Google LLC. Not affiliated with Apple or Google.',
     copiedSuffix: 'copied',
     copyFailed: 'Copy failed — please copy manually',
+    kitModulesTitle: 'Apple Bento README Kit',
+    kitModulesDesc:
+      'Mix and match Apple-styled SVG cards for any developer — zero-server GitHub Stats, Profile Header, Tech Stack, and Mobile Store portfolios.',
+    kitPresetAllDev: 'All Developers Kit',
+    kitPresetMobileKit: 'Full Mobile Kit',
+    kitPresetStoreOnly: 'App Store Only',
+    moduleHeader: 'Profile Header',
+    moduleGitHub: 'GitHub Stats',
+    moduleStack: 'Tech Stack',
+    moduleStores: 'App Store / Play',
+    profileCardTitle: 'Profile Header',
+    profileCardDesc: 'Wide 868×136 Apple editorial banner aligned cleanly above two 430px cards.',
+    profileNameLabel: 'Display Name',
+    profileNamePlaceholder: 'Alex Kim',
+    profileRoleLabel: 'Role / Headline',
+    profileRolePlaceholder: 'Full-Stack & Mobile Engineer',
+    profileBioLabel: 'Short Bio',
+    profileBioPlaceholder: 'iOS apps and open-source developer tools.',
+    profileStatusLabel: 'Location / Note',
+    profileStatusPlaceholder: 'Seoul, KR',
+    profileAvatarLabel: 'Include GitHub Avatar Squircle',
+    profileAvatarDesc:
+      'Fetches and base64-inlines your GitHub profile photo into an Apple squircle.',
+    githubCardTitle: 'GitHub Stats (Zero-Server)',
+    githubCardDesc:
+      'Replaces hosted github-readme-stats with a zero-server Action SVG — no 503 downtime or shared rate limits.',
+    githubLiveLoading: 'Fetching live GitHub profile…',
+    githubLiveLoaded: username => `Live GitHub preview loaded (@${username})`,
+    githubLiveFallback:
+      'Showing sample stats — enter your GitHub Username to preview live repos, stars, and top languages (commits & PRs populate via GraphQL inside GitHub Actions).',
+    githubTitleLabel: 'Custom Card Title',
+    githubTitlePlaceholder: 'Auto (GitHub Name)',
+    githubPrivateLabel: 'Include Private Contributions',
+    githubPrivateDesc:
+      'Includes restricted private contribution counts when your workflow token has access.',
+    githubHideLabel: 'Hide GitHub Metrics',
+    stackCardTitle: 'Tech Stack (Liquid Glass)',
+    stackCardDesc:
+      'List technologies separated by commas, or group them using "Group: A, B | Group2: C, D" — rendered with inline SVG stack icons in Apple Liquid Glass badges.',
+    stackInputLabel: 'Technologies',
+    stackInputHint: 'Up to 3 grouped rows or 16 flat Liquid Glass badges with inline SVG logos.',
+    stackTitleLabel: 'Card Title',
+    stackTitlePlaceholder: 'Tech Stack',
+    stackSubtitleLabel: 'Right Subtitle',
+    stackSubtitlePlaceholder: 'Auto (count)',
+    stackPresetMobile: 'Mobile + Full-Stack',
+    stackPresetWeb: 'Frontend / Full-Stack',
+    stackPresetBackend: 'Backend / AI',
+    moduleMedia: 'Photo / Carousel',
+    mediaCardTitle: 'Photo & Carousel Showcase',
+    mediaCardDesc:
+      'Add 1 photo for a framed standalone card (regular or 100% full width), or 2–4 lines for a pure-CSS README carousel with descriptions underneath.',
+    mediaInputLabel: 'Slides (1 per line: image_url_or_path :: Title :: Description)',
+    mediaInputHint:
+      'Supports https:// PNG/JPG URLs or repo paths like assets/desk.jpg (base64-inlined by GitHub Actions).',
+    mediaLayoutLabel: 'Card Width',
+    mediaLayoutCard: 'Card (495px)',
+    mediaLayoutWide: 'Full Width (100%)',
+    mediaIntervalLabel: 'Slide interval (sec)',
+    mediaPresetSingle: 'Single Photo',
+    mediaPresetCarousel: '3-Slide Carousel',
+    mediaInvalidWarning:
+      'Use https:// URLs or relative .png/.jpg paths (e.g. assets/photo.jpg :: Title :: Description).',
+    moduleWeb: 'Web Projects (OG)',
+    webCardTitle: 'Web Projects (Apple OG Cards)',
+    webCardDesc:
+      'Paste website URLs (1–4 lines). GitHub Actions auto-fetches OG preview image, title, description, and favicon into individual clickable Apple share cards.',
+    webInputLabel: 'Web Project URLs (1 per line: url :: Optional Title :: Optional Description)',
+    webInputHint:
+      'Each URL generates its own clickable card (web-1, web-2…) so visitors jump straight to each live site.',
+    webLayoutLabel: 'Card Layout',
+    webLayoutCard: 'Vertical Card (495px)',
+    webLayoutWide: 'Wide Editorial (100%)',
+    webPresetDual: '2-Column Sample',
+    webPresetWide: 'Wide Showcase Sample',
+    webInvalidWarning: 'Enter public https:// website URLs (e.g. https://myapp.dev).',
+    emptyKitHint: 'Enable at least one card module above to preview and generate setup snippets.',
   },
   ko: {
     navConfigure: '설정하기',
@@ -358,5 +502,81 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
       'App Store는 Apple Inc.의 서비스 상표이며 Google Play는 Google LLC의 상표입니다. 본 프로젝트는 Apple 및 Google과 제휴되어 있지 않습니다.',
     copiedSuffix: '복사됨',
     copyFailed: '복사에 실패했습니다 — 코드 박스 내용을 직접 복사해 주세요',
+    kitModulesTitle: 'Apple Bento README 키트',
+    kitModulesDesc:
+      '모바일 개발자부터 풀스택·백엔드 개발자까지 — 서버 터질 일 없는 GitHub Stats, 프로필 헤더, 기술 스택, 앱 스토어 카드를 애플 감성으로 자유롭게 조립하세요.',
+    kitPresetAllDev: '모든 개발자 기본 세트',
+    kitPresetMobileKit: '모바일 풀 깃꾸 세트',
+    kitPresetStoreOnly: '스토어 카드만',
+    moduleHeader: '프로필 헤더',
+    moduleGitHub: 'GitHub Stats',
+    moduleStack: '기술 스택',
+    moduleStores: 'App Store / Play',
+    profileCardTitle: '프로필 헤더 (자기소개)',
+    profileCardDesc: '2열 카드(430px × 2) 위에 칼같이 맞는 868×136 애플 에디토리얼 배너입니다.',
+    profileNameLabel: '표시 이름',
+    profileNamePlaceholder: '홍길동 / Alex Kim',
+    profileRoleLabel: '직군 / 한 줄 타이틀',
+    profileRolePlaceholder: 'Full-Stack & Mobile Engineer',
+    profileBioLabel: '한 줄 소개',
+    profileBioPlaceholder: 'iOS 앱과 오픈소스 개발자 도구를 만듭니다.',
+    profileStatusLabel: '위치 / 보조 메모',
+    profileStatusPlaceholder: 'Seoul, KR',
+    profileAvatarLabel: 'GitHub 프로필 사진 스쿼클 표시',
+    profileAvatarDesc:
+      'GitHub 아바타를 Base64로 안전하게 인라인하여 애플 스쿼클 형태로 표시합니다.',
+    githubCardTitle: 'GitHub Stats (무서버)',
+    githubCardDesc:
+      '503 서버 중단과 공용 API 한도가 없는 GitHub Actions 기반 무서버 GitHub 통계 카드입니다.',
+    githubLiveLoading: 'GitHub 프로필 실시간 조회 중…',
+    githubLiveLoaded: username => `GitHub 실시간 미리보기 완료 (@${username})`,
+    githubLiveFallback:
+      '샘플 지표 표시 중 — GitHub 아이디를 입력하면 실제 Stars·Repos·언어가 실시간 반영됩니다 (Commits·PR은 GitHub Actions 실행 시 GraphQL로 자동 수집).',
+    githubTitleLabel: '카드 커스텀 타이틀',
+    githubTitlePlaceholder: '자동 (GitHub 이름)',
+    githubPrivateLabel: '비공개(Private) 기여 수 포함',
+    githubPrivateDesc: '워크플로 토큰 권한이 있을 때 비공개 기여 횟수를 함께 집계합니다.',
+    githubHideLabel: '숨길 GitHub 항목',
+    stackCardTitle: '기술 스택 (리퀴드 글래스)',
+    stackCardDesc:
+      '쉼표로 나열하거나 "Mobile: Swift, Kotlin | Web: TypeScript, React"로 그룹화하면 인라인 스택 SVG 아이콘 + 글래스 뱃지로 렌더링됩니다.',
+    stackInputLabel: '기술 목록',
+    stackInputHint: '그룹형 최대 3행 또는 플랫 글래스 뱃지 최대 16개(인라인 SVG 로고 포함).',
+    stackTitleLabel: '카드 타이틀',
+    stackTitlePlaceholder: 'Tech Stack',
+    stackSubtitleLabel: '우측 서브타이틀',
+    stackSubtitlePlaceholder: '자동 (개수 표시)',
+    stackPresetMobile: '모바일 + 풀스택',
+    stackPresetWeb: '프론트 / 풀스택',
+    stackPresetBackend: '백엔드 / AI',
+    moduleMedia: '사진 / 캐러셀',
+    mediaCardTitle: '단독 사진 & 캐러셀 쇼케이스',
+    mediaCardDesc:
+      '사진 1줄이면 단독 사진 카드(일반 또는 너비 100%), 2~4줄을 넣으면 사진 아래 설명이 함께 전환되는 순수 CSS 캐러셀 카드가 생성됩니다.',
+    mediaInputLabel: '슬라이드 (1줄당 1장: 이미지URL_또는_경로 :: 제목 :: 설명)',
+    mediaInputHint:
+      'https:// PNG/JPG URL 또는 레포 상대경로(예: assets/desk.jpg)를 지원하며 Action이 Base64로 안전하게 인라인합니다.',
+    mediaLayoutLabel: '카드 너비',
+    mediaLayoutCard: '카드형 (495px)',
+    mediaLayoutWide: '전체 너비 (100%)',
+    mediaIntervalLabel: '슬라이드 전환 간격(초)',
+    mediaPresetSingle: '단독 사진 예시',
+    mediaPresetCarousel: '3장 캐러셀 예시',
+    mediaInvalidWarning:
+      'https:// URL 또는 상대 .png/.jpg 경로 형식으로 입력해 주세요 (예: assets/photo.jpg :: 제목 :: 설명).',
+    moduleWeb: '웹 프로젝트 (OG)',
+    webCardTitle: '웹 프로젝트 (Apple OG 공유카드)',
+    webCardDesc:
+      '웹사이트 URL만 1~4줄 넣으면 GitHub Action이 OG 썸네일·파비콘·제목·설명을 자동 추출해 각각 클릭 이동되는 Apple 링크 프리뷰 카드를 만듭니다.',
+    webInputLabel: '웹 프로젝트 URL (1줄당 1개: https://사이트 :: 제목(선택) :: 설명(선택))',
+    webInputHint:
+      'URL마다 개별 카드(web-1, web-2…)가 생성되어 README에서 카드 클릭 시 바로 해당 서비스로 이동합니다.',
+    webLayoutLabel: '카드 형태',
+    webLayoutCard: '세로형 카드 (495px)',
+    webLayoutWide: '가로형 전체 너비 (100%)',
+    webPresetDual: '2열 카드 예시',
+    webPresetWide: '와이드 가로형 예시',
+    webInvalidWarning: '공개 https:// 웹사이트 URL 형식으로 입력해 주세요 (예: https://myapp.dev).',
+    emptyKitHint: '위에서 최소 1개 이상의 카드 모듈을 켜면 미리보기와 적용 코드가 생성됩니다.',
   },
 }

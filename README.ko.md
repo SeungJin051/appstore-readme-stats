@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/logo.svg" width="72" alt="App Store Readme Stats" />
   <h1>App Store Readme Stats</h1>
-  <p>GitHub Actions로 Apple App Store 및 Google Play Store 포트폴리오 카드를 README에 표시합니다.</p>
+  <p>GitHub Actions 기반 무서버 애플 감성 README 키트 — App Store·Google Play 카드, GitHub Stats, 리퀴드 글래스 기술 스택, 웹 프로젝트 OG 공유카드, 사진/캐러셀까지.</p>
 </div>
 
 <!-- prettier-ignore -->
@@ -14,6 +14,8 @@
 
 <p align="center">
   <a href="https://seungjin051.github.io/appstore-readme-stats/">웹 빌더</a>
+  ·
+  <a href="#apple-bento-readme-키트">벤토 키트</a>
   ·
   <a href="#데모-및-테마">데모</a>
   ·
@@ -36,7 +38,27 @@
   <sub>포트폴리오 Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · 양대 마켓 통합 (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
-Apple 공개 iTunes Lookup API와 공개 Google Play 스토어 페이지만 사용하며, 본인 레포의 GitHub Actions가 `495×195` SVG 카드(`appstore-*.svg`, `playstore-*.svg` 또는 양대 마켓 통합 `mobile-*.svg`)를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 외부 서버, `.p8` 키, Play Console 인증이 필요 없습니다.
+외부 호스팅 서버 없이 본인 레포의 GitHub Actions에서 100% **무서버**로 동작하며, 정적 SVG 카드(`header`, `github`, `stack`, `web-1..4`, `media`, `appstore`, `playstore`, `mobile`)를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 서버 `503` 중단, `.p8` 키, Play Console 인증이 전혀 필요 없습니다.
+
+## Apple Bento README 키트
+
+모바일 개발자뿐 아니라 **모든 개발자**가 애플 톤으로 통일된 프로필 카드를 자유롭게 조립할 수 있습니다:
+
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-header-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-header-light.svg" /><img width="868" alt="Apple Editorial Profile Header" src="./assets/demo-header-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-github-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-github-light.svg" /><img width="430" alt="Zero-Server GitHub Stats" src="./assets/demo-github-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
+</p>
+
+- **프로필 헤더 (`header-{theme}.svg`, `868×136`)**: 2열 카드(`430px × 2`) 위에 딱 맞는 애플 에디토리얼 배너(선택적 Base64 스쿼클 GitHub 아바타 지원).
+- **무서버 GitHub Stats (`github-{theme}.svg`, `495×195`)**: GitHub GraphQL(+ REST 폴백) 기반 통계 카드 — 외부 서버 중단(`503`)이나 공용 API 한도 걱정 없음.
+- **리퀴드 글래스 기술 스택 (`stack-{theme}.svg`, `495×195`)**: 실제 스택 브랜드 컬러 + 인라인 SVG 로고가 들어간 애플 리퀴드 글래스 뱃지(그룹형/플랫형).
+- **웹 프로젝트 OG 공유카드 (`web-1..4-{theme}.svg`)**: 웹사이트 URL만 넣으면 `og:image`, 파비콘, 제목, 설명을 자동 수집해 각각 클릭 이동되는 Apple 링크 프리뷰 카드로 생성 — 세로형 `card`(`495×346`) · 가로형 100% `wide`(`868×248`), OG 이미지 없는 사이트는 컴팩트 타일(`868×148` / `495×226`)로 자동 폴백.
+- **단독 사진 & 순수 CSS 캐러셀 (`media-{theme}.svg`)**: 1장이면 단독 사진 카드(`card` `495×310` 또는 100% `wide` `868×380`), 2~4장이면 사진 아래 설명이 함께 전환되는 순수 CSS 캐러셀.
 
 ## 데모 및 테마
 
@@ -185,35 +207,71 @@ ID 확인 방법:
 
 ## 옵션
 
-| 입력                | 기본값                               | 설명                                                                                                       |
-| :------------------ | :----------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `artist_id`         | `''`                                 | App Store 개발자 ID로 출시 앱 전체 수집                                                                    |
-| `apps`              | `''`                                 | 콤마 구분 App Store 앱 ID (최대 15개), `artist_id`와 병행 시 중복 제거 후 합산                             |
-| `exclude_apps`      | `''`                                 | `artist_id` 결과에서 제외할 App Store 앱 ID 목록 (최대 50개)                                               |
-| `countries`         | `us`                                 | 최대 5개 App Store ISO-2 국가 코드 (예: `kr,us,jp`). 첫 국가 우선, 평점 가중합산                           |
-| `play_developer`    | `''`                                 | Google Play 개발자 숫자 ID (`dev?id=`) 또는 정확한 개발자명 (`developer?id=`)                              |
-| `play_apps`         | `''`                                 | 콤마 구분 Google Play 패키지명 (예: `com.anthropic.claude`, 최대 15개)                                     |
-| `play_exclude_apps` | `''`                                 | `play_developer` 결과에서 제외할 Google Play 패키지명 목록 (최대 50개)                                     |
-| `play_country`      | `us`                                 | 단일 Google Play 국가 코드 `gl` (Play 지표는 글로벌 기준이므로 다국가 합산 안함)                           |
-| `play_lang`         | `en`                                 | Google Play 표시 언어 코드 `hl` (예: `en`, `ko`, `ja`)                                                     |
-| `show_downloads`    | `false`                              | Google Play 단독 카드에 다운로드 수(`50M+`) 표시 여부 (`false` = App Store 완전 대칭)                      |
-| `card_mode`         | `separate`                           | 양대 마켓 생성 모드: `separate`(분리 2장), `unified`(통합 1장 `mobile-*.svg`), `both`(3장)                 |
-| `pair_apps`         | `''`                                 | `unified` 모드 수동 매핑 (앱명이 완전히 다를 때, 예: `6473753684=com.anthropic.claude`)                    |
-| `themes`            | `auto`                               | 생성할 테마 (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`) |
-| `title`             | 자동                                 | 카드 상단 타이틀 지정                                                                                      |
-| `hide`              | `''`                                 | 숨길 지표: `ratings`, `reviews`, `genre`, `since`                                                          |
-| `target_branch`     | `appstore-stats`                     | SVG를 커밋할 전용 브랜치 (기존 타 파일 유지, `''`이면 푸시 생략)                                           |
-| `output_dir`        | `dist/appstore-stats`                | 워크스페이스 내 로컬 SVG 출력 경로                                                                         |
-| `commit_message`    | `chore: update App Store stats card` | `target_branch` 커밋 메시지                                                                                |
-| `token`             | `${{ github.token }}`                | `contents: write` 권한 토큰                                                                                |
-| `fallback_on_error` | `false`                              | `true`면 조회 실패 시 잡 실패 대신 상태 SVG 생성                                                           |
+| 입력                     | 기본값                               | 설명                                                                                                                              |
+| :----------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `artist_id`              | `''`                                 | App Store 개발자 ID로 출시 앱 전체 수집                                                                                           |
+| `apps`                   | `''`                                 | 콤마 구분 App Store 앱 ID (최대 15개), `artist_id`와 병행 시 중복 제거 후 합산                                                    |
+| `exclude_apps`           | `''`                                 | `artist_id` 결과에서 제외할 App Store 앱 ID 목록 (최대 50개)                                                                      |
+| `countries`              | `us`                                 | 최대 5개 App Store ISO-2 국가 코드 (예: `kr,us,jp`). 첫 국가 우선, 평점 가중합산                                                  |
+| `play_developer`         | `''`                                 | Google Play 개발자 숫자 ID (`dev?id=`) 또는 정확한 개발자명 (`developer?id=`)                                                     |
+| `play_apps`              | `''`                                 | 콤마 구분 Google Play 패키지명 (예: `com.anthropic.claude`, 최대 15개)                                                            |
+| `play_exclude_apps`      | `''`                                 | `play_developer` 결과에서 제외할 Google Play 패키지명 목록 (최대 50개)                                                            |
+| `play_country`           | `us`                                 | 단일 Google Play 국가 코드 `gl` (Play 지표는 글로벌 기준이므로 다국가 합산 안함)                                                  |
+| `play_lang`              | `en`                                 | Google Play 표시 언어 코드 `hl` (예: `en`, `ko`, `ja`)                                                                            |
+| `show_downloads`         | `false`                              | Google Play 단독 카드에 다운로드 수(`50M+`) 표시 여부 (`false` = App Store 완전 대칭)                                             |
+| `card_mode`              | `separate`                           | 양대 마켓 생성 모드: `separate`(분리 2장), `unified`(통합 1장 `mobile-*.svg`), `both`(3장)                                        |
+| `pair_apps`              | `''`                                 | `unified` 모드 수동 매핑 (앱명이 완전히 다를 때, 예: `6473753684=com.anthropic.claude`)                                           |
+| `profile_name`           | `''`                                 | 프로필 헤더(`header-{theme}.svg`, `868×136`) 표시 이름                                                                            |
+| `profile_role`           | `''`                                 | 프로필 헤더 상단 직군 / 한 줄 타이틀                                                                                              |
+| `profile_bio`            | `''`                                 | 프로필 헤더 하단 한 줄 자기소개                                                                                                   |
+| `profile_status`         | `''`                                 | 프로필 헤더 우측 보조 메모 / 위치 (예: `Seoul, KR`)                                                                               |
+| `profile_avatar`         | `false`                              | `true`면 GitHub 프로필 사진을 Base64 스쿼클로 인라인 표시                                                                         |
+| `github_username`        | `''`                                 | 무서버 GitHub Stats 카드(`github-{theme}.svg`, `495×195`) 대상 GitHub 아이디                                                      |
+| `github_include_private` | `false`                              | 워크플로 토큰 권한이 있을 때 비공개 기여 수 포함                                                                                  |
+| `github_title`           | 자동                                 | GitHub Stats 카드 커스텀 타이틀                                                                                                   |
+| `github_hide`            | `''`                                 | 숨길 GitHub 지표: `stars`, `commits`, `prs`, `issues`, `repos`, `languages`                                                       |
+| `tech_stack`             | `''`                                 | 콤마 구분 또는 그룹형(`Mobile: Swift, Kotlin \| Web: React`) 기술 스택 → 리퀴드 글래스 뱃지(`stack-{theme}.svg`)                  |
+| `stack_title`            | `Tech Stack`                         | 기술 스택 카드 커스텀 타이틀                                                                                                      |
+| `stack_subtitle`         | 자동                                 | 기술 스택 카드 우측 서브타이틀                                                                                                    |
+| `web_projects`           | `''`                                 | 웹 프로젝트 URL 1~4줄(`\|` 구분 가능) → 개별 클릭되는 Apple OG 카드(`web-1..4-{theme}.svg`), `url :: 제목 :: 설명 :: 이미지` 지원 |
+| `web_layout`             | `card`                               | 웹 프로젝트 OG 레이아웃: `card`(`495×346` 세로형 2열) 또는 `wide`(`868×248` 가로형 100%, OG 없으면 컴팩트 자동 폴백)              |
+| `media_items`            | `''`                                 | 사진/캐러셀 1~4줄(`url_또는_경로 :: 제목 :: 설명`) → 1장은 단독 사진, 2~4장은 순수 CSS 캐러셀(`media-{theme}.svg`)                |
+| `media_title`            | `''`                                 | 사진/캐러셀 카드 접근성 타이틀                                                                                                    |
+| `media_layout`           | `card`                               | 사진/캐러셀 너비: `card`(`495×310`, 2열) 또는 `wide`(`868×380`, 전체 너비 100%)                                                   |
+| `media_interval`         | `4`                                  | 2~4장 캐러셀 슬라이드 전환 간격(초, `2`–`15`)                                                                                     |
+| `themes`                 | `auto`                               | 생성할 테마 (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`)                        |
+| `title`                  | 자동                                 | 스토어 카드 상단 타이틀 지정                                                                                                      |
+| `hide`                   | `''`                                 | 숨길 스토어 지표: `ratings`, `reviews`, `genre`, `since`                                                                          |
+| `target_branch`          | `appstore-stats`                     | SVG를 커밋할 전용 브랜치 (기존 타 파일 유지, `''`이면 푸시 생략)                                                                  |
+| `output_dir`             | `dist/appstore-stats`                | 워크스페이스 내 로컬 SVG 출력 경로                                                                                                |
+| `commit_message`         | `chore: update App Store stats card` | `target_branch` 커밋 메시지                                                                                                       |
+| `token`                  | `${{ github.token }}`                | `contents: write` 권한 토큰 (GitHub GraphQL 통계 조회에도 사용)                                                                   |
+| `fallback_on_error`      | `false`                              | `true`면 조회 실패 시 잡 실패 대신 상태 SVG 생성                                                                                  |
 
-App Store 입력(`artist_id` / `apps`) 또는 Google Play 입력(`play_developer` / `play_apps`) 중 최소 1개가 필요하며, 둘 다 입력하면 분리 카드 2장, 통합 카드 1장(`mobile-{theme}.svg`), 또는 `both`(3장 모두)를 한 번에 생성합니다.
+모듈 입력(`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, `web_projects`, `media_items`) 중 최소 1개 이상 넣으면 필요한 카드만 조합해 한 번에 생성합니다.
 
-후속 스텝에서 사용할 수 있는 출력(Outputs): `files`(생성된 SVG 경로 목록, 줄바꿈 구분), `app_count`(총 집계 앱 수 — `unified` 모드에서는 중복 제거된 수), `play_app_count`(Google Play 집계 앱 수), `unified_app_count`(`unified`/`both` 모드에서 중복 제거된 크로스플랫폼 앱 수).
+후속 스텝에서 사용할 수 있는 출력(Outputs): `files`(생성된 SVG 경로 목록, 줄바꿈 구분), `generated_cards`(생성된 카드 모듈 목록, 예: `header,github,stack,web,media,appstore`), `app_count`(총 집계 앱 수 — `unified` 모드에서는 중복 제거된 수), `play_app_count`(Google Play 집계 앱 수), `unified_app_count`(`unified`/`both` 모드에서 중복 제거된 크로스플랫폼 앱 수).
 
 <details>
 <summary>워크플로 예시 더 보기</summary>
+
+**올인원 Apple Bento README 키트 (모바일 앱이 없는 웹·풀스택·백엔드 개발자도 바로 사용):**
+
+```yaml
+- uses: SeungJin051/appstore-readme-stats@v1
+  with:
+    profile_name: 'Alex Kim'
+    profile_role: 'Full-Stack & Mobile Engineer'
+    profile_bio: 'Building native iOS apps and zero-server open-source developer tools.'
+    profile_status: 'Seoul, KR'
+    github_username: 'YOUR_USERNAME'
+    tech_stack: 'Mobile: Swift, SwiftUI, Kotlin | Web: TypeScript, React | Cloud: Docker, AWS'
+    web_projects: |
+      https://canvas.studio
+      https://pulse.metrics.dev
+    web_layout: 'card'
+    themes: 'auto'
+```
 
 **양대 마켓 통합 1장 카드 (`mobile-auto.svg`, 동일 앱 자동 중복 제거):**
 
