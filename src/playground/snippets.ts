@@ -1,3 +1,4 @@
+import type { GitHubHideOption } from '@/services/github/schema'
 import type { HideOption } from '@/services/itunes/schema'
 import {
   isNumericPlayDeveloperId,
@@ -7,6 +8,12 @@ import {
 } from '@/services/playstore/schema'
 import { resolveStoreKind, type StoreKind } from '@/services/types'
 import { parseAppPairs, type CardMode } from '@/services/unified/merger'
+import {
+  extractDisplayDomain,
+  parseWebProjectItems,
+  type WebProjectInputItem,
+  type WebProjectLayout,
+} from '@/services/web/schema'
 import { isValidBranchName } from '@/shared/branch'
 import { getThemeAppearance, type ThemeName } from '@/themes'
 
@@ -33,6 +40,30 @@ export interface AppLinkEntry {
 
 export interface SnippetOptions {
   githubUsername: string
+  /** Set to false when generating a non-store developer kit (Header / GitHub Stats / Tech Stack only) */
+  includeStoreCards?: boolean
+  includeHeader?: boolean
+  profileName?: string
+  profileRole?: string
+  profileBio?: string
+  profileStatus?: string
+  profileAvatar?: boolean
+  includeGitHubStats?: boolean
+  githubIncludePrivate?: boolean
+  githubTitle?: string
+  githubHide?: GitHubHideOption[]
+  includeTechStack?: boolean
+  techStack?: string
+  stackTitle?: string
+  stackSubtitle?: string
+  includeMedia?: boolean
+  mediaItems?: string
+  mediaTitle?: string
+  mediaLayout?: 'card' | 'wide'
+  mediaInterval?: number
+  includeWebProjects?: boolean
+  webProjects?: string
+  webLayout?: WebProjectLayout
   artistId?: string
   artistCountry?: string
   apps: string[]
@@ -440,11 +471,53 @@ function sanitizePairAppsForYaml(raw?: string): string {
   }
 }
 
+interface ResolvedKitModules {
+  includeStore: boolean
+  header: boolean
+  github: boolean
+  stack: boolean
+  media: boolean
+  webItems: WebProjectInputItem[]
+  hasAnyKitModule: boolean
+}
+
+function safeParseWebProjectsForSnippet(raw?: string): WebProjectInputItem[] {
+  if (!raw?.trim()) return []
+  try {
+    return parseWebProjectItems(raw)
+  } catch {
+    return []
+  }
+}
+
+function resolveKitModules(options: SnippetOptions): ResolvedKitModules {
+  const includeStore = options.includeStoreCards !== false
+  const header = Boolean(options.includeHeader)
+  const github = Boolean(options.includeGitHubStats)
+  const stack = Boolean(options.includeTechStack && stripControlChars(options.techStack ?? ''))
+  const media = Boolean(options.includeMedia && (options.mediaItems ?? '').trim())
+  const webItems = options.includeWebProjects
+    ? safeParseWebProjectsForSnippet(options.webProjects)
+    : []
+  return {
+    includeStore,
+    header,
+    github,
+    stack,
+    media,
+    webItems,
+    hasAnyKitModule: header || github || stack || media || webItems.length > 0 || !includeStore,
+  }
+}
+
 export function generateWorkflowYaml(options: SnippetOptions): string {
-  const active = resolveActiveStores(options)
+  const kit = resolveKitModules(options)
+  const active = kit.includeStore
+    ? resolveActiveStores(options)
+    : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const lines: string[] = [
-    'name: Update App Store Stats',
+    kit.hasAnyKitModule ? 'name: Update Profile README Stats' : 'name: Update App Store Stats',
     '',
     'on:',
     '  push:',
@@ -465,6 +538,100 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     `      - uses: ${ACTION_REF}`,
     '        with:',
   ]
+
+  const safeUsername = sanitizeUsername(options.githubUsername)
+
+  if (kit.header) {
+    const safeProfileName = stripControlChars(options.profileName ?? '') || safeUsername
+    const safeProfileRole = stripControlChars(options.profileRole ?? '')
+    const safeProfileBio = stripControlChars(options.profileBio ?? '')
+    const safeProfileStatus = stripControlChars(options.profileStatus ?? '')
+    lines.push(`          profile_name: '${escapeYamlSingleQuoted(safeProfileName)}'`)
+    if (safeProfileRole) {
+      lines.push(`          profile_role: '${escapeYamlSingleQuoted(safeProfileRole)}'`)
+    }
+    if (safeProfileBio) {
+      lines.push(`          profile_bio: '${escapeYamlSingleQuoted(safeProfileBio)}'`)
+    }
+    if (safeProfileStatus) {
+      lines.push(`          profile_status: '${escapeYamlSingleQuoted(safeProfileStatus)}'`)
+    }
+    if (options.profileAvatar) {
+      lines.push("          profile_avatar: 'true'")
+    }
+  }
+
+  if (kit.github) {
+    lines.push(`          github_username: '${escapeYamlSingleQuoted(safeUsername)}'`)
+    if (options.githubIncludePrivate) {
+      lines.push("          github_include_private: 'true'")
+    }
+    const safeGhTitle = stripControlChars(options.githubTitle ?? '')
+    if (safeGhTitle) {
+      lines.push(`          github_title: '${escapeYamlSingleQuoted(safeGhTitle)}'`)
+    }
+    if (options.githubHide && options.githubHide.length > 0) {
+      lines.push(`          github_hide: '${escapeYamlSingleQuoted(options.githubHide.join(','))}'`)
+    }
+  }
+
+  if (kit.stack) {
+    const safeStack = stripControlChars(options.techStack ?? '')
+    if (safeStack) {
+      lines.push(`          tech_stack: '${escapeYamlSingleQuoted(safeStack)}'`)
+    }
+    const safeStackTitle = stripControlChars(options.stackTitle ?? '')
+    if (safeStackTitle) {
+      lines.push(`          stack_title: '${escapeYamlSingleQuoted(safeStackTitle)}'`)
+    }
+    const safeStackSubtitle = stripControlChars(options.stackSubtitle ?? '')
+    if (safeStackSubtitle) {
+      lines.push(`          stack_subtitle: '${escapeYamlSingleQuoted(safeStackSubtitle)}'`)
+    }
+  }
+
+  if (kit.media) {
+    const mediaLines = (options.mediaItems ?? '')
+      .split(/\r?\n/)
+      .map(l => stripControlChars(l))
+      .filter(Boolean)
+    if (mediaLines.length === 1) {
+      lines.push(`          media_items: '${escapeYamlSingleQuoted(mediaLines[0]!)}'`)
+    } else if (mediaLines.length > 1) {
+      lines.push('          media_items: |')
+      for (const ml of mediaLines.slice(0, 4)) {
+        lines.push(`            ${ml}`)
+      }
+    }
+    const safeMediaTitle = stripControlChars(options.mediaTitle ?? '')
+    if (safeMediaTitle) {
+      lines.push(`          media_title: '${escapeYamlSingleQuoted(safeMediaTitle)}'`)
+    }
+    if (options.mediaLayout === 'wide') {
+      lines.push("          media_layout: 'wide'")
+    }
+    if (options.mediaInterval && options.mediaInterval !== 4) {
+      lines.push(`          media_interval: '${options.mediaInterval}'`)
+    }
+  }
+
+  if (kit.webItems.length > 0) {
+    const webLines = (options.webProjects ?? '')
+      .split(/\r?\n/)
+      .map(l => stripControlChars(l))
+      .filter(Boolean)
+    if (webLines.length === 1) {
+      lines.push(`          web_projects: '${escapeYamlSingleQuoted(webLines[0]!)}'`)
+    } else if (webLines.length > 1) {
+      lines.push('          web_projects: |')
+      for (const wl of webLines.slice(0, 4)) {
+        lines.push(`            ${wl}`)
+      }
+    }
+    if (options.webLayout === 'wide') {
+      lines.push("          web_layout: 'wide'")
+    }
+  }
 
   const safeArtistId = options.artistId ? sanitizeNumericId(options.artistId) : null
   const safeApps = options.apps
@@ -560,12 +727,14 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
   const themes = options.themes.length > 0 ? options.themes : (['auto'] as ThemeName[])
   lines.push(`          themes: '${escapeYamlSingleQuoted(themes.join(','))}'`)
 
-  const safeTitle = options.title ? stripControlChars(options.title) : ''
-  if (safeTitle) {
-    lines.push(`          title: '${escapeYamlSingleQuoted(safeTitle)}'`)
-  }
-  if (options.hide.length > 0) {
-    lines.push(`          hide: '${escapeYamlSingleQuoted(options.hide.join(','))}'`)
+  if (active.appStore || active.playStore) {
+    const safeTitle = options.title ? stripControlChars(options.title) : ''
+    if (safeTitle) {
+      lines.push(`          title: '${escapeYamlSingleQuoted(safeTitle)}'`)
+    }
+    if (options.hide.length > 0) {
+      lines.push(`          hide: '${escapeYamlSingleQuoted(options.hide.join(','))}'`)
+    }
   }
 
   lines.push(
@@ -584,6 +753,163 @@ function getDefaultAltText(options: SnippetOptions, store: StoreKind): string {
   if (options.title?.trim()) return options.title.trim()
   if (store === 'unified') return 'App Store & Google Play Developer Summary'
   return store === 'playstore' ? 'Google Play Developer Summary' : 'App Store Developer Summary'
+}
+
+interface BentoCardDescriptor {
+  prefix: string
+  altText: string
+  linkUrl: string
+  width?: number
+}
+
+function buildKitCardDescriptors(
+  options: SnippetOptions,
+  kit: ResolvedKitModules,
+  active: { appStore: boolean; playStore: boolean },
+  effectiveCardMode: CardMode
+): {
+  header?: BentoCardDescriptor
+  gridCards: BentoCardDescriptor[]
+  wideCards: BentoCardDescriptor[]
+} {
+  const user = sanitizeUsername(options.githubUsername)
+  const profileUrl =
+    user !== 'YOUR_USERNAME' ? `https://github.com/${encodeURIComponent(user)}` : REPO_URL
+
+  const header: BentoCardDescriptor | undefined = kit.header
+    ? {
+        prefix: 'header',
+        altText: stripControlChars(options.profileName ?? '') || `${user} Profile Header`,
+        linkUrl: profileUrl,
+        width: 868,
+      }
+    : undefined
+
+  const gridCards: BentoCardDescriptor[] = []
+  const wideCards: BentoCardDescriptor[] = []
+  if (kit.github) {
+    gridCards.push({
+      prefix: 'github',
+      altText: stripControlChars(options.githubTitle ?? '') || 'GitHub Stats',
+      linkUrl: profileUrl,
+    })
+  }
+  if (kit.stack) {
+    gridCards.push({
+      prefix: 'stack',
+      altText: stripControlChars(options.stackTitle ?? '') || 'Tech Stack',
+      linkUrl: REPO_URL,
+    })
+  }
+  if (kit.media) {
+    const isWide = options.mediaLayout === 'wide'
+    const mediaCard: BentoCardDescriptor = {
+      prefix: 'media',
+      altText: stripControlChars(options.mediaTitle ?? '') || 'Photo Showcase',
+      linkUrl: profileUrl,
+      width: isWide ? 868 : undefined,
+    }
+    if (isWide) {
+      wideCards.push(mediaCard)
+    } else {
+      gridCards.push(mediaCard)
+    }
+  }
+  if (kit.webItems.length > 0) {
+    const isWideWeb = options.webLayout === 'wide'
+    kit.webItems.forEach((item, idx) => {
+      const card: BentoCardDescriptor = {
+        prefix: `web-${idx + 1}`,
+        altText: item.title || extractDisplayDomain(item.url),
+        linkUrl: item.url,
+        width: isWideWeb ? 868 : undefined,
+      }
+      if (isWideWeb) {
+        wideCards.push(card)
+      } else {
+        gridCards.push(card)
+      }
+    })
+  }
+  if (active.appStore && active.playStore) {
+    if (effectiveCardMode === 'unified') {
+      gridCards.push({
+        prefix: 'mobile',
+        altText: getDefaultAltText(options, 'unified'),
+        linkUrl: resolveCardLinkUrl(options, 'appstore'),
+      })
+    } else if (effectiveCardMode === 'both') {
+      gridCards.push(
+        {
+          prefix: 'appstore',
+          altText: getDefaultAltText(options, 'appstore'),
+          linkUrl: resolveCardLinkUrl(options, 'appstore'),
+        },
+        {
+          prefix: 'playstore',
+          altText: getDefaultAltText(options, 'playstore'),
+          linkUrl: resolveCardLinkUrl(options, 'playstore'),
+        }
+      )
+    } else {
+      gridCards.push(
+        {
+          prefix: 'appstore',
+          altText: getDefaultAltText(options, 'appstore'),
+          linkUrl: resolveCardLinkUrl(options, 'appstore'),
+        },
+        {
+          prefix: 'playstore',
+          altText: getDefaultAltText(options, 'playstore'),
+          linkUrl: resolveCardLinkUrl(options, 'playstore'),
+        }
+      )
+    }
+  } else if (active.appStore) {
+    gridCards.push({
+      prefix: 'appstore',
+      altText: getDefaultAltText(options, 'appstore'),
+      linkUrl: resolveCardLinkUrl(options, 'appstore'),
+    })
+  } else if (active.playStore) {
+    gridCards.push({
+      prefix: 'playstore',
+      altText: getDefaultAltText(options, 'playstore'),
+      linkUrl: resolveCardLinkUrl(options, 'playstore'),
+    })
+  }
+
+  return { header, gridCards, wideCards }
+}
+
+function buildDescriptorPictureLines(
+  baseUrl: string,
+  card: BentoCardDescriptor,
+  lightTheme: ThemeName,
+  darkTheme: ThemeName,
+  imgWidth?: number
+): string[] {
+  const widthAttr = imgWidth ? ` width="${imgWidth}"` : ''
+  return [
+    `<a href="${escapeHtmlText(card.linkUrl)}">`,
+    '  <picture>',
+    `    <source media="(prefers-color-scheme: dark)" srcset="${escapeHtmlText(`${baseUrl}/${card.prefix}-${darkTheme}.svg`)}" />`,
+    `    <source media="(prefers-color-scheme: light)" srcset="${escapeHtmlText(`${baseUrl}/${card.prefix}-${lightTheme}.svg`)}" />`,
+    `    <img${widthAttr} alt="${escapeHtmlText(card.altText)}" src="${escapeHtmlText(`${baseUrl}/${card.prefix}-${lightTheme}.svg`)}" />`,
+    '  </picture>',
+    '</a>',
+  ]
+}
+
+function buildDescriptorImgLine(
+  baseUrl: string,
+  card: BentoCardDescriptor,
+  selectedTheme: ThemeName,
+  imgWidth?: number
+): string {
+  const widthAttr = imgWidth ? ` width="${imgWidth}"` : ''
+  const src = `${baseUrl}/${card.prefix}-${selectedTheme}.svg`
+  return `<a href="${escapeHtmlText(card.linkUrl)}"><img${widthAttr} alt="${escapeHtmlText(card.altText)}" src="${escapeHtmlText(src)}" /></a>`
 }
 
 function buildSinglePictureLines(
@@ -611,7 +937,10 @@ function buildSinglePictureLines(
 }
 
 export function generateReadmePictureSnippet(options: SnippetOptions): string {
-  const active = resolveActiveStores(options)
+  const kit = resolveKitModules(options)
+  const active = kit.includeStore
+    ? resolveActiveStores(options)
+    : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
@@ -626,6 +955,54 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     options.themes.find(
       t => t !== 'auto' && t !== 'transparent' && getThemeAppearance(t) === 'light'
     ) ?? 'apple-light'
+
+  if (kit.hasAnyKitModule) {
+    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+      options,
+      kit,
+      active,
+      effectiveCardMode
+    )
+    const chipLines =
+      options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
+    const lines: string[] = ['<p align="center">']
+    if (header) {
+      lines.push(
+        ...buildDescriptorPictureLines(baseUrl, header, lightTheme, darkTheme, 868).map(
+          line => `  ${line}`
+        )
+      )
+      if (gridCards.length > 0 || wideCards.length > 0) {
+        lines.push('  <br />')
+      }
+    }
+    const cardWidth = gridCards.length > 1 || header || wideCards.length > 0 ? 430 : undefined
+    gridCards.forEach((card, idx) => {
+      if (idx > 0 && idx % 2 === 0) {
+        lines.push('  <br />')
+      }
+      lines.push(
+        ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, cardWidth).map(
+          line => `  ${line}`
+        )
+      )
+    })
+    wideCards.forEach((card, idx) => {
+      if (gridCards.length > 0 || idx > 0) {
+        lines.push('  <br />')
+      }
+      lines.push(
+        ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, 868).map(
+          line => `  ${line}`
+        )
+      )
+    })
+    if (chipLines.length > 0) {
+      lines.push('  <br />', ...chipLines)
+    }
+    lines.push('</p>')
+    return lines.join('\n')
+  }
 
   if (active.appStore && active.playStore && effectiveCardMode === 'separate') {
     const appPicture = buildSinglePictureLines(
@@ -677,11 +1054,31 @@ export function generateReadmeMarkdownSnippet(
   options: SnippetOptions,
   selectedTheme: ThemeName
 ): string {
-  const active = resolveActiveStores(options)
+  const kit = resolveKitModules(options)
+  const active = kit.includeStore
+    ? resolveActiveStores(options)
+    : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
+
+  if (kit.hasAnyKitModule) {
+    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+      options,
+      kit,
+      active,
+      effectiveCardMode
+    )
+    const chipLines =
+      options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
+    if (!header && wideCards.length === 0 && gridCards.length === 1 && chipLines.length === 0) {
+      const only = gridCards[0]!
+      const url = `${baseUrl}/${only.prefix}-${selectedTheme}.svg`
+      return `[![${escapeMarkdownLabel(only.altText)}](${url})](${only.linkUrl})`
+    }
+    return generateSideBySideSnippet(options, selectedTheme)
+  }
 
   if (active.appStore && active.playStore && effectiveCardMode === 'separate') {
     return generateSideBySideSnippet(options, selectedTheme)
@@ -713,12 +1110,50 @@ export function generateSideBySideSnippet(
   options: SnippetOptions,
   selectedTheme: ThemeName = 'auto'
 ): string {
-  const active = resolveActiveStores(options)
+  const kit = resolveKitModules(options)
+  const active = kit.includeStore
+    ? resolveActiveStores(options)
+    : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
   const user = encodeUrlSegmentForMarkdown(sanitizeUsername(options.githubUsername))
   const branchPath = encodeBranchPath(options.targetBranch)
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
-  const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
+  const chipLines =
+    options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
+
+  if (kit.hasAnyKitModule) {
+    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+      options,
+      kit,
+      active,
+      effectiveCardMode
+    )
+    const lines: string[] = ['<p align="center">']
+    if (header) {
+      lines.push(`  ${buildDescriptorImgLine(baseUrl, header, selectedTheme, 868)}`)
+      if (gridCards.length > 0 || wideCards.length > 0) {
+        lines.push('  <br />')
+      }
+    }
+    const cardWidth = gridCards.length > 1 || header || wideCards.length > 0 ? 430 : undefined
+    gridCards.forEach((card, idx) => {
+      if (idx > 0 && idx % 2 === 0) {
+        lines.push('  <br />')
+      }
+      lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, cardWidth)}`)
+    })
+    wideCards.forEach((card, idx) => {
+      if (gridCards.length > 0 || idx > 0) {
+        lines.push('  <br />')
+      }
+      lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, 868)}`)
+    })
+    if (chipLines.length > 0) {
+      lines.push('  <br />', ...chipLines)
+    }
+    lines.push('</p>')
+    return lines.join('\n')
+  }
 
   if (active.appStore && active.playStore && effectiveCardMode !== 'unified') {
     const appCardUrl = `${baseUrl}/appstore-${selectedTheme}.svg`

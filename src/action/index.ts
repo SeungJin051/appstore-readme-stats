@@ -19,6 +19,7 @@ async function main(): Promise<void> {
         : appStoreCount + playStoreCount
     writeGitHubOutputs({
       files: result.writtenPaths.join('\n'),
+      generated_cards: result.generatedCards.join(','),
       app_count: String(totalCount),
       play_app_count: String(playStoreCount),
       unified_app_count: String(unifiedCount),

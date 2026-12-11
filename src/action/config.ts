@@ -2,18 +2,34 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import path from 'node:path'
 import * as z from 'zod'
+import { parseGitHubInput, type GitHubInput } from '@/services/github/schema'
 import {
   normalizeRawPortfolioInput,
   PortfolioBaseSchema,
   type PortfolioInput,
 } from '@/services/itunes/schema'
 import { parsePlayStoreInput, type PlayStoreInput } from '@/services/playstore/schema'
+import { parseMediaInput, type MediaInput } from '@/services/media/schema'
+import {
+  buildTechStackData,
+  hasProfileHeaderInput,
+  parseProfileKitInput,
+  type ProfileKitInput,
+} from '@/services/profile/schema'
+import { parseWebProjectsInput, type WebProjectsInput } from '@/services/web/schema'
 import { CARD_MODES, parseAppPairs, type AppPair, type CardMode } from '@/services/unified/merger'
 import { validateBranchName } from '@/shared/branch'
 
 export { validateBranchName }
 
-export interface ActionConfig extends PortfolioInput, PlayStoreInput {
+export interface ActionConfig
+  extends
+    PortfolioInput,
+    PlayStoreInput,
+    GitHubInput,
+    ProfileKitInput,
+    MediaInput,
+    WebProjectsInput {
   showDownloads: boolean
   cardMode: CardMode
   pairApps: AppPair[]
@@ -111,16 +127,59 @@ export function parseActionConfig(
     playLang: getEnvInput(env, 'play_lang', 'en'),
   })
 
+  const github = parseGitHubInput({
+    githubUsername: getEnvInput(env, 'github_username'),
+    githubIncludePrivate: getEnvInput(env, 'github_include_private', 'false'),
+    githubTitle: getEnvInput(env, 'github_title'),
+    githubHide: getEnvInput(env, 'github_hide'),
+  })
+
+  const profileKit = parseProfileKitInput({
+    profileName: getEnvInput(env, 'profile_name'),
+    profileRole: getEnvInput(env, 'profile_role'),
+    profileBio: getEnvInput(env, 'profile_bio'),
+    profileStatus: getEnvInput(env, 'profile_status'),
+    profileAvatar: getEnvInput(env, 'profile_avatar', 'false'),
+    techStack: getEnvInput(env, 'tech_stack'),
+    stackTitle: getEnvInput(env, 'stack_title'),
+    stackSubtitle: getEnvInput(env, 'stack_subtitle'),
+  })
+
+  const media = parseMediaInput({
+    mediaItems: getEnvInput(env, 'media_items'),
+    mediaTitle: getEnvInput(env, 'media_title'),
+    mediaLayout: getEnvInput(env, 'media_layout', 'card'),
+    mediaInterval: getEnvInput(env, 'media_interval', '4'),
+  })
+
+  const web = parseWebProjectsInput({
+    webProjects: getEnvInput(env, 'web_projects'),
+    webLayout: getEnvInput(env, 'web_layout', 'card'),
+  })
+
   const hasAppStore = Boolean(portfolio.artistId) || portfolio.apps.length > 0
   const hasPlayStore = Boolean(playStore.playDeveloper) || playStore.playApps.length > 0
+  const hasGitHub = Boolean(github.githubUsername)
+  const hasHeader = hasProfileHeaderInput(profileKit)
+  const hasTechStack = Boolean(buildTechStackData(profileKit))
+  const hasMedia = media.mediaSlides.length > 0
+  const hasWeb = web.webProjects.length > 0
 
-  if (!hasAppStore && !hasPlayStore) {
+  if (
+    !hasAppStore &&
+    !hasPlayStore &&
+    !hasGitHub &&
+    !hasHeader &&
+    !hasTechStack &&
+    !hasMedia &&
+    !hasWeb
+  ) {
     throw new z.ZodError([
       {
         code: 'custom',
         path: [],
         message:
-          'Provide at least one of artistId or apps (App Store), or playDeveloper or playApps (Google Play)',
+          'Provide at least one of artistId or apps (App Store), playDeveloper or playApps (Google Play), github_username (GitHub Stats), profile_name/profile_role/profile_bio (Profile Header), tech_stack (Tech Stack), media_items (Photo / Carousel), or web_projects (Web OG Cards)',
       },
     ])
   }
@@ -145,6 +204,10 @@ export function parseActionConfig(
   return {
     ...portfolio,
     ...playStore,
+    ...github,
+    ...profileKit,
+    ...media,
+    ...web,
     showDownloads,
     cardMode,
     pairApps,
@@ -192,6 +255,24 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_SHOW_DOWNLOADS: flags.show_downloads ?? 'false',
     INPUT_CARD_MODE: flags.card_mode ?? 'separate',
     INPUT_PAIR_APPS: flags.pair_apps ?? '',
+    INPUT_PROFILE_NAME: flags.profile_name ?? '',
+    INPUT_PROFILE_ROLE: flags.profile_role ?? '',
+    INPUT_PROFILE_BIO: flags.profile_bio ?? '',
+    INPUT_PROFILE_STATUS: flags.profile_status ?? '',
+    INPUT_PROFILE_AVATAR: flags.profile_avatar ?? 'false',
+    INPUT_GITHUB_USERNAME: flags.github_username ?? '',
+    INPUT_GITHUB_INCLUDE_PRIVATE: flags.github_include_private ?? 'false',
+    INPUT_GITHUB_TITLE: flags.github_title ?? '',
+    INPUT_GITHUB_HIDE: flags.github_hide ?? '',
+    INPUT_TECH_STACK: flags.tech_stack ?? '',
+    INPUT_STACK_TITLE: flags.stack_title ?? '',
+    INPUT_STACK_SUBTITLE: flags.stack_subtitle ?? '',
+    INPUT_MEDIA_ITEMS: flags.media_items ?? '',
+    INPUT_MEDIA_TITLE: flags.media_title ?? '',
+    INPUT_MEDIA_LAYOUT: flags.media_layout ?? 'card',
+    INPUT_MEDIA_INTERVAL: flags.media_interval ?? '4',
+    INPUT_WEB_PROJECTS: flags.web_projects ?? '',
+    INPUT_WEB_LAYOUT: flags.web_layout ?? 'card',
     INPUT_THEMES: flags.themes ?? 'auto',
     INPUT_TITLE: flags.title ?? '',
     INPUT_HIDE: flags.hide ?? '',

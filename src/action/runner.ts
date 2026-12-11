@@ -2,9 +2,22 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderCard } from '@/card/renderCard'
 import { renderErrorCard } from '@/card/renderErrorCard'
-import { inlineTopAppIcons } from '@/services/iconFetcher'
+import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
+import { renderMediaCard } from '@/card/renderMediaCard'
+import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
+import { renderTechStackCard } from '@/card/renderTechStack'
+import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+import { fetchGitHubStats, type GitHubStatsSummary } from '@/services/github/fetcher'
+import { fetchIconAsDataUri, inlineTopAppIcons } from '@/services/iconFetcher'
 import { fetchPortfolioSummary } from '@/services/itunes/aggregator'
+import { inlineMediaSlideImages } from '@/services/media/loader'
 import { fetchPlayPortfolioSummary } from '@/services/playstore/fetcher'
+import {
+  buildTechStackData,
+  hasProfileHeaderInput,
+  type ProfileHeaderData,
+} from '@/services/profile/schema'
+import { fetchWebProjects } from '@/services/web/fetcher'
 import type { PortfolioSummary } from '@/services/types'
 import { mergePortfoliosToUnified } from '@/services/unified/merger'
 import type { ActionConfig } from './config'
@@ -27,6 +40,8 @@ export interface RunGenerationResult {
   appStoreSummary?: PortfolioSummary
   playStoreSummary?: PortfolioSummary
   unifiedSummary?: PortfolioSummary
+  githubStats?: GitHubStatsSummary
+  generatedCards: string[]
   writtenPaths: string[]
   assets: GeneratedSvgAsset[]
   publishResult?: PublishBranchResult
@@ -38,6 +53,12 @@ interface StoreGenerationOutcome {
   assets: GeneratedSvgAsset[]
   usedFallback: boolean
   errorMessage?: string
+}
+
+interface GitHubGenerationOutcome {
+  stats?: GitHubStatsSummary
+  assets: GeneratedSvgAsset[]
+  usedFallback: boolean
 }
 
 async function generateAppStoreAssets(
@@ -247,6 +268,156 @@ async function generateUnifiedAssets(params: {
   return { summary: unifiedSummary, assets, usedFallback }
 }
 
+async function generateGitHubStatsAssets(
+  config: ActionConfig,
+  fetchImpl: typeof fetch,
+  logger: Pick<Console, 'info' | 'warn' | 'error'>
+): Promise<GitHubGenerationOutcome> {
+  const username = config.githubUsername
+  if (!username) {
+    return { assets: [], usedFallback: false }
+  }
+
+  try {
+    const stats = await fetchGitHubStats(username, {
+      token: config.token || undefined,
+      includePrivate: config.githubIncludePrivate,
+      fetchImpl,
+    })
+
+    const assets = config.themes.map(theme => ({
+      filename: `github-${theme}.svg`,
+      content: renderGitHubStatsCard(stats, {
+        theme,
+        title: config.githubTitle,
+        hide: config.githubHide,
+      }),
+    }))
+
+    return { stats, assets, usedFallback: false }
+  } catch (error) {
+    if (!config.fallbackOnError) {
+      throw error
+    }
+    const message = error instanceof Error ? error.message : 'Unable to fetch GitHub stats.'
+    logger.warn(`[appstore-readme-stats] Falling back to GitHub status card: ${message}`)
+    const assets = config.themes.map(theme => ({
+      filename: `github-${theme}.svg`,
+      content: renderErrorCard({
+        label: 'GitHub',
+        theme,
+        title: 'GitHub Stats Unavailable',
+        message,
+        hint: 'Verify github_username and GitHub API availability.',
+      }),
+    }))
+    return { assets, usedFallback: true }
+  }
+}
+
+async function generateProfileHeaderAssets(
+  config: ActionConfig,
+  githubStats: GitHubStatsSummary | undefined,
+  fetchImpl: typeof fetch
+): Promise<GeneratedSvgAsset[]> {
+  if (!hasProfileHeaderInput(config)) {
+    return []
+  }
+
+  let avatarDataUri: string | undefined
+  const avatarSourceUrl =
+    githubStats?.avatarUrl ??
+    (config.githubUsername
+      ? `https://github.com/${encodeURIComponent(config.githubUsername)}.png?size=160`
+      : undefined)
+
+  if (config.profileAvatar && avatarSourceUrl) {
+    avatarDataUri = await fetchIconAsDataUri(avatarSourceUrl, { fetchImpl })
+  }
+
+  const data: ProfileHeaderData = {
+    name: config.profileName || githubStats?.name || config.githubUsername || 'Developer',
+    role: config.profileRole,
+    bio: config.profileBio,
+    status: config.profileStatus,
+    handle: config.githubUsername,
+    avatarDataUri,
+  }
+
+  return config.themes.map(theme => ({
+    filename: `header-${theme}.svg`,
+    content: renderProfileHeaderCard(data, {
+      theme,
+      showAvatar: Boolean(config.profileAvatar && avatarDataUri),
+      allowExternalIcons: false,
+    }),
+  }))
+}
+
+function generateTechStackAssets(config: ActionConfig): GeneratedSvgAsset[] {
+  const stackData = buildTechStackData(config)
+  if (!stackData) {
+    return []
+  }
+
+  return config.themes.map(theme => ({
+    filename: `stack-${theme}.svg`,
+    content: renderTechStackCard(stackData, { theme }),
+  }))
+}
+
+async function generateMediaAssets(
+  config: ActionConfig,
+  fetchImpl: typeof fetch
+): Promise<GeneratedSvgAsset[]> {
+  if (config.mediaSlides.length === 0) {
+    return []
+  }
+
+  const slidesWithImages = await inlineMediaSlideImages(config.mediaSlides, { fetchImpl })
+  return config.themes.map(theme => ({
+    filename: `media-${theme}.svg`,
+    content: renderMediaCard(
+      {
+        title: config.mediaTitle,
+        layout: config.mediaLayout,
+        intervalSec: config.mediaInterval,
+        slides: slidesWithImages,
+      },
+      { theme, allowExternalIcons: false }
+    ),
+  }))
+}
+
+async function generateWebProjectAssets(
+  config: ActionConfig,
+  fetchImpl: typeof fetch
+): Promise<GeneratedSvgAsset[]> {
+  if (config.webProjects.length === 0) {
+    return []
+  }
+
+  const resolvedProjects = await fetchWebProjects(config.webProjects, {
+    fetchImpl,
+    layout: config.webLayout,
+  })
+
+  const assets: GeneratedSvgAsset[] = []
+  resolvedProjects.forEach((project, idx) => {
+    const slot = idx + 1
+    for (const theme of config.themes) {
+      assets.push({
+        filename: `web-${slot}-${theme}.svg`,
+        content: renderWebProjectCard(project, {
+          theme,
+          allowExternalIcons: false,
+        }),
+      })
+    }
+  })
+  return assets
+}
+
 export async function runCardGeneration(
   config: ActionConfig,
   options: RunGenerationOptions = {}
@@ -257,10 +428,15 @@ export async function runCardGeneration(
   const hasAppStore = Boolean(config.artistId) || config.apps.length > 0
   const hasPlayStore = Boolean(config.playDeveloper) || config.playApps.length > 0
   const hasBothStores = hasAppStore && hasPlayStore
+  const hasGitHub = Boolean(config.githubUsername)
+  const hasHeader = hasProfileHeaderInput(config)
+  const hasTechStack = Boolean(buildTechStackData(config))
+  const hasMedia = config.mediaSlides.length > 0
+  const hasWeb = config.webProjects.length > 0
 
   const wantsUnified = config.cardMode === 'unified' || config.cardMode === 'both'
   const canBuildUnified = wantsUnified && hasBothStores
-  if (wantsUnified && !hasBothStores) {
+  if (wantsUnified && !hasBothStores && (hasAppStore || hasPlayStore)) {
     logger.warn(
       `[appstore-readme-stats] card_mode="${config.cardMode}" requires both App Store and Google Play inputs; generating single-store card instead.`
     )
@@ -269,21 +445,71 @@ export async function runCardGeneration(
     config.cardMode === 'separate' || config.cardMode === 'both' || !hasBothStores
 
   const assets: GeneratedSvgAsset[] = []
+  const generatedCards: string[] = []
   let appStoreOutcome: StoreGenerationOutcome | undefined
   let playStoreOutcome: StoreGenerationOutcome | undefined
   let unifiedSummary: PortfolioSummary | undefined
+  let githubStats: GitHubStatsSummary | undefined
   let usedFallback = false
+
+  if (hasGitHub) {
+    const githubOutcome = await generateGitHubStatsAssets(config, fetchImpl, logger)
+    githubStats = githubOutcome.stats
+    assets.push(...githubOutcome.assets)
+    usedFallback = usedFallback || githubOutcome.usedFallback
+    if (githubOutcome.assets.length > 0) {
+      generatedCards.push('github')
+    }
+  }
+
+  if (hasHeader) {
+    const headerAssets = await generateProfileHeaderAssets(config, githubStats, fetchImpl)
+    assets.push(...headerAssets)
+    if (headerAssets.length > 0) {
+      generatedCards.push('header')
+    }
+  }
+
+  if (hasTechStack) {
+    const stackAssets = generateTechStackAssets(config)
+    assets.push(...stackAssets)
+    if (stackAssets.length > 0) {
+      generatedCards.push('stack')
+    }
+  }
+
+  if (hasMedia) {
+    const mediaAssets = await generateMediaAssets(config, fetchImpl)
+    assets.push(...mediaAssets)
+    if (mediaAssets.length > 0) {
+      generatedCards.push('media')
+    }
+  }
+
+  if (hasWeb) {
+    const webAssets = await generateWebProjectAssets(config, fetchImpl)
+    assets.push(...webAssets)
+    if (webAssets.length > 0) {
+      generatedCards.push('web')
+    }
+  }
 
   if (hasAppStore) {
     appStoreOutcome = await generateAppStoreAssets(config, fetchImpl, logger, emitSeparateAssets)
     assets.push(...appStoreOutcome.assets)
     usedFallback = usedFallback || appStoreOutcome.usedFallback
+    if (appStoreOutcome.assets.length > 0) {
+      generatedCards.push('appstore')
+    }
   }
 
   if (hasPlayStore) {
     playStoreOutcome = await generatePlayStoreAssets(config, fetchImpl, logger, emitSeparateAssets)
     assets.push(...playStoreOutcome.assets)
     usedFallback = usedFallback || playStoreOutcome.usedFallback
+    if (playStoreOutcome.assets.length > 0) {
+      generatedCards.push('playstore')
+    }
   }
 
   if (canBuildUnified) {
@@ -297,6 +523,9 @@ export async function runCardGeneration(
     unifiedSummary = unifiedOutcome.summary
     assets.push(...unifiedOutcome.assets)
     usedFallback = usedFallback || unifiedOutcome.usedFallback
+    if (unifiedOutcome.assets.length > 0) {
+      generatedCards.push('mobile')
+    }
   }
 
   const appStoreSummary = appStoreOutcome?.summary
@@ -311,12 +540,22 @@ export async function runCardGeneration(
     writtenPaths.push(fullPath)
   }
 
-  const summaryNote =
-    unifiedSummary && config.cardMode === 'unified'
-      ? `${unifiedSummary.totalApps} unified app(s) merged from ${appStoreSummary?.totalApps ?? 0} App Store + ${playStoreSummary?.totalApps ?? 0} Google Play`
-      : unifiedSummary
-        ? `${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} store app(s), ${unifiedSummary.totalApps} unified`
-        : `${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} apps`
+  const noteParts: string[] = []
+  if (generatedCards.length > 0) {
+    noteParts.push(`cards: ${generatedCards.join(', ')}`)
+  }
+  if (unifiedSummary && config.cardMode === 'unified') {
+    noteParts.push(
+      `${unifiedSummary.totalApps} unified app(s) merged from ${appStoreSummary?.totalApps ?? 0} App Store + ${playStoreSummary?.totalApps ?? 0} Google Play`
+    )
+  } else if (unifiedSummary) {
+    noteParts.push(
+      `${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} store app(s), ${unifiedSummary.totalApps} unified`
+    )
+  } else if (hasAppStore || hasPlayStore) {
+    noteParts.push(`${(appStoreSummary?.totalApps ?? 0) + (playStoreSummary?.totalApps ?? 0)} apps`)
+  }
+  const summaryNote = noteParts.join(' · ') || 'kit'
   logger.info(
     `[appstore-readme-stats] Generated ${writtenPaths.length} SVG(s) in ${config.outputDir} (${summaryNote}).`
   )
@@ -366,6 +605,8 @@ export async function runCardGeneration(
     appStoreSummary,
     playStoreSummary,
     unifiedSummary,
+    githubStats,
+    generatedCards,
     writtenPaths,
     assets,
     publishResult,
