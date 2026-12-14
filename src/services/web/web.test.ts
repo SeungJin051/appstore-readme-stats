@@ -249,7 +249,7 @@ describe('Web Project OG Fetcher & Renderer', () => {
       expect(pictureSnippet).toContain('web-1-apple-light.svg')
       expect(pictureSnippet).toContain('href="https://two.dev"')
       expect(pictureSnippet).toContain('web-2-github-dark.svg')
-      expect(pictureSnippet).toContain('width="430"')
+      expect(pictureSnippet).toContain('width="49%"')
 
       const wideSnippet = generateSideBySideSnippet(
         {
@@ -267,7 +267,7 @@ describe('Web Project OG Fetcher & Renderer', () => {
         'auto'
       )
       expect(wideSnippet).toContain('href="https://one.dev"')
-      expect(wideSnippet).toContain('width="868"')
+      expect(wideSnippet).toContain('width="99%"')
       expect(wideSnippet).toContain('web-1-auto.svg')
     } finally {
       rmSync(tmpDir, { recursive: true, force: true })

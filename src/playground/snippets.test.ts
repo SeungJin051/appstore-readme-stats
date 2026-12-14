@@ -65,7 +65,7 @@ describe('playground snippet generators', () => {
     )
 
     const sideBySide = generateSideBySideSnippet({ ...opts, themes: [...opts.themes] })
-    expect(sideBySide).toContain('width="430"')
+    expect(sideBySide).toContain('width="49%"')
 
     expect(isValidGitHubUsername('SeungJin051')).toBe(true)
     expect(isValidGitHubUsername('@SeungJin051')).toBe(true)
@@ -156,7 +156,7 @@ describe('playground snippet generators', () => {
       },
       'auto'
     )
-    expect(sideBySideWithAppLinks).toContain('<p align="center">')
+    expect(sideBySideWithAppLinks).toContain('<p align="left">')
     expect(sideBySideWithAppLinks).toContain('<br />')
     expect(sideBySideWithAppLinks).toContain(
       '<a href="https://apps.apple.com/kr/app/id6473753684"><kbd>&ensp;Claude by Anthropic ↗&ensp;</kbd></a>'
@@ -425,9 +425,8 @@ describe('playground snippet generators', () => {
         devCompact: ['github', 'oss', 'stack'],
         storeSingles: ['mobile'],
         webCards: ['web-1'],
-        mediaCards: ['media'],
       })
-    ).toEqual([['github', 'oss'], ['stack', 'mobile'], ['web-1'], ['media']])
+    ).toEqual([['github', 'oss'], ['stack', 'mobile'], ['web-1']])
 
     const kitOpts = {
       githubUsername: 'SeungJin051',

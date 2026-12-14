@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { renderCard } from '@/card/renderCard'
 import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
-import { renderMediaCard } from '@/card/renderMediaCard'
 import { renderOssContributionsCard } from '@/card/renderOssContributions'
 import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
 import { renderTechStackCard } from '@/card/renderTechStack'
@@ -18,7 +17,6 @@ import {
 } from '@/services/github/schema'
 import { recomputeSummaryFromApps } from '@/services/itunes/aggregator'
 import { MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
-import { parseMediaItems, type MediaSlideInput } from '@/services/media/schema'
 import { buildTechStackData } from '@/services/profile/schema'
 import { resolveStoreKind, type PortfolioSummary } from '@/services/types'
 import {
@@ -68,7 +66,6 @@ import {
   resolveAppLinkEntries,
   type CardLinkTarget,
 } from './snippets'
-import { downloadSvgFile, processLocalImageFile, useMediaImageDimensions } from './mediaUpload'
 import {
   normalizeWebProjectUrl,
   serializeWebProjectItems,
@@ -99,7 +96,6 @@ export function App() {
   const [includeOssContributions, setIncludeOssContributions] = useState(false)
   const [includeTechStack, setIncludeTechStack] = useState(true)
   const [includeWebProjects, setIncludeWebProjects] = useState(false)
-  const [includeMedia, setIncludeMedia] = useState(false)
   const [includeStoreCards, setIncludeStoreCards] = useState(true)
 
   // Profile Header fields
@@ -134,16 +130,6 @@ export function App() {
   const [techStackInput, setTechStackInput] = useState<string>(STACK_PRESETS.mobile)
   const [stackTitle, setStackTitle] = useState('')
   const [stackSubtitle, setStackSubtitle] = useState('')
-
-  // Photo / Carousel fields (start empty with no dummy photo prefilled)
-  const [mediaItemsInput, setMediaItemsInput] = useState<string>('')
-  const [mediaLayout, setMediaLayout] = useState<'card' | 'wide'>('wide')
-  const [mediaInterval, setMediaInterval] = useState<number>(4)
-  const [localMediaMap, setLocalMediaMap] = useState<
-    Record<string, { dataUri: string; byteSize: number; width: number; height: number }>
-  >({})
-  const [mediaUploading, setMediaUploading] = useState(false)
-  const [mediaUploadError, setMediaUploadError] = useState<string | null>(null)
 
   // Web Projects (Apple OG Share Cards) fields
   const [webItems, setWebItems] = useState<WebProjectInputItem[]>(() =>
@@ -638,61 +624,6 @@ export function App() {
     })
   }, [includeTechStack, techStackData, selectedTheme, backdrop])
 
-  const parsedMediaState = useMemo<{ slides: MediaSlideInput[]; invalid: boolean }>(() => {
-    if (!mediaItemsInput.trim()) return { slides: [], invalid: false }
-    try {
-      return { slides: parseMediaItems(mediaItemsInput), invalid: false }
-    } catch {
-      return { slides: [], invalid: true }
-    }
-  }, [mediaItemsInput])
-
-  const mediaUrls = useMemo(
-    () => (includeMedia ? parsedMediaState.slides.map(s => s.src) : []),
-    [includeMedia, parsedMediaState.slides]
-  )
-  const remoteMediaDims = useMediaImageDimensions(mediaUrls)
-
-  const resolvedMediaSlides = useMemo(
-    () =>
-      parsedMediaState.slides.map(slide => {
-        const local = localMediaMap[slide.src]
-        const dims = local ?? remoteMediaDims[slide.src]
-        return {
-          ...slide,
-          imageDataUri: local?.dataUri,
-          imageWidth: dims?.width,
-          imageHeight: dims?.height,
-        }
-      }),
-    [parsedMediaState.slides, localMediaMap, remoteMediaDims]
-  )
-
-  const localMediaEntries = useMemo(
-    () => Object.entries(localMediaMap).map(([repoPath, entry]) => ({ repoPath, ...entry })),
-    [localMediaMap]
-  )
-
-  const canDownloadMediaSvg =
-    resolvedMediaSlides.length > 0 &&
-    resolvedMediaSlides.every(slide => Boolean(slide.imageDataUri))
-
-  const mediaPreviewSvg = useMemo(() => {
-    if (!includeMedia || resolvedMediaSlides.length === 0) return null
-    return renderMediaCard(
-      {
-        layout: mediaLayout,
-        intervalSec: mediaInterval,
-        slides: resolvedMediaSlides,
-      },
-      {
-        theme: selectedTheme,
-        colorScheme: backdrop,
-        allowExternalIcons: true,
-      }
-    )
-  }, [includeMedia, resolvedMediaSlides, mediaLayout, mediaInterval, selectedTheme, backdrop])
-
   const webProjectsInput = useMemo(() => serializeWebProjectItems(webItems), [webItems])
 
   const webProjectUrls = useMemo(
@@ -769,7 +700,6 @@ export function App() {
   const showSeparateCards =
     includeStoreCards && (!showDualStoreOptions || cardMode === 'separate' || cardMode === 'both')
 
-  const isWideMediaGallery = mediaLayout === 'wide'
   const isWideWebCards = webLayout === 'wide'
 
   const bentoGridRows = useMemo(() => {
@@ -802,22 +732,16 @@ export function App() {
       ? webPreviewCards.map(wc => ({ id: wc.id, svg: wc.svg }))
       : []
 
-    const mediaCards: StageCard[] =
-      mediaPreviewSvg && !isWideMediaGallery ? [{ id: 'media', svg: mediaPreviewSvg }] : []
-
     return packBentoRows({
       devCompact,
       storePair,
       storeSingles,
       webCards,
-      mediaCards,
     })
   }, [
     githubPreviewSvg,
     ossPreviewSvg,
     techStackPreviewSvg,
-    mediaPreviewSvg,
-    isWideMediaGallery,
     isWideWebCards,
     webPreviewCards,
     showUnifiedCard,
@@ -829,14 +753,11 @@ export function App() {
 
   const wideStageCards = useMemo(() => {
     const cards: Array<{ id: string; svg: string }> = []
-    if (mediaPreviewSvg && isWideMediaGallery) {
-      cards.push({ id: 'media-wide', svg: mediaPreviewSvg })
-    }
     if (isWideWebCards) {
       for (const wc of webPreviewCards) cards.push({ id: `${wc.id}-wide`, svg: wc.svg })
     }
     return cards
-  }, [mediaPreviewSvg, isWideMediaGallery, isWideWebCards, webPreviewCards])
+  }, [isWideWebCards, webPreviewCards])
 
   const hasAnyActiveModule =
     Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridRows.length > 0
@@ -913,10 +834,6 @@ export function App() {
       techStack: techStackInput,
       stackTitle,
       stackSubtitle,
-      includeMedia,
-      mediaItems: mediaItemsInput,
-      mediaLayout,
-      mediaInterval,
       includeWebProjects,
       webProjects: webProjectsInput,
       webLayout,
@@ -968,10 +885,6 @@ export function App() {
     techStackInput,
     stackTitle,
     stackSubtitle,
-    includeMedia,
-    mediaItemsInput,
-    mediaLayout,
-    mediaInterval,
     includeWebProjects,
     webProjectsInput,
     webLayout,
@@ -1152,83 +1065,6 @@ export function App() {
     }
   }
 
-  async function handleUploadMediaFiles(files: FileList | File[]) {
-    const fileArray = Array.from(files).slice(0, 4)
-    if (fileArray.length === 0) return
-
-    setMediaUploading(true)
-    setMediaUploadError(null)
-    try {
-      const nextEntries = { ...localMediaMap }
-      const existingLines = mediaItemsInput
-        .split(/\r?\n/)
-        .map(line => line.trim())
-        .filter(Boolean)
-
-      const newLines = [...existingLines]
-
-      for (let i = 0; i < fileArray.length; i++) {
-        if (newLines.length >= 4) break
-        const processed = await processLocalImageFile(fileArray[i]!, newLines.length, mediaLayout)
-        let uniquePath = processed.repoPath
-        let suffix = 2
-        while (nextEntries[uniquePath]) {
-          uniquePath = processed.repoPath.replace(/\.jpg$/i, `-${suffix}.jpg`)
-          suffix += 1
-        }
-        nextEntries[uniquePath] = {
-          dataUri: processed.dataUri,
-          byteSize: processed.byteSize,
-          width: processed.width,
-          height: processed.height,
-        }
-        newLines.push(uniquePath)
-      }
-
-      setLocalMediaMap(nextEntries)
-      setMediaItemsInput(newLines.slice(0, 4).join('\n'))
-      setIncludeMedia(true)
-      setActiveTab('media')
-    } catch (err) {
-      setMediaUploadError(err instanceof Error ? err.message : 'Failed to read image file')
-    } finally {
-      setMediaUploading(false)
-    }
-  }
-
-  function handleRemoveLocalMedia(repoPath: string) {
-    setLocalMediaMap(prev => {
-      const next = { ...prev }
-      delete next[repoPath]
-      return next
-    })
-    setMediaItemsInput(prev =>
-      prev
-        .split(/\r?\n/)
-        .filter(line => !line.trim().startsWith(repoPath))
-        .join('\n')
-    )
-  }
-
-  function handleDownloadMediaSvg() {
-    if (!canDownloadMediaSvg) return
-    const standaloneSvg = renderMediaCard(
-      {
-        layout: mediaLayout,
-        intervalSec: mediaInterval,
-        slides: resolvedMediaSlides,
-      },
-      {
-        theme: selectedTheme,
-        colorScheme: selectedTheme === 'auto' ? 'auto' : backdrop,
-        allowExternalIcons: false,
-      }
-    )
-    const filename = `media-${selectedTheme}.svg`
-    downloadSvgFile(standaloneSvg, filename)
-    showToast(`${filename} ${lang === 'ko' ? '다운로드됨' : 'downloaded'}`)
-  }
-
   function handleAddWebUrls(raw: string): boolean {
     const tokens = raw
       .split(/[\r\n,\s]+/)
@@ -1307,7 +1143,6 @@ export function App() {
     makeModule('oss', t.moduleOss, 'PRs', includeOssContributions, setIncludeOssContributions),
     makeModule('stack', t.moduleStack, 'Glass', includeTechStack, setIncludeTechStack),
     makeModule('web', t.moduleWeb, 'OG Card', includeWebProjects, setIncludeWebProjects),
-    makeModule('media', t.moduleMedia, 'Photo/CSS', includeMedia, setIncludeMedia),
     makeModule('stores', t.moduleStores, 'iOS/Play', includeStoreCards, setIncludeStoreCards),
   ]
 
@@ -1411,21 +1246,6 @@ export function App() {
               onRemoveWebItem={handleRemoveWebItem}
               onApplyWebPreset={handleApplyWebPreset}
               onChangeWebLayout={setWebLayout}
-              mediaItemsInput={mediaItemsInput}
-              mediaLayout={mediaLayout}
-              mediaInterval={mediaInterval}
-              mediaSlideCount={parsedMediaState.slides.length}
-              mediaInvalid={parsedMediaState.invalid}
-              localMediaEntries={localMediaEntries}
-              mediaUploading={mediaUploading}
-              mediaUploadError={mediaUploadError}
-              canDownloadMediaSvg={canDownloadMediaSvg}
-              onChangeMediaItemsInput={setMediaItemsInput}
-              onChangeMediaLayout={setMediaLayout}
-              onChangeMediaInterval={setMediaInterval}
-              onUploadMediaFiles={handleUploadMediaFiles}
-              onRemoveLocalMedia={handleRemoveLocalMedia}
-              onDownloadMediaSvg={handleDownloadMediaSvg}
               urlInput={urlInput}
               lookupStatus={lookupStatus}
               liveLoadedCount={liveSummary ? liveSummary.apps.length : null}

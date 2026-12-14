@@ -9,7 +9,6 @@ import {
   type PortfolioInput,
 } from '@/services/itunes/schema'
 import { parsePlayStoreInput, type PlayStoreInput } from '@/services/playstore/schema'
-import { parseMediaInput, type MediaInput } from '@/services/media/schema'
 import {
   buildTechStackData,
   hasProfileHeaderInput,
@@ -23,13 +22,7 @@ import { validateBranchName } from '@/shared/branch'
 export { validateBranchName }
 
 export interface ActionConfig
-  extends
-    PortfolioInput,
-    PlayStoreInput,
-    GitHubInput,
-    ProfileKitInput,
-    MediaInput,
-    WebProjectsInput {
+  extends PortfolioInput, PlayStoreInput, GitHubInput, ProfileKitInput, WebProjectsInput {
   showDownloads: boolean
   cardMode: CardMode
   pairApps: AppPair[]
@@ -150,13 +143,6 @@ export function parseActionConfig(
     stackSubtitle: getEnvInput(env, 'stack_subtitle'),
   })
 
-  const media = parseMediaInput({
-    mediaItems: getEnvInput(env, 'media_items'),
-    mediaTitle: getEnvInput(env, 'media_title'),
-    mediaLayout: getEnvInput(env, 'media_layout', 'card'),
-    mediaInterval: getEnvInput(env, 'media_interval', '4'),
-  })
-
   const web = parseWebProjectsInput({
     webProjects: getEnvInput(env, 'web_projects'),
     webLayout: getEnvInput(env, 'web_layout', 'card'),
@@ -167,24 +153,15 @@ export function parseActionConfig(
   const hasGitHub = Boolean(github.githubUsername)
   const hasHeader = hasProfileHeaderInput(profileKit)
   const hasTechStack = Boolean(buildTechStackData(profileKit))
-  const hasMedia = media.mediaSlides.length > 0
   const hasWeb = web.webProjects.length > 0
 
-  if (
-    !hasAppStore &&
-    !hasPlayStore &&
-    !hasGitHub &&
-    !hasHeader &&
-    !hasTechStack &&
-    !hasMedia &&
-    !hasWeb
-  ) {
+  if (!hasAppStore && !hasPlayStore && !hasGitHub && !hasHeader && !hasTechStack && !hasWeb) {
     throw new z.ZodError([
       {
         code: 'custom',
         path: [],
         message:
-          'Provide at least one of artistId or apps (App Store), playDeveloper or playApps (Google Play), github_username (GitHub Stats), profile_name/profile_role/profile_bio (Profile Header), tech_stack (Tech Stack), media_items (Photo / Carousel), or web_projects (Web OG Cards)',
+          'Provide at least one of artistId or apps (App Store), playDeveloper or playApps (Google Play), github_username (GitHub Stats), profile_name/profile_role/profile_bio (Profile Header), tech_stack (Tech Stack), or web_projects (Web OG Cards)',
       },
     ])
   }
@@ -211,7 +188,6 @@ export function parseActionConfig(
     ...playStore,
     ...github,
     ...profileKit,
-    ...media,
     ...web,
     showDownloads,
     cardMode,
@@ -277,10 +253,6 @@ export function parseCliArgs(argv: string[]): ActionConfig {
     INPUT_TECH_STACK: flags.tech_stack ?? '',
     INPUT_STACK_TITLE: flags.stack_title ?? '',
     INPUT_STACK_SUBTITLE: flags.stack_subtitle ?? '',
-    INPUT_MEDIA_ITEMS: flags.media_items ?? '',
-    INPUT_MEDIA_TITLE: flags.media_title ?? '',
-    INPUT_MEDIA_LAYOUT: flags.media_layout ?? 'card',
-    INPUT_MEDIA_INTERVAL: flags.media_interval ?? '4',
     INPUT_WEB_PROJECTS: flags.web_projects ?? '',
     INPUT_WEB_LAYOUT: flags.web_layout ?? 'card',
     INPUT_THEMES: flags.themes ?? 'auto',

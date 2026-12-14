@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { OssContributedRepo, OssContributionsSummary } from '@/services/github/contributions'
 import type { GitHubStatsSummary } from '@/services/github/fetcher'
 import {
@@ -25,7 +25,7 @@ import type { GitHubQuickLinks } from '../snippets'
 import type { LiveWebPreviewMeta } from '../webIconPreview'
 import { IosSwitch } from './IosSwitch'
 
-export type ModuleTab = 'header' | 'github' | 'oss' | 'stack' | 'web' | 'media' | 'stores'
+export type ModuleTab = 'header' | 'github' | 'oss' | 'stack' | 'web' | 'stores'
 
 export interface ModuleItem {
   id: ModuleTab
@@ -43,16 +43,6 @@ export const STACK_PRESETS = {
   web: 'Frontend: TypeScript, React, Next.js, Tailwind | Backend: Node.js, PostgreSQL | Infra: Docker, Vercel',
   backend:
     'Languages: Go, Python, Rust, Java | Frameworks: Spring, FastAPI | Infra: Kubernetes, AWS',
-} as const
-
-export const MEDIA_PRESETS = {
-  single:
-    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Workspace :: Late-night Swift & TypeScript sessions.',
-  carousel: [
-    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Desk Setup :: Minimal studio setup for iOS and web work.',
-    'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=960&q=80 :: Mobile Craft :: Native interfaces tested on real iPhone hardware.',
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=960&q=80 :: Open Source :: Zero-server developer tools built in TypeScript.',
-  ].join('\n'),
 } as const
 
 export const WEB_PRESETS = {
@@ -135,23 +125,6 @@ export interface InspectorPanelProps {
   onApplyWebPreset: (preset: 'dual' | 'wide') => void
   onChangeWebLayout: (layout: WebProjectLayout) => void
 
-  // Photo / Carousel
-  mediaItemsInput: string
-  mediaLayout: 'card' | 'wide'
-  mediaInterval: number
-  mediaSlideCount: number
-  mediaInvalid: boolean
-  localMediaEntries: Array<{ repoPath: string; dataUri: string; byteSize: number }>
-  mediaUploading: boolean
-  mediaUploadError: string | null
-  canDownloadMediaSvg: boolean
-  onChangeMediaItemsInput: (v: string) => void
-  onChangeMediaLayout: (layout: 'card' | 'wide') => void
-  onChangeMediaInterval: (sec: number) => void
-  onUploadMediaFiles: (files: FileList | File[]) => void
-  onRemoveLocalMedia: (repoPath: string) => void
-  onDownloadMediaSvg: () => void
-
   // Store Apps (App Store & Google Play)
   urlInput: string
   lookupStatus: 'idle' | 'loading' | 'loaded' | 'error'
@@ -194,12 +167,10 @@ export interface InspectorPanelProps {
 export function InspectorPanel(props: InspectorPanelProps) {
   const { t, lang, activeTab, modules, onSelectTab } = props
   const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
-  const [isDraggingMedia, setIsDraggingMedia] = useState(false)
   const [webUrlDraft, setWebUrlDraft] = useState('')
   const [pairAppleDraft, setPairAppleDraft] = useState('')
   const [pairPlayDraft, setPairPlayDraft] = useState('')
   const [pairDraftError, setPairDraftError] = useState<string | null>(null)
-  const mediaFileInputRef = useRef<HTMLInputElement | null>(null)
 
   const currentAppPairs: AppPair[] = (() => {
     try {
@@ -1006,200 +977,6 @@ export function InspectorPanel(props: InspectorPanelProps) {
                 </button>
               </div>
             </div>
-          </>
-        )}
-
-        {activeTab === 'media' && (
-          <>
-            <div>
-              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.mediaCardTitle}</h3>
-              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.mediaCardDesc}</p>
-            </div>
-
-            {/* Drag-and-Drop Local Photo Upload Zone (100% Zero-Server) */}
-            <div
-              role="button"
-              tabIndex={0}
-              id="media-dropzone"
-              onClick={() => mediaFileInputRef.current?.click()}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  mediaFileInputRef.current?.click()
-                }
-              }}
-              onDragOver={e => {
-                e.preventDefault()
-                setIsDraggingMedia(true)
-              }}
-              onDragLeave={() => setIsDraggingMedia(false)}
-              onDrop={e => {
-                e.preventDefault()
-                setIsDraggingMedia(false)
-                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                  props.onUploadMediaFiles(e.dataTransfer.files)
-                }
-              }}
-              className={`rounded-[14px] border border-dashed px-4 py-4 text-center cursor-pointer transition-colors ${
-                isDraggingMedia
-                  ? 'border-[#0071e3] bg-[#0071e3]/[0.06]'
-                  : 'border-black/[0.18] bg-[#fafafc] hover:border-[#0071e3]/60 hover:bg-[#0071e3]/[0.03]'
-              }`}
-            >
-              <input
-                ref={mediaFileInputRef}
-                id="media-file-input"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                multiple
-                className="hidden"
-                onChange={e => {
-                  if (e.target.files && e.target.files.length > 0) {
-                    props.onUploadMediaFiles(e.target.files)
-                    e.target.value = ''
-                  }
-                }}
-              />
-              <div className="text-[13px] font-semibold text-[#1d1d1f]">
-                {props.mediaUploading ? t.mediaProcessing : t.mediaDropTitle}
-              </div>
-              <p className="mt-1 text-[11.5px] text-[#6e6e73] leading-snug">
-                {t.mediaDropSubtitle}
-              </p>
-            </div>
-
-            {props.mediaUploadError && (
-              <p className="text-[11.5px] text-[#b42318]">{props.mediaUploadError}</p>
-            )}
-
-            {props.localMediaEntries.length > 0 && (
-              <div className="rounded-[12px] border border-black/[0.08] bg-[#fafafc] p-3 flex flex-col gap-2.5">
-                <div className="flex flex-wrap gap-2">
-                  {props.localMediaEntries.map(item => (
-                    <div
-                      key={item.repoPath}
-                      className="inline-flex items-center gap-2 rounded-[10px] border border-black/[0.1] bg-white pl-1.5 pr-2 py-1"
-                    >
-                      <img
-                        src={item.dataUri}
-                        alt={item.repoPath}
-                        className="w-7 h-7 rounded-[6px] object-cover shrink-0"
-                      />
-                      <div className="min-w-0 leading-tight">
-                        <div className="font-mono text-[11px] text-[#1d1d1f] truncate max-w-[130px]">
-                          {item.repoPath}
-                        </div>
-                        <div className="text-[10px] text-[#6e6e73]">
-                          {Math.max(1, Math.round(item.byteSize / 1024))} KB
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${item.repoPath}`}
-                        onClick={() => props.onRemoveLocalMedia(item.repoPath)}
-                        className="ml-0.5 text-[#6e6e73] hover:text-[#1d1d1f] text-[13px] leading-none px-1 cursor-pointer bg-transparent border-0"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {props.canDownloadMediaSvg && (
-                    <button
-                      type="button"
-                      id="download-media-svg"
-                      onClick={props.onDownloadMediaSvg}
-                      className="btn-primary-pill !text-[12px] !px-3.5 !py-1.5"
-                    >
-                      {t.mediaDownloadSvg} ↓
-                    </button>
-                  )}
-                  {props.quickLinks.isReady && (
-                    <a
-                      href={props.quickLinks.uploadAssetsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary-pill !text-[12px] !px-3 !py-1.5"
-                    >
-                      {t.mediaUploadRepoLink}
-                    </a>
-                  )}
-                </div>
-                <p className="text-[11px] text-[#6e6e73] leading-relaxed">{t.mediaDownloadHint}</p>
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="media-items-input"
-                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
-              >
-                {t.mediaInputLabel}
-              </label>
-              <textarea
-                id="media-items-input"
-                rows={3}
-                value={props.mediaItemsInput}
-                onChange={e => props.onChangeMediaItemsInput(e.target.value)}
-                placeholder={
-                  '![Desk](https://github.com/user-attachments/assets/...) :: Title :: Caption'
-                }
-                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
-              />
-              <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.mediaInputHint}</p>
-              {props.mediaInvalid && (
-                <p className="mt-1 text-[11.5px] text-[#b42318]">{t.mediaInvalidWarning}</p>
-              )}
-            </div>
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
-              <span className="text-[12px] font-semibold text-[#1d1d1f]">{t.mediaLayoutLabel}</span>
-              <div className="apple-segmented">
-                <button
-                  type="button"
-                  id="media-layout-card"
-                  aria-pressed={props.mediaLayout === 'card'}
-                  onClick={() => props.onChangeMediaLayout('card')}
-                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.mediaLayout === 'card' ? 'apple-segmented-btn-active' : ''}`}
-                >
-                  {t.mediaLayoutCard}
-                </button>
-                <button
-                  type="button"
-                  id="media-layout-wide"
-                  aria-pressed={props.mediaLayout === 'wide'}
-                  onClick={() => props.onChangeMediaLayout('wide')}
-                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.mediaLayout === 'wide' ? 'apple-segmented-btn-active' : ''}`}
-                >
-                  {t.mediaLayoutWide}
-                </button>
-              </div>
-            </div>
-            {props.mediaSlideCount > 1 && (
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="media-interval"
-                  className="text-[12px] font-semibold text-[#1d1d1f]"
-                >
-                  {t.mediaIntervalLabel}
-                </label>
-                <input
-                  id="media-interval"
-                  type="number"
-                  min={2}
-                  max={15}
-                  value={props.mediaInterval}
-                  onChange={e => {
-                    const val = Number(e.target.value)
-                    if (Number.isFinite(val)) {
-                      props.onChangeMediaInterval(Math.max(2, Math.min(15, Math.round(val))))
-                    }
-                  }}
-                  className="apple-input !w-[68px] h-[34px] px-2 text-center font-mono text-[12.5px]"
-                />
-              </div>
-            )}
           </>
         )}
 

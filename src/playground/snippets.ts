@@ -1,6 +1,5 @@
 import type { GitHubHideOption, OssSortOption } from '@/services/github/schema'
 import type { HideOption } from '@/services/itunes/schema'
-import { isLocalMediaPath, parseMediaItems } from '@/services/media/schema'
 import {
   isNumericPlayDeveloperId,
   isValidPlayPackageId,
@@ -62,11 +61,6 @@ export interface SnippetOptions {
   techStack?: string
   stackTitle?: string
   stackSubtitle?: string
-  includeMedia?: boolean
-  mediaItems?: string
-  mediaTitle?: string
-  mediaLayout?: 'card' | 'wide'
-  mediaInterval?: number
   includeWebProjects?: boolean
   webProjects?: string
   webLayout?: WebProjectLayout
@@ -426,7 +420,6 @@ export interface GitHubQuickLinks {
   actionsTabUrl: string
   editReadmeUrl: string
   permissionsUrl: string
-  uploadAssetsUrl: string
 }
 
 const MAX_PREFILL_URL_ENCODED_LEN = 4000
@@ -454,7 +447,6 @@ export function buildGitHubQuickLinks(
     actionsTabUrl: `${repoBase}/actions`,
     editReadmeUrl: `${repoBase}/edit/main/README.md`,
     permissionsUrl: `${repoBase}/settings/actions`,
-    uploadAssetsUrl: `${repoBase}/upload/main`,
   }
 }
 
@@ -485,7 +477,6 @@ interface ResolvedKitModules {
   github: boolean
   oss: boolean
   stack: boolean
-  media: boolean
   webItems: WebProjectInputItem[]
   hasAnyKitModule: boolean
 }
@@ -505,7 +496,6 @@ function resolveKitModules(options: SnippetOptions): ResolvedKitModules {
   const github = Boolean(options.includeGitHubStats)
   const oss = Boolean(options.includeOssContributions)
   const stack = Boolean(options.includeTechStack && stripControlChars(options.techStack ?? ''))
-  const media = Boolean(options.includeMedia && (options.mediaItems ?? '').trim())
   const webItems = options.includeWebProjects
     ? safeParseWebProjectsForSnippet(options.webProjects)
     : []
@@ -515,10 +505,8 @@ function resolveKitModules(options: SnippetOptions): ResolvedKitModules {
     github,
     oss,
     stack,
-    media,
     webItems,
-    hasAnyKitModule:
-      header || github || oss || stack || media || webItems.length > 0 || !includeStore,
+    hasAnyKitModule: header || github || oss || stack || webItems.length > 0 || !includeStore,
   }
 }
 
@@ -529,16 +517,6 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
 
-  let parsedMediaSlides: ReturnType<typeof parseMediaItems> = []
-  if (kit.media) {
-    try {
-      parsedMediaSlides = parseMediaItems(options.mediaItems)
-    } catch {
-      parsedMediaSlides = []
-    }
-  }
-  const hasLocalMediaPaths = parsedMediaSlides.some(slide => isLocalMediaPath(slide.src))
-
   const lines: string[] = [
     kit.hasAnyKitModule ? 'name: Update Profile README Stats' : 'name: Update App Store Stats',
     '',
@@ -547,7 +525,6 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     '    paths:',
     "      - '.github/workflows/*.yml'",
     "      - '.github/workflows/*.yaml'",
-    ...(hasLocalMediaPaths ? ["      - 'assets/**'"] : []),
     '  schedule:',
     "    - cron: '17 0 * * *'",
     '  workflow_dispatch:',
@@ -559,7 +536,6 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     '  update-card:',
     '    runs-on: ubuntu-latest',
     '    steps:',
-    ...(hasLocalMediaPaths ? ['      - uses: actions/checkout@v4'] : []),
     `      - uses: ${ACTION_REF}`,
     '        with:',
   ]
@@ -634,31 +610,6 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     const safeStackSubtitle = stripControlChars(options.stackSubtitle ?? '')
     if (safeStackSubtitle) {
       lines.push(`          stack_subtitle: '${escapeYamlSingleQuoted(safeStackSubtitle)}'`)
-    }
-  }
-
-  if (kit.media) {
-    const mediaLines = (options.mediaItems ?? '')
-      .split(/\r?\n/)
-      .map(l => stripControlChars(l))
-      .filter(Boolean)
-    if (mediaLines.length === 1) {
-      lines.push(`          media_items: '${escapeYamlSingleQuoted(mediaLines[0]!)}'`)
-    } else if (mediaLines.length > 1) {
-      lines.push('          media_items: |')
-      for (const ml of mediaLines.slice(0, 4)) {
-        lines.push(`            ${ml}`)
-      }
-    }
-    const safeMediaTitle = stripControlChars(options.mediaTitle ?? '')
-    if (safeMediaTitle) {
-      lines.push(`          media_title: '${escapeYamlSingleQuoted(safeMediaTitle)}'`)
-    }
-    if (options.mediaLayout === 'wide') {
-      lines.push("          media_layout: 'wide'")
-    }
-    if (options.mediaInterval && options.mediaInterval !== 4) {
-      lines.push(`          media_interval: '${options.mediaInterval}'`)
     }
   }
 
@@ -802,27 +753,35 @@ function getDefaultAltText(options: SnippetOptions, store: StoreKind): string {
   return store === 'playstore' ? 'Google Play Developer Summary' : 'App Store Developer Summary'
 }
 
+/**
+ * Responsive percentage widths for 2-column Bento rows in GitHub Profile READMEs.
+ * GitHub's Profile `.markdown-body` container is max ~846px wide (narrower on <1280px viewports),
+ * so fixed `width="430"` wraps onto two lines (`430 + 430 + 4 = 864px > 846px`).
+ * `49%` keeps 2 cards side-by-side across all desktop/laptop widths, and `99%` aligns wide cards.
+ */
+const HALF_CARD_WIDTH = '49%'
+const FULL_CARD_WIDTH = '99%'
+
 interface BentoCardDescriptor {
   prefix: string
   altText: string
   linkUrl: string
-  width?: number
+  width?: number | string
 }
 
 /**
  * Packs Bento cards into clean 2-column rows grouped by card height:
  * - 195px compact cards (`github`, `oss`, `stack`, store cards) never share a row with
- *   346px vertical Web OG cards or 310px vertical Media cards (eliminating awkward empty gaps).
+ *   346px vertical Web OG cards (eliminating awkward empty gaps).
  * - Paired `[App Store, Google Play]` cards always stay side-by-side on the same row.
  * - Within the 195px group, full 2-column rows appear before any single leftover card so
- *   centered single cards sit symmetrically at the bottom of the compact block.
+ *   unpaired cards sit cleanly at the bottom-left of the compact block.
  */
 export function packBentoRows<T>(groups: {
   devCompact: T[]
   storePair?: [T, T]
   storeSingles?: T[]
   webCards?: T[]
-  mediaCards?: T[]
 }): T[][] {
   const rows: T[][] = []
 
@@ -858,12 +817,6 @@ export function packBentoRows<T>(groups: {
     }
   }
 
-  if (groups.mediaCards && groups.mediaCards.length > 0) {
-    for (let i = 0; i < groups.mediaCards.length; i += 2) {
-      rows.push(groups.mediaCards.slice(i, i + 2))
-    }
-  }
-
   return rows
 }
 
@@ -886,13 +839,12 @@ function buildKitCardDescriptors(
         prefix: 'header',
         altText: stripControlChars(options.profileName ?? '') || `${user} Profile Header`,
         linkUrl: profileUrl,
-        width: 868,
+        width: FULL_CARD_WIDTH,
       }
     : undefined
 
   const devCompact: BentoCardDescriptor[] = []
   const webCards: BentoCardDescriptor[] = []
-  const mediaCards: BentoCardDescriptor[] = []
   const wideCards: BentoCardDescriptor[] = []
 
   if (kit.github) {
@@ -916,20 +868,6 @@ function buildKitCardDescriptors(
       linkUrl: REPO_URL,
     })
   }
-  if (kit.media) {
-    const isWide = options.mediaLayout === 'wide'
-    const mediaCard: BentoCardDescriptor = {
-      prefix: 'media',
-      altText: stripControlChars(options.mediaTitle ?? '') || 'Photo Showcase',
-      linkUrl: profileUrl,
-      width: isWide ? 868 : undefined,
-    }
-    if (isWide) {
-      wideCards.push(mediaCard)
-    } else {
-      mediaCards.push(mediaCard)
-    }
-  }
   if (kit.webItems.length > 0) {
     const isWideWeb = options.webLayout === 'wide'
     kit.webItems.forEach((item, idx) => {
@@ -937,7 +875,7 @@ function buildKitCardDescriptors(
         prefix: `web-${idx + 1}`,
         altText: item.title || extractDisplayDomain(item.url),
         linkUrl: item.url,
-        width: isWideWeb ? 868 : undefined,
+        width: isWideWeb ? FULL_CARD_WIDTH : undefined,
       }
       if (isWideWeb) {
         wideCards.push(card)
@@ -997,7 +935,6 @@ function buildKitCardDescriptors(
     storePair,
     storeSingles,
     webCards,
-    mediaCards,
   })
 
   return { header, gridRows, wideCards }
@@ -1008,7 +945,7 @@ function buildDescriptorPictureLines(
   card: BentoCardDescriptor,
   lightTheme: ThemeName,
   darkTheme: ThemeName,
-  imgWidth?: number
+  imgWidth?: number | string
 ): string[] {
   const widthAttr = imgWidth ? ` width="${imgWidth}"` : ''
   return [
@@ -1026,7 +963,7 @@ function buildDescriptorImgLine(
   baseUrl: string,
   card: BentoCardDescriptor,
   selectedTheme: ThemeName,
-  imgWidth?: number
+  imgWidth?: number | string
 ): string {
   const widthAttr = imgWidth ? ` width="${imgWidth}"` : ''
   const src = `${baseUrl}/${card.prefix}-${selectedTheme}.svg`
@@ -1039,7 +976,7 @@ function buildSinglePictureLines(
   lightTheme: ThemeName,
   darkTheme: ThemeName,
   options: SnippetOptions,
-  imgWidth?: number
+  imgWidth?: number | string
 ): string[] {
   const prefix = getStorePrefix(store)
   const altText = getDefaultAltText(options, store)
@@ -1090,7 +1027,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     const lines: string[] = ['<p align="left">']
     if (header) {
       lines.push(
-        ...buildDescriptorPictureLines(baseUrl, header, lightTheme, darkTheme, 868).map(
+        ...buildDescriptorPictureLines(baseUrl, header, lightTheme, darkTheme, FULL_CARD_WIDTH).map(
           line => `  ${line}`
         )
       )
@@ -1098,7 +1035,8 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
         lines.push('  <br />')
       }
     }
-    const cardWidth = totalGridCards > 1 || header || wideCards.length > 0 ? 430 : undefined
+    const cardWidth =
+      totalGridCards > 1 || header || wideCards.length > 0 ? HALF_CARD_WIDTH : undefined
     gridRows.forEach((row, rowIdx) => {
       if (rowIdx > 0) {
         lines.push('  <br />')
@@ -1116,7 +1054,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
         lines.push('  <br />')
       }
       lines.push(
-        ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, 868).map(
+        ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, FULL_CARD_WIDTH).map(
           line => `  ${line}`
         )
       )
@@ -1135,7 +1073,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
       lightTheme,
       darkTheme,
       options,
-      430
+      HALF_CARD_WIDTH
     )
     const playPicture = buildSinglePictureLines(
       baseUrl,
@@ -1143,11 +1081,11 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
       lightTheme,
       darkTheme,
       options,
-      430
+      HALF_CARD_WIDTH
     )
     const chipLines = options.includeAppLinks ? buildAppLinkChipsLines(options, '  ') : []
     return [
-      '<p align="center">',
+      '<p align="left">',
       ...appPicture.map(line => `  ${line}`),
       ...playPicture.map(line => `  ${line}`),
       ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
@@ -1261,12 +1199,13 @@ export function generateSideBySideSnippet(
     const totalGridCards = gridRows.reduce((sum, row) => sum + row.length, 0)
     const lines: string[] = ['<p align="left">']
     if (header) {
-      lines.push(`  ${buildDescriptorImgLine(baseUrl, header, selectedTheme, 868)}`)
+      lines.push(`  ${buildDescriptorImgLine(baseUrl, header, selectedTheme, FULL_CARD_WIDTH)}`)
       if (gridRows.length > 0 || wideCards.length > 0) {
         lines.push('  <br />')
       }
     }
-    const cardWidth = totalGridCards > 1 || header || wideCards.length > 0 ? 430 : undefined
+    const cardWidth =
+      totalGridCards > 1 || header || wideCards.length > 0 ? HALF_CARD_WIDTH : undefined
     gridRows.forEach((row, rowIdx) => {
       if (rowIdx > 0) {
         lines.push('  <br />')
@@ -1279,7 +1218,7 @@ export function generateSideBySideSnippet(
       if (gridRows.length > 0 || idx > 0) {
         lines.push('  <br />')
       }
-      lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, 868)}`)
+      lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, FULL_CARD_WIDTH)}`)
     })
     if (chipLines.length > 0) {
       lines.push('  <br />', ...chipLines)
@@ -1297,9 +1236,9 @@ export function generateSideBySideSnippet(
     const playLink = resolveCardLinkUrl(options, 'playstore')
 
     return [
-      '<p align="center">',
-      `  <a href="${escapeHtmlText(appLink)}"><img width="430" alt="${appAlt}" src="${escapeHtmlText(appCardUrl)}" /></a>`,
-      `  <a href="${escapeHtmlText(playLink)}"><img width="430" alt="${playAlt}" src="${escapeHtmlText(playCardUrl)}" /></a>`,
+      '<p align="left">',
+      `  <a href="${escapeHtmlText(appLink)}"><img width="${HALF_CARD_WIDTH}" alt="${appAlt}" src="${escapeHtmlText(appCardUrl)}" /></a>`,
+      `  <a href="${escapeHtmlText(playLink)}"><img width="${HALF_CARD_WIDTH}" alt="${playAlt}" src="${escapeHtmlText(playCardUrl)}" /></a>`,
       ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
       '</p>',
     ].join('\n')
@@ -1313,9 +1252,9 @@ export function generateSideBySideSnippet(
   const linkUrl = resolveCardLinkUrl(options, singleStore)
 
   return [
-    '<p align="center">',
-    `  <a href="${escapeHtmlText(linkUrl)}"><img width="430" alt="${altText}" src="${escapeHtmlText(cardUrl)}" /></a>`,
-    '  <!-- Place a second 495x195 profile card here with width="430" -->',
+    '<p align="left">',
+    `  <a href="${escapeHtmlText(linkUrl)}"><img width="${HALF_CARD_WIDTH}" alt="${altText}" src="${escapeHtmlText(cardUrl)}" /></a>`,
+    `  <!-- Place a second 495x195 profile card here with width="${HALF_CARD_WIDTH}" -->`,
     ...(chipLines.length > 0 ? ['  <br />', ...chipLines] : []),
     '</p>',
   ].join('\n')
