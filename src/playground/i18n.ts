@@ -129,6 +129,19 @@ export interface PlaygroundCopy {
   githubPrivateLabel: string
   githubPrivateDesc: string
   githubHideLabel: string
+  moduleOss: string
+  ossCardTitle: string
+  ossCardDesc: string
+  ossLiveLoading: string
+  ossLiveLoaded: (repos: number, prs: number) => string
+  ossLiveFallback: string
+  ossSortLabel: string
+  ossSortStars: string
+  ossSortPrs: string
+  ossTitleLabel: string
+  ossTitlePlaceholder: string
+  ossExcludeLabel: string
+  ossExcludePlaceholder: string
   stackCardTitle: string
   stackCardDesc: string
   stackInputLabel: string
@@ -349,6 +362,21 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     githubPrivateDesc:
       'Includes restricted private contribution counts when your workflow token has access.',
     githubHideLabel: 'Hide GitHub Metrics',
+    moduleOss: 'Open Source',
+    ossCardTitle: 'Open Source Contributions',
+    ossCardDesc:
+      'Automatically showcases external open-source repositories where you have merged pull requests (excludes your own repos).',
+    ossLiveLoading: 'Fetching merged open-source PRs…',
+    ossLiveLoaded: (repos, prs) => `Live contributions loaded (${repos} repos · ${prs} merged PRs)`,
+    ossLiveFallback:
+      'Showing sample OSS projects — enter your GitHub Username above to preview your real merged external PRs live.',
+    ossSortLabel: 'Sort Repositories By',
+    ossSortStars: 'Most Stars',
+    ossSortPrs: 'Most PRs',
+    ossTitleLabel: 'Card Title',
+    ossTitlePlaceholder: 'Open Source',
+    ossExcludeLabel: 'Exclude Repos or Orgs',
+    ossExcludePlaceholder: 'owner/repo, some-org',
     stackCardTitle: 'Tech Stack (Liquid Glass)',
     stackCardDesc:
       'List technologies separated by commas, or group them using "Group: A, B | Group2: C, D" — rendered with inline SVG stack icons in Apple Liquid Glass badges.',
@@ -571,6 +599,21 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     githubPrivateLabel: '비공개(Private) 기여 포함',
     githubPrivateDesc: '워크플로 토큰 권한이 있을 때 비공개 기여 횟수를 함께 집계합니다.',
     githubHideLabel: '숨길 항목',
+    moduleOss: '오픈소스 기여',
+    ossCardTitle: '오픈소스 기여',
+    ossCardDesc:
+      '내 레포를 제외하고 내가 PR을 머지한 외부 오픈소스 프로젝트를 오너 아바타·스타 수·기여 PR 수와 함께 자동으로 보여줍니다.',
+    ossLiveLoading: '외부 오픈소스 기여 내역 조회 중…',
+    ossLiveLoaded: (repos, prs) => `실시간 기여 내역 조회 완료 (${repos}개 레포 · PR ${prs}건)`,
+    ossLiveFallback:
+      '샘플 오픈소스 표시 중 — 위에서 GitHub 아이디를 입력하면 실제로 기여한 외부 오픈소스 목록을 실시간으로 미리볼 수 있습니다.',
+    ossSortLabel: '정렬 기준',
+    ossSortStars: '스타 많은 순',
+    ossSortPrs: 'PR 많은 순',
+    ossTitleLabel: '카드 제목',
+    ossTitlePlaceholder: 'Open Source',
+    ossExcludeLabel: '제외할 레포 또는 조직',
+    ossExcludePlaceholder: 'owner/repo, some-org',
     stackCardTitle: '기술 스택',
     stackCardDesc:
       '쉼표로 나열하거나 "Mobile: Swift, Kotlin | Web: TypeScript, React"처럼 그룹을 나누면 브랜드 아이콘이 포함된 글래스 뱃지로 렌더링됩니다.',

@@ -132,6 +132,10 @@ export function parseActionConfig(
     githubIncludePrivate: getEnvInput(env, 'github_include_private', 'false'),
     githubTitle: getEnvInput(env, 'github_title'),
     githubHide: getEnvInput(env, 'github_hide'),
+    ossContributions: getEnvInput(env, 'oss_contributions', 'false'),
+    ossTitle: getEnvInput(env, 'oss_title'),
+    ossExclude: getEnvInput(env, 'oss_exclude'),
+    ossSort: getEnvInput(env, 'oss_sort', 'stars'),
   })
 
   const profileKit = parseProfileKitInput({

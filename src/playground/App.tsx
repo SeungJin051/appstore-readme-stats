@@ -2,11 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import { renderCard } from '@/card/renderCard'
 import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
 import { renderMediaCard } from '@/card/renderMediaCard'
+import { renderOssContributionsCard } from '@/card/renderOssContributions'
 import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
 import { renderTechStackCard } from '@/card/renderTechStack'
 import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+import {
+  fetchOssContributionsViaRest,
+  type OssContributionsSummary,
+} from '@/services/github/contributions'
 import { fetchGitHubStatsViaRest, type GitHubStatsSummary } from '@/services/github/fetcher'
-import { normalizeGitHubHandle, type GitHubHideOption } from '@/services/github/schema'
+import {
+  normalizeGitHubHandle,
+  type GitHubHideOption,
+  type OssSortOption,
+} from '@/services/github/schema'
 import { recomputeSummaryFromApps } from '@/services/itunes/aggregator'
 import { MAX_EXCLUDE_APPS_INPUT, type HideOption } from '@/services/itunes/schema'
 import { parseMediaItems, type MediaSlideInput } from '@/services/media/schema'
@@ -41,7 +50,12 @@ import { SetupSection, type ReadmeTab } from './components/SetupSection'
 import { StudioHeader } from './components/StudioHeader'
 import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
 import { lookupPortfolioInBrowser } from './liveLookup'
-import { buildPlayStorePreviewSummary, SAMPLE_PRESETS, type SamplePreset } from './presets'
+import {
+  buildPlayStorePreviewSummary,
+  SAMPLE_OSS_CONTRIBUTIONS,
+  SAMPLE_PRESETS,
+  type SamplePreset,
+} from './presets'
 import {
   buildGitHubQuickLinks,
   generateReadmeMarkdownSnippet,
@@ -101,6 +115,7 @@ export function App() {
   // Apple Bento README Kit module toggles (default: balanced 2-column Mobile + Bento kit)
   const [includeHeader, setIncludeHeader] = useState(true)
   const [includeGitHubStats, setIncludeGitHubStats] = useState(true)
+  const [includeOssContributions, setIncludeOssContributions] = useState(false)
   const [includeTechStack, setIncludeTechStack] = useState(true)
   const [includeWebProjects, setIncludeWebProjects] = useState(false)
   const [includeMedia, setIncludeMedia] = useState(false)
@@ -121,6 +136,16 @@ export function App() {
     username: string
     status: 'loaded' | 'error'
     stats: GitHubStatsSummary | null
+  } | null>(null)
+
+  // Open Source Contributions fields
+  const [ossTitle, setOssTitle] = useState('')
+  const [ossExclude, setOssExclude] = useState('')
+  const [ossSort, setOssSort] = useState<OssSortOption>('stars')
+  const [ossLookupState, setOssLookupState] = useState<{
+    key: string
+    status: 'loaded' | 'error'
+    summary: OssContributionsSummary | null
   } | null>(null)
 
   // Tech Stack fields
@@ -507,6 +532,86 @@ export function App() {
     })
   }, [includeGitHubStats, effectiveGithubStats, selectedTheme, backdrop, githubTitle, githubHide])
 
+  const ossExcludeList = useMemo(
+    () =>
+      ossExclude
+        .split(/[\s,]+/)
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean),
+    [ossExclude]
+  )
+
+  const ossLookupKey = useMemo(() => {
+    if (!includeOssContributions || !normalizedGithubHandle) return ''
+    return JSON.stringify({
+      username: normalizedGithubHandle,
+      exclude: ossExcludeList,
+      sort: ossSort,
+    })
+  }, [includeOssContributions, normalizedGithubHandle, ossExcludeList, ossSort])
+
+  useEffect(() => {
+    if (!ossLookupKey) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      fetchOssContributionsViaRest(normalizedGithubHandle, {
+        exclude: ossExcludeList,
+        sort: ossSort,
+      })
+        .then(summary => {
+          if (cancelled) return
+          setOssLookupState({ key: ossLookupKey, status: 'loaded', summary })
+        })
+        .catch(() => {
+          if (cancelled) return
+          setOssLookupState({ key: ossLookupKey, status: 'error', summary: null })
+        })
+    }, 420)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [ossLookupKey, normalizedGithubHandle, ossExcludeList, ossSort])
+
+  const activeOssLookup =
+    ossLookupKey && ossLookupState?.key === ossLookupKey ? ossLookupState : null
+  const ossLookupStatus: 'idle' | 'loading' | 'loaded' | 'error' = !ossLookupKey
+    ? 'idle'
+    : activeOssLookup
+      ? activeOssLookup.status
+      : 'loading'
+  const liveOssSummary = activeOssLookup?.summary ?? null
+
+  const effectiveOssSummary = useMemo<OssContributionsSummary>(() => {
+    if (liveOssSummary) return liveOssSummary
+    const sortedRepos = [...SAMPLE_OSS_CONTRIBUTIONS.repos].sort((a, b) =>
+      ossSort === 'prs' ? b.mergedPRs - a.mergedPRs : b.stars - a.stars
+    )
+    const filteredRepos =
+      ossExcludeList.length > 0
+        ? sortedRepos.filter(
+            r =>
+              !ossExcludeList.includes(r.nameWithOwner.toLowerCase()) &&
+              !ossExcludeList.includes(r.owner.toLowerCase())
+          )
+        : sortedRepos
+    return {
+      ...SAMPLE_OSS_CONTRIBUTIONS,
+      username: normalizedGithubHandle || SAMPLE_OSS_CONTRIBUTIONS.username,
+      repos: filteredRepos,
+    }
+  }, [liveOssSummary, ossSort, ossExcludeList, normalizedGithubHandle])
+
+  const ossPreviewSvg = useMemo(() => {
+    if (!includeOssContributions) return null
+    return renderOssContributionsCard(effectiveOssSummary, {
+      theme: selectedTheme,
+      colorScheme: backdrop,
+      title: ossTitle.trim() || undefined,
+      allowExternalIcons: true,
+    })
+  }, [includeOssContributions, effectiveOssSummary, selectedTheme, backdrop, ossTitle])
+
   const techStackData = useMemo(
     () =>
       buildTechStackData({
@@ -653,6 +758,7 @@ export function App() {
   const bentoGridCards = useMemo(() => {
     const cards: Array<{ id: string; svg: string }> = []
     if (githubPreviewSvg) cards.push({ id: 'github', svg: githubPreviewSvg })
+    if (ossPreviewSvg) cards.push({ id: 'oss', svg: ossPreviewSvg })
     if (techStackPreviewSvg) cards.push({ id: 'stack', svg: techStackPreviewSvg })
     if (mediaPreviewSvg && !isWideMediaGallery) cards.push({ id: 'media', svg: mediaPreviewSvg })
     if (!isWideWebCards) {
@@ -668,6 +774,7 @@ export function App() {
     return cards
   }, [
     githubPreviewSvg,
+    ossPreviewSvg,
     techStackPreviewSvg,
     mediaPreviewSvg,
     isWideMediaGallery,
@@ -754,6 +861,10 @@ export function App() {
       githubIncludePrivate,
       githubTitle,
       githubHide,
+      includeOssContributions,
+      ossTitle,
+      ossExclude,
+      ossSort,
       includeTechStack,
       techStack: techStackInput,
       stackTitle,
@@ -804,6 +915,10 @@ export function App() {
     githubIncludePrivate,
     githubTitle,
     githubHide,
+    includeOssContributions,
+    ossTitle,
+    ossExclude,
+    ossSort,
     includeTechStack,
     techStackInput,
     stackTitle,
@@ -1110,6 +1225,17 @@ export function App() {
         }),
     },
     {
+      id: 'oss',
+      label: t.moduleOss,
+      tag: 'PRs',
+      enabled: includeOssContributions,
+      toggle: () =>
+        setIncludeOssContributions(v => {
+          if (!v) setActiveTab('oss')
+          return !v
+        }),
+    },
+    {
       id: 'stack',
       label: t.moduleStack,
       tag: 'Glass',
@@ -1227,6 +1353,14 @@ export function App() {
               onChangeGithubTitle={setGithubTitle}
               onToggleGithubIncludePrivate={() => setGithubIncludePrivate(v => !v)}
               onToggleGithubHide={toggleGithubHide}
+              ossLookupStatus={ossLookupStatus}
+              liveOssSummary={liveOssSummary}
+              ossTitle={ossTitle}
+              ossExclude={ossExclude}
+              ossSort={ossSort}
+              onChangeOssTitle={setOssTitle}
+              onChangeOssExclude={setOssExclude}
+              onChangeOssSort={setOssSort}
               techStackInput={techStackInput}
               stackTitle={stackTitle}
               stackSubtitle={stackSubtitle}

@@ -91,6 +91,22 @@ inputs:
     description: 'Comma-separated GitHub Stats metrics to hide (stars, commits, prs, issues, repos, languages)'
     required: false
     default: ''
+  oss_contributions:
+    description: 'When true and github_username is set, generates an Apple-style Open Source Contributions card (oss-{theme}.svg, 495x195) showcasing external repos with merged PRs'
+    required: false
+    default: 'false'
+  oss_title:
+    description: 'Optional custom header title for the Open Source Contributions card (defaults to Open Source)'
+    required: false
+    default: ''
+  oss_exclude:
+    description: 'Optional comma-separated external repo names or owners to exclude from oss-{theme}.svg (e.g. org/repo, noisy-org)'
+    required: false
+    default: ''
+  oss_sort:
+    description: 'Sort order for Open Source Contributions card: stars (highest starred repos first, default) or prs (most merged PRs first)'
+    required: false
+    default: 'stars'
   tech_stack:
     description: 'Comma-separated technologies (Swift, TypeScript, React) or grouped Tech Specs (Mobile: Swift, Kotlin | Web: TypeScript, React) for stack-{theme}.svg (495x195)'
     required: false
@@ -140,7 +156,7 @@ inputs:
     required: false
     default: ''
   output_dir:
-    description: 'Local directory where generated SVG cards (header/github/stack/web-1..4/media/appstore/playstore/mobile) are written'
+    description: 'Local directory where generated SVG cards (header/github/oss/stack/web-1..4/media/appstore/playstore/mobile) are written'
     required: false
     default: 'dist/appstore-stats'
   target_branch:
@@ -164,7 +180,7 @@ outputs:
   files:
     description: 'Newline-separated list of generated SVG file paths'
   generated_cards:
-    description: 'Comma-separated list of card modules generated in this run (header, github, stack, web, media, appstore, playstore, mobile)'
+    description: 'Comma-separated list of card modules generated in this run (header, github, oss, stack, web, media, appstore, playstore, mobile)'
   app_count:
     description: 'Total number of unique apps aggregated across enabled stores (deduplicated count in unified mode)'
   play_app_count:

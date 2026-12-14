@@ -13,11 +13,18 @@ export const GITHUB_HIDE_OPTIONS = [
 
 export type GitHubHideOption = (typeof GITHUB_HIDE_OPTIONS)[number]
 
+export const OSS_SORT_OPTIONS = ['stars', 'prs'] as const
+export type OssSortOption = (typeof OSS_SORT_OPTIONS)[number]
+
 export interface RawGitHubInput {
   githubUsername?: string
   githubIncludePrivate?: string | boolean
   githubTitle?: string
   githubHide?: string | string[]
+  ossContributions?: string | boolean
+  ossTitle?: string
+  ossExclude?: string | string[]
+  ossSort?: string
 }
 
 function splitCommaList(value: string | string[] | undefined): string[] {
@@ -64,11 +71,21 @@ export const GitHubInputSchema = z.object({
     .optional()
     .transform(v => (v === '' ? undefined : v)),
   githubHide: z.array(z.enum(GITHUB_HIDE_OPTIONS)),
+  ossContributions: z.boolean(),
+  ossTitle: z
+    .string()
+    .trim()
+    .transform(v => v.replace(/[\r\n]+/g, ' ').trim())
+    .refine(v => v.length <= 80, { message: 'oss_title must be 80 characters or fewer' })
+    .optional()
+    .transform(v => (v === '' ? undefined : v)),
+  ossExclude: z.array(z.string().min(1).max(100)).max(20),
+  ossSort: z.enum(OSS_SORT_OPTIONS),
 })
 
 export type GitHubInput = z.infer<typeof GitHubInputSchema>
 
-function coerceBoolean(value: string | boolean | undefined): boolean {
+function coerceBoolean(value: string | boolean | undefined, field: string): boolean {
   if (typeof value === 'boolean') return value
   const normalized = (value ?? '').trim().toLowerCase()
   if (normalized === '' || normalized === 'false') return false
@@ -76,7 +93,7 @@ function coerceBoolean(value: string | boolean | undefined): boolean {
   throw new z.ZodError([
     {
       code: 'custom',
-      path: ['githubIncludePrivate'],
+      path: [field],
       message: `Invalid boolean value "${value}" (expected "true" or "false")`,
     },
   ])
@@ -84,10 +101,16 @@ function coerceBoolean(value: string | boolean | undefined): boolean {
 
 export function parseGitHubInput(raw: RawGitHubInput): GitHubInput {
   const githubHide = dedupePreserveOrder(splitCommaList(raw.githubHide).map(h => h.toLowerCase()))
+  const ossExclude = dedupePreserveOrder(splitCommaList(raw.ossExclude).map(e => e.toLowerCase()))
+  const rawOssSort = (raw.ossSort ?? 'stars').trim().toLowerCase() || 'stars'
   return GitHubInputSchema.parse({
     githubUsername: raw.githubUsername,
-    githubIncludePrivate: coerceBoolean(raw.githubIncludePrivate),
+    githubIncludePrivate: coerceBoolean(raw.githubIncludePrivate, 'githubIncludePrivate'),
     githubTitle: raw.githubTitle,
     githubHide,
+    ossContributions: coerceBoolean(raw.ossContributions, 'ossContributions'),
+    ossTitle: raw.ossTitle,
+    ossExclude,
+    ossSort: rawOssSort,
   })
 }

@@ -49,6 +49,8 @@ Built for **all developers** — mix and match Apple-styled modules with or with
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-header-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-header-light.svg" /><img width="868" alt="Apple Editorial Profile Header" src="./assets/demo-header-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-github-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-github-light.svg" /><img width="430" alt="Zero-Server GitHub Stats" src="./assets/demo-github-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-oss-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-oss-light.svg" /><img width="430" alt="Open Source Contributions Card" src="./assets/demo-oss-light.svg" /></picture></a>
+  <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
@@ -58,6 +60,7 @@ Built for **all developers** — mix and match Apple-styled modules with or with
 
 - **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial Apple typography aligned cleanly above two `430px` Bento cards, with optional Base64 squircle GitHub avatar.
 - **Zero-Server GitHub Stats (`github-{theme}.svg`, `495×195`)**: GraphQL + REST fallback replacement for hosted stats cards — no Vercel `503` outages or shared rate limits.
+- **Open Source Contributions (`oss-{theme}.svg`, `495×195`)**: Automatically showcases external public repositories where you have merged PRs, with Base64 Apple squircle org avatars, star counts, and merged PR totals (`oss_contributions: 'true'`).
 - **Liquid Glass Tech Stack (`stack-{theme}.svg`, `495×195`)**: Brand-colored inline SVG stack logos inside Apple Liquid Glass pills (grouped rows or flat grid).
 - **Web Project OG Share Cards (`web-1..4-{theme}.svg`)**: Paste website URLs to auto-fetch `og:image`, `apple-touch-icon`, title, and description into individual clickable Apple link preview cards — vertical `card` (`495×346`) or full-width `wide` (`868×248`), with compact auto-fallback (`868×148` / `495×226`) when no OG image exists.
 - **Photo & CSS Carousel (`media-{theme}.svg`)**: 1 photo for a framed standalone card (`card` `495×310` or `wide` `868×380`), or 2–4 photos for a pure-CSS crossfade README carousel with synced captions underneath.

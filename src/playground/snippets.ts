@@ -1,4 +1,4 @@
-import type { GitHubHideOption } from '@/services/github/schema'
+import type { GitHubHideOption, OssSortOption } from '@/services/github/schema'
 import type { HideOption } from '@/services/itunes/schema'
 import { isLocalMediaPath, parseMediaItems } from '@/services/media/schema'
 import {
@@ -53,6 +53,10 @@ export interface SnippetOptions {
   githubIncludePrivate?: boolean
   githubTitle?: string
   githubHide?: GitHubHideOption[]
+  includeOssContributions?: boolean
+  ossTitle?: string
+  ossExclude?: string
+  ossSort?: OssSortOption
   includeTechStack?: boolean
   techStack?: string
   stackTitle?: string
@@ -478,6 +482,7 @@ interface ResolvedKitModules {
   includeStore: boolean
   header: boolean
   github: boolean
+  oss: boolean
   stack: boolean
   media: boolean
   webItems: WebProjectInputItem[]
@@ -497,6 +502,7 @@ function resolveKitModules(options: SnippetOptions): ResolvedKitModules {
   const includeStore = options.includeStoreCards !== false
   const header = Boolean(options.includeHeader)
   const github = Boolean(options.includeGitHubStats)
+  const oss = Boolean(options.includeOssContributions)
   const stack = Boolean(options.includeTechStack && stripControlChars(options.techStack ?? ''))
   const media = Boolean(options.includeMedia && (options.mediaItems ?? '').trim())
   const webItems = options.includeWebProjects
@@ -506,10 +512,12 @@ function resolveKitModules(options: SnippetOptions): ResolvedKitModules {
     includeStore,
     header,
     github,
+    oss,
     stack,
     media,
     webItems,
-    hasAnyKitModule: header || github || stack || media || webItems.length > 0 || !includeStore,
+    hasAnyKitModule:
+      header || github || oss || stack || media || webItems.length > 0 || !includeStore,
   }
 }
 
@@ -577,8 +585,11 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     }
   }
 
-  if (kit.github) {
+  if (kit.github || kit.oss) {
     lines.push(`          github_username: '${escapeYamlSingleQuoted(safeUsername)}'`)
+  }
+
+  if (kit.github) {
     if (options.githubIncludePrivate) {
       lines.push("          github_include_private: 'true'")
     }
@@ -588,6 +599,21 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     }
     if (options.githubHide && options.githubHide.length > 0) {
       lines.push(`          github_hide: '${escapeYamlSingleQuoted(options.githubHide.join(','))}'`)
+    }
+  }
+
+  if (kit.oss) {
+    lines.push("          oss_contributions: 'true'")
+    const safeOssTitle = stripControlChars(options.ossTitle ?? '')
+    if (safeOssTitle) {
+      lines.push(`          oss_title: '${escapeYamlSingleQuoted(safeOssTitle)}'`)
+    }
+    const safeOssExclude = stripControlChars(options.ossExclude ?? '')
+    if (safeOssExclude) {
+      lines.push(`          oss_exclude: '${escapeYamlSingleQuoted(safeOssExclude)}'`)
+    }
+    if (options.ossSort && options.ossSort !== 'stars') {
+      lines.push(`          oss_sort: '${escapeYamlSingleQuoted(options.ossSort)}'`)
     }
   }
 
@@ -807,6 +833,13 @@ function buildKitCardDescriptors(
     gridCards.push({
       prefix: 'github',
       altText: stripControlChars(options.githubTitle ?? '') || 'GitHub Stats',
+      linkUrl: profileUrl,
+    })
+  }
+  if (kit.oss) {
+    gridCards.push({
+      prefix: 'oss',
+      altText: stripControlChars(options.ossTitle ?? '') || 'Open Source Contributions',
       linkUrl: profileUrl,
     })
   }

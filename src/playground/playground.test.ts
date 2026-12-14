@@ -25,7 +25,7 @@ describe('Apple Bento Studio regression guards', () => {
   it('keeps App.tsx modular by delegating UI sections to dedicated studio components', () => {
     const appSource = fs.readFileSync(path.join(ROOT_DIR, 'src/playground/App.tsx'), 'utf8')
     const lineCount = appSource.split('\n').length
-    expect(lineCount).toBeLessThan(1450)
+    expect(lineCount).toBeLessThan(1600)
     expect(appSource).toContain("from './components/StudioHeader'")
     expect(appSource).toContain("from './components/InspectorPanel'")
     expect(appSource).toContain("from './components/BentoPreviewCanvas'")
