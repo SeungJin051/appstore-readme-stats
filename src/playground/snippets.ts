@@ -55,6 +55,7 @@ export interface SnippetOptions {
   githubHide?: GitHubHideOption[]
   includeOssContributions?: boolean
   ossTitle?: string
+  ossInclude?: string
   ossExclude?: string
   ossSort?: OssSortOption
   includeTechStack?: boolean
@@ -608,6 +609,10 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     if (safeOssTitle) {
       lines.push(`          oss_title: '${escapeYamlSingleQuoted(safeOssTitle)}'`)
     }
+    const safeOssInclude = stripControlChars(options.ossInclude ?? '')
+    if (safeOssInclude) {
+      lines.push(`          oss_include: '${escapeYamlSingleQuoted(safeOssInclude)}'`)
+    }
     const safeOssExclude = stripControlChars(options.ossExclude ?? '')
     if (safeOssExclude) {
       lines.push(`          oss_exclude: '${escapeYamlSingleQuoted(safeOssExclude)}'`)
@@ -1082,7 +1087,7 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     const totalGridCards = gridRows.reduce((sum, row) => sum + row.length, 0)
     const chipLines =
       options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
-    const lines: string[] = ['<p align="center">']
+    const lines: string[] = ['<p align="left">']
     if (header) {
       lines.push(
         ...buildDescriptorPictureLines(baseUrl, header, lightTheme, darkTheme, 868).map(
@@ -1254,7 +1259,7 @@ export function generateSideBySideSnippet(
       effectiveCardMode
     )
     const totalGridCards = gridRows.reduce((sum, row) => sum + row.length, 0)
-    const lines: string[] = ['<p align="center">']
+    const lines: string[] = ['<p align="left">']
     if (header) {
       lines.push(`  ${buildDescriptorImgLine(baseUrl, header, selectedTheme, 868)}`)
       if (gridRows.length > 0 || wideCards.length > 0) {

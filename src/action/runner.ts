@@ -341,6 +341,7 @@ async function generateOssContributionsAssets(
   try {
     const rawSummary = await fetchOssContributions(username, {
       token: config.token || undefined,
+      include: config.ossInclude,
       exclude: config.ossExclude,
       sort: config.ossSort,
       fetchImpl,

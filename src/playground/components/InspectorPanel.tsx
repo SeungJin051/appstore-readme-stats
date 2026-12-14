@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { OssContributionsSummary } from '@/services/github/contributions'
+import type { OssContributedRepo, OssContributionsSummary } from '@/services/github/contributions'
 import type { GitHubStatsSummary } from '@/services/github/fetcher'
 import {
   GITHUB_HIDE_OPTIONS,
@@ -13,6 +13,7 @@ import {
   type WebProjectInputItem,
   type WebProjectLayout,
 } from '@/services/web/schema'
+import { formatCompactNumber } from '@/shared/xml'
 import type { PlaygroundCopy, PlaygroundLang } from '../i18n'
 import type { GitHubQuickLinks } from '../snippets'
 import type { LiveWebPreviewMeta } from '../webIconPreview'
@@ -97,12 +98,17 @@ export interface InspectorPanelProps {
   // Open Source Contributions
   ossLookupStatus: 'idle' | 'loading' | 'loaded' | 'error'
   liveOssSummary: OssContributionsSummary | null
+  ossCandidateRepos: OssContributedRepo[]
   ossTitle: string
+  ossInclude: string
   ossExclude: string
   ossSort: OssSortOption
   onChangeOssTitle: (v: string) => void
+  onChangeOssInclude: (v: string) => void
   onChangeOssExclude: (v: string) => void
   onChangeOssSort: (sort: OssSortOption) => void
+  onToggleOssRepo: (nameWithOwner: string) => void
+  onResetOssSelection: () => void
 
   // Tech Stack
   techStackInput: string
@@ -525,6 +531,72 @@ export function InspectorPanel(props: InspectorPanelProps) {
                 </button>
               </div>
             </div>
+            {props.ossCandidateRepos.length > 0 &&
+              (() => {
+                const includeSet = new Set(
+                  props.ossInclude
+                    .split(/[\s,]+/)
+                    .map(s => s.trim().toLowerCase())
+                    .filter(Boolean)
+                )
+                const excludeSet = new Set(
+                  props.ossExclude
+                    .split(/[\s,]+/)
+                    .map(s => s.trim().toLowerCase())
+                    .filter(Boolean)
+                )
+                const isFiltered = includeSet.size > 0 || excludeSet.size > 0
+                return (
+                  <div className="pt-1">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                        {t.ossPickerLabel}
+                      </span>
+                      {isFiltered && (
+                        <button
+                          type="button"
+                          onClick={props.onResetOssSelection}
+                          className="text-[11.5px] font-medium text-[#0071e3] hover:underline"
+                        >
+                          {t.ossPickerReset}
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {props.ossCandidateRepos.map(repo => {
+                        const slugLower = repo.nameWithOwner.toLowerCase()
+                        const ownerLower = repo.owner.toLowerCase()
+                        const included =
+                          includeSet.size === 0 ||
+                          includeSet.has(slugLower) ||
+                          includeSet.has(ownerLower)
+                        const excluded = excludeSet.has(slugLower) || excludeSet.has(ownerLower)
+                        const active = included && !excluded
+                        return (
+                          <button
+                            key={repo.nameWithOwner}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => props.onToggleOssRepo(repo.nameWithOwner)}
+                            className={`option-chip inline-flex items-center gap-1.5 px-2.5 py-1 !text-[11.5px] max-w-full ${active ? 'option-chip-selected' : 'opacity-65'}`}
+                            title={repo.nameWithOwner}
+                          >
+                            <span className="shrink-0">{active ? '✓' : '+'}</span>
+                            <span className="truncate max-w-[180px] font-mono">
+                              {repo.nameWithOwner}
+                            </span>
+                            {repo.stars > 0 && (
+                              <span className="shrink-0 opacity-75">
+                                ★{formatCompactNumber(repo.stars)}
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
             <div>
               <label
                 htmlFor="oss-card-title"
@@ -541,6 +613,23 @@ export function InspectorPanel(props: InspectorPanelProps) {
                 onChange={e => props.onChangeOssTitle(e.target.value)}
                 placeholder={t.ossTitlePlaceholder}
                 className="apple-input h-[38px] px-3"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="oss-include"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.ossIncludeLabel}{' '}
+                <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+              </label>
+              <input
+                id="oss-include"
+                type="text"
+                value={props.ossInclude}
+                onChange={e => props.onChangeOssInclude(e.target.value)}
+                placeholder={t.ossIncludePlaceholder}
+                className="apple-input h-[36px] px-3 font-mono text-[12px]"
               />
             </div>
             <div>

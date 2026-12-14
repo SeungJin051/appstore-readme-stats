@@ -102,7 +102,7 @@ export function renderOssContributionsCard(
       : `@${summary.username}`
 
   const captionUnits = measureVisualWidth(rightCaption)
-  const titleMaxUnits = Math.max(10, Math.floor((CARD_WIDTH - 48 - captionUnits * 10.5) / 17))
+  const titleMaxUnits = Math.max(6, (CARD_WIDTH - 64 - captionUnits * 12.2) / 21)
   const displayTitle = truncateByVisualWidth(rawTitle, titleMaxUnits)
 
   const repos = summary.repos.slice(0, 4)
@@ -144,14 +144,21 @@ export function renderOssContributionsCard(
       const prLabel = `${formatCompactNumber(repo.mergedPRs)} ${repo.mergedPRs === 1 ? 'PR' : 'PRs'}`
       const starLabel = repo.stars > 0 ? `★ ${formatCompactNumber(repo.stars)}` : ''
       const rightMeta = starLabel ? `${starLabel} · ${prLabel}` : prLabel
-      const titleLabel = truncateByVisualWidth(repo.nameWithOwner, 34)
+      const rightMetaPx = Math.ceil(measureVisualWidth(rightMeta) * 12) + 22
+      const availableTitlePx = Math.max(120, rowW - 46 - rightMetaPx)
+      const maxTitleUnits = Math.max(8, availableTitlePx / 13.8)
+      const titleLabel = truncateByVisualWidth(repo.nameWithOwner, maxTitleUnits)
+      const textClipId = `oss-row-clip-${idx}`
+      defsParts.push(
+        `<clipPath id="${textClipId}"><rect x="${x + 44}" y="${y}" width="${availableTitlePx + 2}" height="${rowH}"/></clipPath>`
+      )
 
       const subParts: string[] = []
       if (repo.language) {
         const dotColor = repo.languageColor || theme.accent
         subParts.push(
           `<circle cx="${(x + 49.5).toFixed(1)}" cy="${(y + 32.5).toFixed(1)}" r="2.8" fill="${escapeXml(dotColor)}"/>`,
-          `<text class="as-muted" x="${(x + 56).toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="10.5" font-weight="400" letter-spacing="-0.08">${escapeXml(truncateByVisualWidth(repo.language, 18))}</text>`
+          `<text class="as-muted" x="${(x + 56).toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="10.5" font-weight="400" letter-spacing="-0.08">${escapeXml(truncateByVisualWidth(repo.language, 14))}</text>`
         )
       } else {
         subParts.push(
@@ -162,8 +169,10 @@ export function renderOssContributionsCard(
       bodyParts.push(
         `<rect class="as-pill as-line" x="${x}" y="${y}" width="${rowW}" height="${rowH}" rx="10" fill="${escapeXml(theme.pillBg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`,
         avatar.body,
+        `<g clip-path="url(#${textClipId})">`,
         `<text class="as-title" x="${x + 46}" y="${y + 20}" fill="${escapeXml(theme.title)}" font-family="${FONT_DISPLAY}" font-size="13" font-weight="600" letter-spacing="-0.2">${escapeXml(titleLabel)}</text>`,
         subParts.join(''),
+        '</g>',
         `<text class="as-primary" x="${x + rowW - 12}" y="${y + 27.5}" text-anchor="end" fill="${escapeXml(theme.textPrimary)}" font-family="${FONT_TEXT}" font-size="11.5" font-weight="600" letter-spacing="-0.12">${escapeXml(rightMeta)}</text>`
       )
     })
@@ -197,7 +206,12 @@ export function renderOssContributionsCard(
       })
       if (avatar.defs) defsParts.push(avatar.defs)
 
-      const titleLabel = truncateByVisualWidth(repo.nameWithOwner, 21)
+      const textClipId = `oss-tile-clip-${idx}`
+      defsParts.push(
+        `<clipPath id="${textClipId}"><rect x="${(x + 42).toFixed(1)}" y="${y.toFixed(1)}" width="${(tileW - 51).toFixed(1)}" height="${tileH}"/></clipPath>`
+      )
+
+      const titleLabel = truncateByVisualWidth(repo.nameWithOwner, 12.2)
       const prText = `${formatCompactNumber(repo.mergedPRs)} ${repo.mergedPRs === 1 ? 'PR' : 'PRs'}`
       const metaText = repo.stars > 0 ? `★ ${formatCompactNumber(repo.stars)} · ${prText}` : prText
       const hasDot = Boolean(repo.languageColor)
@@ -206,11 +220,13 @@ export function renderOssContributionsCard(
       bodyParts.push(
         `<rect class="as-pill as-line" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${tileW.toFixed(1)}" height="${tileH}" rx="10" fill="${escapeXml(theme.pillBg)}" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`,
         avatar.body,
+        `<g clip-path="url(#${textClipId})">`,
         `<text class="as-title" x="${(x + 44).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="${escapeXml(theme.title)}" font-family="${FONT_DISPLAY}" font-size="12" font-weight="600" letter-spacing="-0.18">${escapeXml(titleLabel)}</text>`,
         hasDot
           ? `<circle cx="${(x + 47).toFixed(1)}" cy="${(y + 32.5).toFixed(1)}" r="2.6" fill="${escapeXml(repo.languageColor!)}"/>`
           : '',
-        `<text class="as-muted" x="${metaX.toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="10.5" font-weight="400" letter-spacing="-0.08">${escapeXml(truncateByVisualWidth(metaText, 22))}</text>`
+        `<text class="as-muted" x="${metaX.toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="10.5" font-weight="400" letter-spacing="-0.08">${escapeXml(truncateByVisualWidth(metaText, 13.5))}</text>`,
+        '</g>'
       )
     })
   }

@@ -412,7 +412,9 @@ export function renderWebProjectCard(
         monogram,
         domain,
         siteName: data.siteName,
-        showLabel: true,
+        showLabel: Boolean(
+          data.siteName && data.siteName.trim().toLowerCase() !== titleText.toLowerCase()
+        ),
         iconSize: 40,
         pillBg: theme.pillBg,
         borderColor: theme.border,

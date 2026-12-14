@@ -1,3 +1,4 @@
+import type { GitHubStatsSummary } from '@/services/github/fetcher'
 import type { PortfolioSummary } from '@/services/types'
 import type { CardMode } from '@/services/unified/merger'
 
@@ -598,4 +599,24 @@ export const SAMPLE_OSS_CONTRIBUTIONS = {
       ownerAvatarUrl: 'https://github.com/vitejs.png?size=96',
     },
   ],
+}
+
+export const SAMPLE_GITHUB_STATS: GitHubStatsSummary = {
+  username: 'alexkim',
+  name: 'Alex Kim',
+  totalStars: 1284,
+  totalCommits: 942,
+  totalPRs: 168,
+  totalIssues: 74,
+  totalContributions: 1184,
+  publicRepos: 42,
+  followers: 318,
+  sinceYear: 2020,
+  topLanguages: [
+    { name: 'TypeScript', color: '#3178c6', percentage: 44 },
+    { name: 'Swift', color: '#f05138', percentage: 31 },
+    { name: 'Kotlin', color: '#a97bff', percentage: 16 },
+    { name: 'Go', color: '#00add8', percentage: 9 },
+  ],
+  source: 'graphql',
 }

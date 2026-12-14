@@ -52,6 +52,7 @@ import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
 import { lookupPortfolioInBrowser } from './liveLookup'
 import {
   buildPlayStorePreviewSummary,
+  SAMPLE_GITHUB_STATS,
   SAMPLE_OSS_CONTRIBUTIONS,
   SAMPLE_PRESETS,
   type SamplePreset,
@@ -75,26 +76,6 @@ import {
   useWebFaviconPreview,
   useWebPreviewMetadata,
 } from './webIconPreview'
-
-const SAMPLE_GITHUB_STATS: GitHubStatsSummary = {
-  username: 'alexkim',
-  name: 'Alex Kim',
-  totalStars: 1284,
-  totalCommits: 942,
-  totalPRs: 168,
-  totalIssues: 74,
-  totalContributions: 1184,
-  publicRepos: 42,
-  followers: 318,
-  sinceYear: 2020,
-  topLanguages: [
-    { name: 'TypeScript', color: '#3178c6', percentage: 44 },
-    { name: 'Swift', color: '#f05138', percentage: 31 },
-    { name: 'Kotlin', color: '#a97bff', percentage: 16 },
-    { name: 'Go', color: '#00add8', percentage: 9 },
-  ],
-  source: 'graphql',
-}
 
 function applyColdStartSimulation(
   summary: PortfolioSummary,
@@ -141,6 +122,7 @@ export function App() {
 
   // Open Source Contributions fields
   const [ossTitle, setOssTitle] = useState('')
+  const [ossInclude, setOssInclude] = useState('')
   const [ossExclude, setOssExclude] = useState('')
   const [ossSort, setOssSort] = useState<OssSortOption>('stars')
   const [ossLookupState, setOssLookupState] = useState<{
@@ -533,6 +515,15 @@ export function App() {
     })
   }, [includeGitHubStats, effectiveGithubStats, selectedTheme, backdrop, githubTitle, githubHide])
 
+  const ossIncludeList = useMemo(
+    () =>
+      ossInclude
+        .split(/[\s,]+/)
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean),
+    [ossInclude]
+  )
+
   const ossExcludeList = useMemo(
     () =>
       ossExclude
@@ -544,20 +535,16 @@ export function App() {
 
   const ossLookupKey = useMemo(() => {
     if (!includeOssContributions || !normalizedGithubHandle) return ''
-    return JSON.stringify({
-      username: normalizedGithubHandle,
-      exclude: ossExcludeList,
-      sort: ossSort,
-    })
-  }, [includeOssContributions, normalizedGithubHandle, ossExcludeList, ossSort])
+    return normalizedGithubHandle.toLowerCase()
+  }, [includeOssContributions, normalizedGithubHandle])
 
   useEffect(() => {
-    if (!ossLookupKey) return
+    if (!ossLookupKey || !normalizedGithubHandle) return
     let cancelled = false
     const timer = window.setTimeout(() => {
       fetchOssContributionsViaRest(normalizedGithubHandle, {
-        exclude: ossExcludeList,
-        sort: ossSort,
+        sort: 'stars',
+        maxRepos: 12,
       })
         .then(summary => {
           if (cancelled) return
@@ -572,7 +559,7 @@ export function App() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [ossLookupKey, normalizedGithubHandle, ossExcludeList, ossSort])
+  }, [ossLookupKey, normalizedGithubHandle])
 
   const activeOssLookup =
     ossLookupKey && ossLookupState?.key === ossLookupKey ? ossLookupState : null
@@ -583,25 +570,46 @@ export function App() {
       : 'loading'
   const liveOssSummary = activeOssLookup?.summary ?? null
 
+  const ossCandidateRepos = useMemo(() => {
+    const baseRepos = liveOssSummary ? liveOssSummary.repos : SAMPLE_OSS_CONTRIBUTIONS.repos
+    return [...baseRepos].sort((a, b) => {
+      if (ossSort === 'prs') {
+        if (b.mergedPRs !== a.mergedPRs) return b.mergedPRs - a.mergedPRs
+        if (b.stars !== a.stars) return b.stars - a.stars
+      } else {
+        if (b.stars !== a.stars) return b.stars - a.stars
+        if (b.mergedPRs !== a.mergedPRs) return b.mergedPRs - a.mergedPRs
+      }
+      return a.nameWithOwner.localeCompare(b.nameWithOwner)
+    })
+  }, [liveOssSummary, ossSort])
+
   const effectiveOssSummary = useMemo<OssContributionsSummary>(() => {
-    if (liveOssSummary) return liveOssSummary
-    const sortedRepos = [...SAMPLE_OSS_CONTRIBUTIONS.repos].sort((a, b) =>
-      ossSort === 'prs' ? b.mergedPRs - a.mergedPRs : b.stars - a.stars
-    )
-    const filteredRepos =
-      ossExcludeList.length > 0
-        ? sortedRepos.filter(
-            r =>
-              !ossExcludeList.includes(r.nameWithOwner.toLowerCase()) &&
-              !ossExcludeList.includes(r.owner.toLowerCase())
-          )
-        : sortedRepos
-    return {
+    const base = liveOssSummary ?? {
       ...SAMPLE_OSS_CONTRIBUTIONS,
       username: normalizedGithubHandle || SAMPLE_OSS_CONTRIBUTIONS.username,
-      repos: filteredRepos,
     }
-  }, [liveOssSummary, ossSort, ossExcludeList, normalizedGithubHandle])
+    const isFiltered = ossIncludeList.length > 0 || ossExcludeList.length > 0
+    const filteredRepos = ossCandidateRepos.filter(r => {
+      const slugLower = r.nameWithOwner.toLowerCase()
+      const ownerLower = r.owner.toLowerCase()
+      const matchesInclude =
+        ossIncludeList.length === 0 ||
+        ossIncludeList.includes(slugLower) ||
+        ossIncludeList.includes(ownerLower)
+      const matchesExclude =
+        ossExcludeList.includes(slugLower) || ossExcludeList.includes(ownerLower)
+      return matchesInclude && !matchesExclude
+    })
+    return {
+      ...base,
+      totalRepos: isFiltered ? filteredRepos.length : base.totalRepos,
+      totalMergedPRs: isFiltered
+        ? filteredRepos.reduce((sum, r) => sum + r.mergedPRs, 0)
+        : base.totalMergedPRs,
+      repos: filteredRepos.slice(0, 4),
+    }
+  }, [liveOssSummary, ossCandidateRepos, ossIncludeList, ossExcludeList, normalizedGithubHandle])
 
   const ossPreviewSvg = useMemo(() => {
     if (!includeOssContributions) return null
@@ -706,9 +714,11 @@ export function App() {
       const fallbackDesc =
         liveMeta?.status === 'loading'
           ? lang === 'ko'
-            ? 'OG 메타데이터를 불러오는 중…'
-            : 'Fetching live Open Graph metadata…'
-          : 'Live OG title, description, preview image, and favicon are auto-fetched by GitHub Actions.'
+            ? '사이트 정보를 불러오는 중…'
+            : 'Loading site metadata…'
+          : lang === 'ko'
+            ? 'GitHub Actions 실행 시 실제 OG 제목·설명·이미지가 자동 반영됩니다.'
+            : 'OG title, description, and preview image auto-fill on GitHub Actions.'
 
       return {
         id: `web-${idx + 1}`,
@@ -890,6 +900,7 @@ export function App() {
       githubHide,
       includeOssContributions,
       ossTitle,
+      ossInclude,
       ossExclude,
       ossSort,
       includeTechStack,
@@ -944,6 +955,7 @@ export function App() {
     githubHide,
     includeOssContributions,
     ossTitle,
+    ossInclude,
     ossExclude,
     ossSort,
     includeTechStack,
@@ -1044,6 +1056,46 @@ export function App() {
 
   function toggleGithubHide(opt: GitHubHideOption) {
     setGithubHide(prev => (prev.includes(opt) ? prev.filter(item => item !== opt) : [...prev, opt]))
+  }
+
+  function handleToggleOssRepo(nameWithOwner: string) {
+    const targetLower = nameWithOwner.toLowerCase()
+    const currentKept = ossCandidateRepos
+      .filter(r => {
+        const slug = r.nameWithOwner.toLowerCase()
+        const owner = r.owner.toLowerCase()
+        const inc =
+          ossIncludeList.length === 0 ||
+          ossIncludeList.includes(slug) ||
+          ossIncludeList.includes(owner)
+        const exc = ossExcludeList.includes(slug) || ossExcludeList.includes(owner)
+        return inc && !exc
+      })
+      .map(r => r.nameWithOwner)
+
+    const isCurrentlyKept = currentKept.some(s => s.toLowerCase() === targetLower)
+    const nextKept = isCurrentlyKept
+      ? currentKept.filter(s => s.toLowerCase() !== targetLower)
+      : [...currentKept, nameWithOwner]
+
+    if (nextKept.length === 0 || nextKept.length >= ossCandidateRepos.length) {
+      setOssInclude('')
+    } else {
+      setOssInclude(nextKept.join(', '))
+    }
+    if (!isCurrentlyKept && ossExcludeList.includes(targetLower)) {
+      setOssExclude(
+        ossExclude
+          .split(/[\s,]+/)
+          .filter(s => s.trim() && s.trim().toLowerCase() !== targetLower)
+          .join(', ')
+      )
+    }
+  }
+
+  function handleResetOssSelection() {
+    setOssInclude('')
+    setOssExclude('')
   }
 
   function toggleCountry(code: string) {
@@ -1382,12 +1434,17 @@ export function App() {
               onToggleGithubHide={toggleGithubHide}
               ossLookupStatus={ossLookupStatus}
               liveOssSummary={liveOssSummary}
+              ossCandidateRepos={ossCandidateRepos}
               ossTitle={ossTitle}
+              ossInclude={ossInclude}
               ossExclude={ossExclude}
               ossSort={ossSort}
               onChangeOssTitle={setOssTitle}
+              onChangeOssInclude={setOssInclude}
               onChangeOssExclude={setOssExclude}
               onChangeOssSort={setOssSort}
+              onToggleOssRepo={handleToggleOssRepo}
+              onResetOssSelection={handleResetOssSelection}
               techStackInput={techStackInput}
               stackTitle={stackTitle}
               stackSubtitle={stackSubtitle}

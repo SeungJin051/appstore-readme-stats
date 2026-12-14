@@ -217,13 +217,19 @@ describe('Open Source Contributions service & renderer', () => {
     expect(svg).not.toMatch(/<image[^>]+href="https?:\/\//i)
     expect(svg).not.toContain('font-weight="500"')
 
-    // 1-2 repos uses sleek full-width row layout
+    // Long repo names in 2x2 grid must truncate cleanly with ellipsis and SVG clipPath
+    expect(svg).toContain('oss-tile-clip-0')
+    expect(svg).toContain('…')
+    expect(svg).not.toContain('tailwindlabs/tailwindcss')
+
+    // 1-2 repos uses sleek full-width row layout with row clipPath
     const twoRepoSvg = renderOssContributionsCard(
       { ...summary, totalRepos: 2, totalMergedPRs: 8, repos: summary.repos.slice(0, 2) },
       { theme: 'github-dark' }
     )
     expect(twoRepoSvg).toContain('facebook/react')
     expect(twoRepoSvg).toContain('JavaScript')
+    expect(twoRepoSvg).toContain('oss-row-clip-0')
 
     // Empty state renders valid XML
     const emptySvg = renderOssContributionsCard(
@@ -233,13 +239,66 @@ describe('Open Source Contributions service & renderer', () => {
     expect(emptySvg).toContain('No public external PRs yet')
   })
 
-  it('emits oss_contributions YAML and oss-{theme}.svg README snippet cleanly', () => {
+  it('filters OSS contributions using oss_include allowlist in parseGitHubInput, fetcher, and YAML', async () => {
+    const parsed = parseGitHubInput({
+      githubUsername: 'octocat',
+      ossContributions: 'true',
+      ossInclude: 'Facebook/React, vercel/next.js',
+    })
+    expect(parsed.ossInclude).toEqual(['facebook/react', 'vercel/next.js'])
+
+    const mockFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          data: {
+            user: {
+              login: 'alexkim',
+              pullRequests: {
+                nodes: [
+                  {
+                    repository: {
+                      nameWithOwner: 'vercel/next.js',
+                      name: 'next.js',
+                      stargazerCount: 131000,
+                      isPrivate: false,
+                      owner: { login: 'vercel', avatarUrl: 'https://github.com/vercel.png' },
+                    },
+                  },
+                  {
+                    repository: {
+                      nameWithOwner: 'vitejs/vite',
+                      name: 'vite',
+                      stargazerCount: 72000,
+                      isPrivate: false,
+                      owner: { login: 'vitejs', avatarUrl: 'https://github.com/vitejs.png' },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch
+
+    const filtered = await fetchOssContributions('alexkim', {
+      token: 'fake-token',
+      include: ['vitejs/vite'],
+      fetchImpl: mockFetch,
+    })
+    expect(filtered.totalRepos).toBe(1)
+    expect(filtered.totalMergedPRs).toBe(1)
+    expect(filtered.repos.map(r => r.nameWithOwner)).toEqual(['vitejs/vite'])
+  })
+
+  it('emits oss_contributions YAML (including oss_include) and oss-{theme}.svg README snippet cleanly', () => {
     const yaml = generateWorkflowYaml({
       githubUsername: 'octocat',
       includeStoreCards: false,
       includeGitHubStats: false,
       includeOssContributions: true,
       ossSort: 'prs',
+      ossInclude: 'facebook/react, vercel/next.js',
       ossExclude: 'noisy-org',
       apps: [],
       countries: ['us'],
@@ -250,6 +309,7 @@ describe('Open Source Contributions service & renderer', () => {
     expect(yaml).toContain("github_username: 'octocat'")
     expect(yaml).toContain("oss_contributions: 'true'")
     expect(yaml).toContain("oss_sort: 'prs'")
+    expect(yaml).toContain("oss_include: 'facebook/react, vercel/next.js'")
     expect(yaml).toContain("oss_exclude: 'noisy-org'")
 
     const md = generateReadmeMarkdownSnippet(

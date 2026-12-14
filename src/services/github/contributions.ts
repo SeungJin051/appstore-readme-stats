@@ -26,8 +26,10 @@ export interface OssContributionsSummary {
 
 export interface FetchOssContributionsOptions {
   token?: string
+  include?: string[]
   exclude?: string[]
   sort?: OssSortOption
+  maxRepos?: number
   fetchImpl?: typeof fetch
   timeoutMs?: number
   apiBaseUrl?: string
@@ -37,6 +39,7 @@ const DEFAULT_API_BASE = 'https://api.github.com'
 const DEFAULT_TIMEOUT_MS = 10_000
 const MAX_FEATURED_REPOS = 4
 const MAX_REST_ENRICH_REPOS = 8
+const MAX_REST_ENRICH_CAP = 12
 
 const OSS_CONTRIBUTIONS_GRAPHQL_QUERY = `
 query($login: String!) {
@@ -136,6 +139,11 @@ const RestRepoDetailSchema = z.object({
     .optional(),
 })
 
+function isIncludedRepo(nameWithOwner: string, owner: string, includeSet: Set<string>): boolean {
+  if (includeSet.size === 0) return true
+  return includeSet.has(nameWithOwner.toLowerCase()) || includeSet.has(owner.toLowerCase())
+}
+
 function isExcludedRepo(nameWithOwner: string, owner: string, excludeSet: Set<string>): boolean {
   if (excludeSet.size === 0) return false
   return excludeSet.has(nameWithOwner.toLowerCase()) || excludeSet.has(owner.toLowerCase())
@@ -161,8 +169,10 @@ async function fetchOssViaGraphQL(
   username: string,
   token: string,
   options: {
+    includeSet: Set<string>
     excludeSet: Set<string>
     sort: OssSortOption
+    maxRepos: number
     fetchImpl: typeof fetch
     timeoutMs: number
     apiBaseUrl: string
@@ -210,6 +220,7 @@ async function fetchOssViaGraphQL(
     if (!repo || repo.isPrivate) continue
     const owner = repo.owner.login
     if (owner.toLowerCase() === lowerUser) continue
+    if (!isIncludedRepo(repo.nameWithOwner, owner, options.includeSet)) continue
     if (isExcludedRepo(repo.nameWithOwner, owner, options.excludeSet)) continue
 
     totalMergedPRs += 1
@@ -239,7 +250,7 @@ async function fetchOssViaGraphQL(
     username: user.login,
     totalRepos: sorted.length,
     totalMergedPRs,
-    repos: sorted.slice(0, MAX_FEATURED_REPOS),
+    repos: sorted.slice(0, options.maxRepos),
     source: 'graphql',
   }
 }
@@ -261,6 +272,10 @@ export async function fetchOssContributionsViaRest(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const apiBaseUrl = (options.apiBaseUrl ?? DEFAULT_API_BASE).replace(/\/+$/, '')
   const sort = options.sort ?? 'stars'
+  const maxRepos = Math.max(1, options.maxRepos ?? MAX_FEATURED_REPOS)
+  const includeSet = new Set(
+    (options.include ?? []).map(e => e.trim().toLowerCase()).filter(Boolean)
+  )
   const excludeSet = new Set(
     (options.exclude ?? []).map(e => e.trim().toLowerCase()).filter(Boolean)
   )
@@ -296,6 +311,7 @@ export async function fetchOssContributionsViaRest(
     const name = match[2]!
     const nameWithOwner = `${owner}/${name}`
     if (owner.toLowerCase() === lowerUser) continue
+    if (!isIncludedRepo(nameWithOwner, owner, includeSet)) continue
     if (isExcludedRepo(nameWithOwner, owner, excludeSet)) continue
 
     totalMergedPRs += 1
@@ -308,9 +324,10 @@ export async function fetchOssContributionsViaRest(
     }
   }
 
+  const enrichLimit = Math.min(MAX_REST_ENRICH_CAP, Math.max(MAX_REST_ENRICH_REPOS, maxRepos))
   const candidates = [...countsByRepo.values()]
     .sort((a, b) => b.count - a.count)
-    .slice(0, MAX_REST_ENRICH_REPOS)
+    .slice(0, enrichLimit)
 
   const settled = await Promise.allSettled(
     candidates.map(async entry => {
@@ -365,7 +382,7 @@ export async function fetchOssContributionsViaRest(
     username,
     totalRepos: countsByRepo.size,
     totalMergedPRs,
-    repos: sorted.slice(0, MAX_FEATURED_REPOS),
+    repos: sorted.slice(0, maxRepos),
     source: 'rest',
   }
 }
@@ -387,6 +404,10 @@ export async function fetchOssContributions(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const apiBaseUrl = (options.apiBaseUrl ?? DEFAULT_API_BASE).replace(/\/+$/, '')
   const sort = options.sort ?? 'stars'
+  const maxRepos = Math.max(1, options.maxRepos ?? MAX_FEATURED_REPOS)
+  const includeSet = new Set(
+    (options.include ?? []).map(e => e.trim().toLowerCase()).filter(Boolean)
+  )
   const excludeSet = new Set(
     (options.exclude ?? []).map(e => e.trim().toLowerCase()).filter(Boolean)
   )
@@ -394,8 +415,10 @@ export async function fetchOssContributions(
   if (options.token && options.token.trim().length > 0) {
     try {
       return await fetchOssViaGraphQL(username, options.token.trim(), {
+        includeSet,
         excludeSet,
         sort,
+        maxRepos,
         fetchImpl,
         timeoutMs,
         apiBaseUrl,
@@ -406,8 +429,10 @@ export async function fetchOssContributions(
   }
 
   return fetchOssContributionsViaRest(username, {
+    include: options.include,
     exclude: options.exclude,
     sort,
+    maxRepos,
     fetchImpl,
     timeoutMs,
     apiBaseUrl,

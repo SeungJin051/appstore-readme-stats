@@ -128,15 +128,10 @@ export function BentoPreviewCanvas({
 
           {bentoGridRows.map(row => {
             const rowKey = row.map(card => card.id).join('+')
-            if (row.length === 1) {
+            if (isSingleNarrowCard && row.length === 1) {
               const card = row[0]!
               return (
-                <div
-                  key={rowKey}
-                  className={
-                    isSingleNarrowCard ? 'w-full max-w-[495px]' : 'w-full md:max-w-[428px]'
-                  }
-                >
+                <div key={rowKey} className="w-full max-w-[495px]">
                   <div
                     className="svg-stage w-full"
                     dangerouslySetInnerHTML={{ __html: card.svg }}
@@ -195,37 +190,37 @@ export function BentoPreviewCanvas({
           )}
         </div>
 
-        {/* Compact Canvas Footer Bar */}
-        <div className="px-4 sm:px-5 py-3 border-t border-black/[0.07] bg-white flex flex-wrap items-center justify-between gap-3">
-          {includeStoreCards && !hasAnyExplicitInput ? (
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="sample-preset-select"
-                className="text-[12px] font-medium text-[#6e6e73]"
-              >
-                {lang === 'ko' ? '스토어 예시' : 'Store Sample'}
-              </label>
-              <select
-                id="sample-preset-select"
-                value={activePresetId}
-                onChange={e => {
-                  const next = SAMPLE_PRESETS.find(p => p.id === e.target.value)
-                  if (next) onSelectSamplePreset(next)
-                }}
-                className="h-[30px] rounded-[8px] border border-black/[0.14] bg-[#fafafc] px-2.5 text-[12px] font-medium text-[#1d1d1f] outline-none cursor-pointer"
-              >
-                {SAMPLE_PRESETS.map(preset => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <span className="text-[12px] text-[#6e6e73]">{t.heroCaption}</span>
-          )}
+        {/* Compact Canvas Footer Bar (store-only preview controls) */}
+        {includeStoreCards && (
+          <div className="px-4 sm:px-5 py-3 border-t border-black/[0.07] bg-white flex flex-wrap items-center justify-between gap-3">
+            {!hasAnyExplicitInput ? (
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="sample-preset-select"
+                  className="text-[12px] font-medium text-[#6e6e73]"
+                >
+                  {lang === 'ko' ? '스토어 예시' : 'Store Sample'}
+                </label>
+                <select
+                  id="sample-preset-select"
+                  value={activePresetId}
+                  onChange={e => {
+                    const next = SAMPLE_PRESETS.find(p => p.id === e.target.value)
+                    if (next) onSelectSamplePreset(next)
+                  }}
+                  className="h-[30px] rounded-[8px] border border-black/[0.14] bg-[#fafafc] px-2.5 text-[12px] font-medium text-[#1d1d1f] outline-none cursor-pointer"
+                >
+                  {SAMPLE_PRESETS.map(preset => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div />
+            )}
 
-          {includeStoreCards && (
             <div className="flex items-center gap-2">
               <span className="text-[12px] text-[#6e6e73]">{t.coldStartTitle}</span>
               <IosSwitch
@@ -235,8 +230,8 @@ export function BentoPreviewCanvas({
                 onToggle={onToggleColdStart}
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {includeStoreCards && hasValidPlayIds && (
@@ -247,8 +242,8 @@ export function BentoPreviewCanvas({
       {hasCustomWebWithoutImage && (
         <p role="note" className="text-[12px] text-[#6e6e73] px-1">
           {lang === 'ko'
-            ? '무서버 미리보기 안내: 브라우저 CORS 제한으로 웹 사이트 OG 이미지/제목은 GitHub Action 첫 실행 시 자동 수집됩니다 (미리보기에서 바로 보려면 "URL :: 제목 :: 설명 :: 이미지URL" 형식을 입력하세요).'
-            : 'Zero-server preview: browsers block cross-origin HTML scraping, so live og:image, title, and description are auto-fetched by GitHub Actions on run (or append ":: Title :: Desc :: ImageURL" to preview immediately).'}
+            ? '브라우저 제한으로 일부 사이트 미리보기는 생략될 수 있으며, GitHub Actions 실행 시 실제 OG 제목·설명·이미지가 자동 반영됩니다.'
+            : 'Some site previews are skipped due to browser CORS limits — live OG titles, descriptions, and images are fetched automatically on GitHub Actions.'}
         </p>
       )}
     </div>

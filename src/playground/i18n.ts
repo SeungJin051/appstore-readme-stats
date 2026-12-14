@@ -140,6 +140,10 @@ export interface PlaygroundCopy {
   ossSortPrs: string
   ossTitleLabel: string
   ossTitlePlaceholder: string
+  ossPickerLabel: string
+  ossPickerReset: string
+  ossIncludeLabel: string
+  ossIncludePlaceholder: string
   ossExcludeLabel: string
   ossExcludePlaceholder: string
   stackCardTitle: string
@@ -375,6 +379,10 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     ossSortPrs: 'Most PRs',
     ossTitleLabel: 'Card Title',
     ossTitlePlaceholder: 'Open Source',
+    ossPickerLabel: 'Keep Only Selected Repos',
+    ossPickerReset: 'Show all',
+    ossIncludeLabel: 'Keep Only Repos',
+    ossIncludePlaceholder: 'facebook/react, vercel/next.js',
     ossExcludeLabel: 'Exclude Repos or Orgs',
     ossExcludePlaceholder: 'owner/repo, some-org',
     stackCardTitle: 'Tech Stack (Liquid Glass)',
@@ -612,6 +620,10 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     ossSortPrs: 'PR 많은 순',
     ossTitleLabel: '카드 제목',
     ossTitlePlaceholder: 'Open Source',
+    ossPickerLabel: '표시할 레포 선택 (원하는 것만 남기기)',
+    ossPickerReset: '전체 표시',
+    ossIncludeLabel: '표시할 레포만 지정',
+    ossIncludePlaceholder: 'facebook/react, vercel/next.js',
     ossExcludeLabel: '제외할 레포 또는 조직',
     ossExcludePlaceholder: 'owner/repo, some-org',
     stackCardTitle: '기술 스택',

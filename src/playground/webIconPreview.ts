@@ -183,18 +183,34 @@ export function useWebFaviconPreview(urls: string[]): Record<string, string> {
     const cleanups: Array<() => void> = []
 
     for (const origin of originsKey.split('|')) {
-      const candidate = `${origin}/apple-touch-icon.png`
+      let hostname: string
+      try {
+        hostname = new URL(origin).hostname
+      } catch {
+        continue
+      }
+      const primary = `${origin}/apple-touch-icon.png`
+      const googleFallback = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`
+
       const img = new Image()
       img.referrerPolicy = 'no-referrer'
+      let triedFallback = false
+
       img.onload = () => {
         if (cancelled) return
         if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          const loadedSrc = triedFallback ? googleFallback : primary
           setLoadedIcons(prev =>
-            prev[origin] === candidate ? prev : { ...prev, [origin]: candidate }
+            prev[origin] === loadedSrc ? prev : { ...prev, [origin]: loadedSrc }
           )
         }
       }
-      img.src = candidate
+      img.onerror = () => {
+        if (cancelled || triedFallback) return
+        triedFallback = true
+        img.src = googleFallback
+      }
+      img.src = primary
       cleanups.push(() => {
         img.onload = null
         img.onerror = null
@@ -217,6 +233,14 @@ export function useWebFaviconPreview(urls: string[]): Record<string, string> {
 export function useWebPreviewMetadata(urls: string[]): Record<string, LiveWebPreviewMeta> {
   const [metaMap, setMetaMap] = useState<Record<string, LiveWebPreviewMeta>>({})
   const requestedUrlsRef = useRef<Set<string>>(new Set())
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const fetchableUrls = useMemo(() => {
     const unique: string[] = []
@@ -244,21 +268,13 @@ export function useWebPreviewMetadata(urls: string[]): Record<string, LiveWebPre
     const newlyAdded = urlsKey.split('\n').filter(u => !requestedUrlsRef.current.has(u))
     if (newlyAdded.length === 0) return
 
-    let cancelled = false
-    const timer = window.setTimeout(() => {
-      for (const targetUrl of newlyAdded) {
-        requestedUrlsRef.current.add(targetUrl)
-        setMetaMap(prev => ({ ...prev, [targetUrl]: { status: 'loading' } }))
-        fetchLiveWebPreviewMeta(targetUrl).then(meta => {
-          if (cancelled) return
-          setMetaMap(prev => ({ ...prev, [targetUrl]: meta }))
-        })
-      }
-    }, 180)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
+    for (const targetUrl of newlyAdded) {
+      requestedUrlsRef.current.add(targetUrl)
+      setMetaMap(prev => ({ ...prev, [targetUrl]: { status: 'loading' } }))
+      fetchLiveWebPreviewMeta(targetUrl).then(meta => {
+        if (!mountedRef.current) return
+        setMetaMap(prev => ({ ...prev, [targetUrl]: meta }))
+      })
     }
   }, [urlsKey])
 
