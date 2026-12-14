@@ -174,12 +174,10 @@ function renderSingleAppSheet(
   const devBudget = Math.max(12, Math.min(20, 22 - rightTopWidth * 0.7))
 
   const displayAppName = escapeXml(truncateByVisualWidth(app.trackName, titleBudget))
-  const devLabel = title
-    ? truncateByVisualWidth(title, devBudget)
+  const devLabel = title?.trim()
+    ? truncateByVisualWidth(title.trim(), devBudget)
     : truncateByVisualWidth(
-        !hide.has('genre')
-          ? `${summary.developerName} · ${app.primaryGenreName}`
-          : summary.developerName,
+        !hide.has('genre') ? `${storeLabel} · ${app.primaryGenreName}` : storeLabel,
         devBudget
       )
 
@@ -310,15 +308,25 @@ function renderTwoAppSplit(
   const globalColdStart = summary.totalRatings < MIN_RATINGS_FOR_DISPLAY || hide.has('ratings')
 
   const storefronts = summary.countriesQueried.map(c => c.toUpperCase()).join(' · ')
-  const rightHeader = isUnified
-    ? !hide.has('since') && summary.sinceYear
-      ? `iOS · Android · Since ${summary.sinceYear}`
-      : storeLabel
-    : !hide.has('since') && summary.sinceYear
-      ? `${storeLabel} · Since ${summary.sinceYear}`
-      : `${storeLabel} · ${storefronts}`
+  const customTitle = title?.trim()
+  const rightHeader = customTitle
+    ? isUnified
+      ? !hide.has('since') && summary.sinceYear
+        ? `iOS · Android · Since ${summary.sinceYear}`
+        : storeLabel
+      : !hide.has('since') && summary.sinceYear
+        ? `${storeLabel} · Since ${summary.sinceYear}`
+        : `${storeLabel} · ${storefronts}`
+    : isUnified
+      ? !hide.has('since') && summary.sinceYear
+        ? `iOS · Android · Since ${summary.sinceYear}`
+        : 'iOS · Android'
+      : !hide.has('since') && summary.sinceYear
+        ? `Since ${summary.sinceYear} · ${storefronts}`
+        : storefronts
+  const defaultTitle = isUnified ? 'Mobile Apps' : storeLabel
   const headerBudget = Math.max(10, 26 - measureVisualWidth(rightHeader) * 0.78)
-  const headerTitle = escapeXml(truncateByVisualWidth(title ?? summary.developerName, headerBudget))
+  const headerTitle = escapeXml(truncateByVisualWidth(customTitle || defaultTitle, headerBudget))
 
   const columns = apps.map((app, idx) => {
     const colX = idx === 0 ? 24 : 264

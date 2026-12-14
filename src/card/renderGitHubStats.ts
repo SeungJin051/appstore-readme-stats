@@ -80,10 +80,10 @@ export function renderGitHubStatsCard(
   const isAuto = Boolean(darkTheme)
   const hide = new Set<GitHubHideOption>(options.hide ?? [])
 
-  const rawTitle = options.title?.trim() || stats.name || stats.username
+  const rawTitle = options.title?.trim() || 'GitHub'
   const rightCaption = stats.sinceYear
-    ? `@${stats.username} · Since ${stats.sinceYear}`
-    : `@${stats.username}`
+    ? `Since ${stats.sinceYear}`
+    : `${formatCompactNumber(stats.publicRepos)} ${stats.publicRepos === 1 ? 'Repo' : 'Repos'}`
   const captionUnits = measureVisualWidth(rightCaption)
   const titleMaxUnits = Math.max(10, Math.floor((CARD_WIDTH - 48 - captionUnits * 10.5) / 17))
   const displayTitle = truncateByVisualWidth(rawTitle, titleMaxUnits)
@@ -166,7 +166,7 @@ export function renderGitHubStatsCard(
 
   const styleSvg = isAuto ? buildAutoThemeStyle(theme, darkTheme) : ''
   const defsSvg = langClipDef ? `<defs>${langClipDef}</defs>` : ''
-  const ariaLabel = `${rawTitle} GitHub Stats`
+  const ariaLabel = `${rawTitle} Activity Stats`
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" role="img" aria-label="${escapeXml(ariaLabel)}">`,
@@ -174,7 +174,7 @@ export function renderGitHubStatsCard(
     styleSvg,
     defsSvg,
     renderCardShell(theme),
-    `<text class="as-muted" x="24" y="29" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">GitHub</text>`,
+    `<text class="as-muted" x="24" y="29" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">Activity</text>`,
     `<text class="as-title" x="24" y="54" fill="${escapeXml(theme.title)}" font-family="${FONT_DISPLAY}" font-size="20" font-weight="600" letter-spacing="-0.37">${escapeXml(displayTitle)}</text>`,
     `<text class="as-muted" x="${CARD_WIDTH - 24}" y="54" text-anchor="end" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="11.5" font-weight="400" letter-spacing="-0.08">${escapeXml(truncateByVisualWidth(rightCaption, 26))}</text>`,
     `<line class="as-line" x1="24" y1="68" x2="${CARD_WIDTH - 24}" y2="68" stroke="${escapeXml(theme.border)}" stroke-width="1"/>`,
