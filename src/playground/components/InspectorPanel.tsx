@@ -7,7 +7,13 @@ import {
   type OssSortOption,
 } from '@/services/github/schema'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
-import type { CardMode } from '@/services/unified/merger'
+import {
+  extractPairAppStoreId,
+  extractPairPlayPackageId,
+  parseAppPairs,
+  type AppPair,
+  type CardMode,
+} from '@/services/unified/merger'
 import {
   extractDisplayDomain,
   type WebProjectInputItem,
@@ -157,6 +163,8 @@ export interface InspectorPanelProps {
   cardMode: CardMode
   pairAppsInput: string
   pairAppsError: string | null
+  appStorePairOptions: Array<{ id: string; name: string }>
+  playStorePairOptions: Array<{ id: string; name: string }>
   showAppStoreSection: boolean
   displayedCountries: string[]
   effectiveCountries: string[]
@@ -188,12 +196,77 @@ export function InspectorPanel(props: InspectorPanelProps) {
   const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
   const [isDraggingMedia, setIsDraggingMedia] = useState(false)
   const [webUrlDraft, setWebUrlDraft] = useState('')
+  const [pairAppleDraft, setPairAppleDraft] = useState('')
+  const [pairPlayDraft, setPairPlayDraft] = useState('')
+  const [pairDraftError, setPairDraftError] = useState<string | null>(null)
   const mediaFileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const currentAppPairs: AppPair[] = (() => {
+    try {
+      return parseAppPairs(props.pairAppsInput)
+    } catch {
+      return []
+    }
+  })()
 
   function submitWebUrlDraft() {
     if (!webUrlDraft.trim()) return
     const ok = props.onAddWebUrls(webUrlDraft)
     if (ok) setWebUrlDraft('')
+  }
+
+  function submitAppPairDraft() {
+    const rawA = pairAppleDraft.trim()
+    const rawB = pairPlayDraft.trim()
+    let resolved: AppPair | null = null
+
+    if (rawA && !rawB) {
+      try {
+        const parsed = parseAppPairs(rawA)
+        if (parsed.length > 0) resolved = parsed[0]!
+      } catch {
+        // fall through to validation error
+      }
+    } else if (rawA && rawB) {
+      const aApple = extractPairAppStoreId(rawA)
+      const bPlay = extractPairPlayPackageId(rawB)
+      if (aApple && bPlay) {
+        resolved = { appStoreId: aApple, playAppId: bPlay }
+      } else {
+        const aPlay = extractPairPlayPackageId(rawA)
+        const bApple = extractPairAppStoreId(rawB)
+        if (aPlay && bApple) {
+          resolved = { appStoreId: bApple, playAppId: aPlay }
+        }
+      }
+    }
+
+    if (!resolved) {
+      setPairDraftError(
+        lang === 'ko'
+          ? 'App Store 앱 링크(https://apps.apple.com/.../id...)와 Google Play 앱 링크(https://play.google.com/store/apps/details?id=...)를 각각 입력해 주세요.'
+          : 'Paste one App Store app URL (https://apps.apple.com/.../id...) and one Google Play app URL (https://play.google.com/store/apps/details?id=...).'
+      )
+      return
+    }
+
+    const merged = [
+      ...currentAppPairs.filter(
+        p => p.appStoreId !== resolved!.appStoreId && p.playAppId !== resolved!.playAppId
+      ),
+      resolved,
+    ]
+    props.onChangePairAppsInput(merged.map(p => `${p.appStoreId}=${p.playAppId}`).join(', '))
+    setPairAppleDraft('')
+    setPairPlayDraft('')
+    setPairDraftError(null)
+  }
+
+  function removeAppPair(appStoreId: string, playAppId: string) {
+    const next = currentAppPairs.filter(
+      p => !(p.appStoreId === appStoreId && p.playAppId === playAppId)
+    )
+    props.onChangePairAppsInput(next.map(p => `${p.appStoreId}=${p.playAppId}`).join(', '))
   }
 
   return (
@@ -1196,26 +1269,120 @@ export function InspectorPanel(props: InspectorPanelProps) {
                   })}
                 </div>
                 {props.cardMode !== 'separate' && (
-                  <div>
-                    <label
-                      htmlFor="pair-apps"
-                      className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
-                    >
+                  <div className="space-y-2">
+                    <span className="block text-[12px] font-semibold text-[#1d1d1f]">
                       {t.pairAppsLabel}{' '}
                       <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
-                    </label>
-                    <input
-                      id="pair-apps"
-                      type="text"
-                      value={props.pairAppsInput}
-                      onChange={e => props.onChangePairAppsInput(e.target.value)}
-                      placeholder={t.pairAppsPlaceholder}
-                      className="apple-input h-[36px] px-3 font-mono text-[12px]"
-                    />
-                    {props.pairAppsError && (
-                      <p className="mt-1 text-[11.5px] text-[#b42318]">
-                        {t.invalidPairAppsWarning}
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      <input
+                        id="pair-apple-url"
+                        type="text"
+                        list="pair-appstore-options"
+                        value={pairAppleDraft}
+                        onChange={e => {
+                          setPairAppleDraft(e.target.value)
+                          if (pairDraftError) setPairDraftError(null)
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            submitAppPairDraft()
+                          }
+                        }}
+                        placeholder={
+                          lang === 'ko'
+                            ? 'App Store 링크 (https://apps.apple.com/.../id...)'
+                            : 'App Store URL (https://apps.apple.com/.../id...)'
+                        }
+                        className="apple-input h-[34px] px-3 font-mono text-[11.5px]"
+                      />
+                      {props.appStorePairOptions.length > 0 && (
+                        <datalist id="pair-appstore-options">
+                          {props.appStorePairOptions.map(app => (
+                            <option key={app.id} value={app.id}>
+                              {app.name}
+                            </option>
+                          ))}
+                        </datalist>
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="pair-play-url"
+                          type="text"
+                          list="pair-playstore-options"
+                          value={pairPlayDraft}
+                          onChange={e => {
+                            setPairPlayDraft(e.target.value)
+                            if (pairDraftError) setPairDraftError(null)
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              submitAppPairDraft()
+                            }
+                          }}
+                          placeholder={
+                            lang === 'ko'
+                              ? 'Google Play 링크 (https://play.google.com/...)'
+                              : 'Google Play URL (https://play.google.com/...)'
+                          }
+                          className="apple-input h-[34px] px-3 font-mono text-[11.5px] flex-1"
+                        />
+                        {props.playStorePairOptions.length > 0 && (
+                          <datalist id="pair-playstore-options">
+                            {props.playStorePairOptions.map(app => (
+                              <option key={app.id} value={app.id}>
+                                {app.name}
+                              </option>
+                            ))}
+                          </datalist>
+                        )}
+                        <button
+                          type="button"
+                          id="pair-apps-add-btn"
+                          disabled={!pairAppleDraft.trim()}
+                          onClick={submitAppPairDraft}
+                          className="btn-secondary-pill !h-[34px] !px-3 !text-[12px] shrink-0"
+                        >
+                          + {lang === 'ko' ? '연결' : 'Pair'}
+                        </button>
+                      </div>
+                    </div>
+                    {(pairDraftError || props.pairAppsError) && (
+                      <p className="text-[11.5px] text-[#b42318]">
+                        {pairDraftError ?? t.invalidPairAppsWarning}
                       </p>
+                    )}
+                    {currentAppPairs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {currentAppPairs.map(pair => {
+                          const iosName = props.appStorePairOptions.find(
+                            a => a.id === pair.appStoreId
+                          )?.name
+                          const leftLabel = iosName
+                            ? `${iosName} (${pair.appStoreId})`
+                            : pair.appStoreId
+                          return (
+                            <span
+                              key={`${pair.appStoreId}=${pair.playAppId}`}
+                              className="inline-flex items-center gap-1.5 rounded-[8px] border border-black/[0.1] bg-[#fafafc] px-2.5 py-1 text-[11px] text-[#1d1d1f] max-w-full"
+                            >
+                              <span className="truncate font-mono max-w-[230px]">
+                                {leftLabel} ↔ {pair.playAppId}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${pair.appStoreId} pair`}
+                                onClick={() => removeAppPair(pair.appStoreId, pair.playAppId)}
+                                className="text-[#6e6e73] hover:text-[#1d1d1f] text-[13px] leading-none bg-transparent border-0 cursor-pointer px-0.5"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          )
+                        })}
+                      </div>
                     )}
                   </div>
                 )}

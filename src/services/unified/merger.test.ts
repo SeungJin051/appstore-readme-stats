@@ -58,10 +58,29 @@ describe('parseAppPairs', () => {
     ])
   })
 
+  it('accepts full App Store & Google Play URLs with =, spaces, or reversed order', () => {
+    expect(
+      parseAppPairs(
+        [
+          'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684 = https://play.google.com/store/apps/details?id=com.anthropic.claude&hl=ko',
+          'https://play.google.com/store/apps/details?id=ai.perplexity.app.android https://apps.apple.com/kr/app/id1668000334',
+        ].join('\n')
+      )
+    ).toEqual([
+      { appStoreId: '6473753684', playAppId: 'com.anthropic.claude' },
+      { appStoreId: '1668000334', playAppId: 'ai.perplexity.app.android' },
+    ])
+  })
+
   it('rejects malformed or invalid pair entries', () => {
     expect(() => parseAppPairs('6473753684')).toThrow(/Invalid pair_apps/i)
     expect(() => parseAppPairs('12345=67890')).toThrow(/Invalid pair_apps/i)
     expect(() => parseAppPairs('com.a.b=com.c.d')).toThrow(/Invalid pair_apps/i)
+    expect(() =>
+      parseAppPairs(
+        'https://apps.apple.com/us/developer/id12345=https://play.google.com/store/apps/details?id=com.a.b'
+      )
+    ).toThrow(/Invalid pair_apps/i)
   })
 })
 
