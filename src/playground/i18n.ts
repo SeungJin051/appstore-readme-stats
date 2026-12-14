@@ -163,6 +163,16 @@ export interface PlaygroundCopy {
   webCardDesc: string
   webInputLabel: string
   webInputHint: string
+  webUrlPlaceholder: string
+  webAddBtn: string
+  webLoadingBadge: string
+  webLoadedBadge: string
+  webFallbackBadge: string
+  webCustomizeToggle: string
+  webOverrideTitle: string
+  webOverrideDesc: string
+  webOverrideImage: string
+  webMaxHint: string
   webLayoutLabel: string
   webLayoutCard: string
   webLayoutWide: string
@@ -377,16 +387,26 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     moduleWeb: 'Web OG Cards',
     webCardTitle: 'Web Projects (Apple OG Cards)',
     webCardDesc:
-      'Paste website URLs (1–4 lines). GitHub Actions auto-fetches OG preview image, title, description, and favicon into individual clickable Apple share cards.',
-    webInputLabel: 'Web Project URLs (1 per line: url :: Optional Title :: Optional Description)',
+      'Just paste a website or GitHub repo URL — title, description, OG image, and favicon are parsed automatically into clickable Apple share cards.',
+    webInputLabel: 'Add Website URL (up to 4)',
     webInputHint:
-      'Each URL generates its own clickable card (web-1, web-2…) so visitors jump straight to each live site.',
+      'Enter just the link (e.g. linear.app or github.com/owner/repo). GitHub Actions also scrapes live OG metadata on every run.',
+    webUrlPlaceholder: 'https://linear.app or github.com/owner/repo',
+    webAddBtn: 'Add',
+    webLoadingBadge: 'Parsing OG…',
+    webLoadedBadge: 'OG parsed',
+    webFallbackBadge: 'Fetched on Action run',
+    webCustomizeToggle: 'Customize title, description, or image (optional)',
+    webOverrideTitle: 'Custom title (leave empty for auto)',
+    webOverrideDesc: 'Custom description (leave empty for auto)',
+    webOverrideImage: 'Custom image URL (leave empty for auto)',
+    webMaxHint: 'Maximum 4 web project cards reached.',
     webLayoutLabel: 'Card Layout',
     webLayoutCard: 'Card (2-Col)',
     webLayoutWide: 'Wide (100%)',
     webPresetDual: '2-Column Sample',
     webPresetWide: 'Wide Showcase Sample',
-    webInvalidWarning: 'Enter public https:// website URLs (e.g. https://myapp.dev).',
+    webInvalidWarning: 'Enter a valid public website URL (e.g. https://linear.app).',
     emptyKitHint: 'Enable at least one card module above to preview and generate setup snippets.',
   },
   ko: {
@@ -589,16 +609,26 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     moduleWeb: '웹 프로젝트',
     webCardTitle: '웹 프로젝트 카드',
     webCardDesc:
-      '웹사이트 URL(1~4줄)을 입력하면 GitHub Action이 OG 이미지·파비콘·제목·설명을 자동 수집해 클릭 이동되는 Apple 링크 프리뷰 카드를 만듭니다.',
-    webInputLabel: '웹 프로젝트 URL (1줄당 1개: https://사이트 :: 제목(선택) :: 설명(선택))',
+      '서비스 링크나 GitHub 레포 URL만 넣으면 OG 썸네일·파비콘·제목·설명을 자동으로 불러와 클릭 이동되는 카드로 만들어집니다.',
+    webInputLabel: '서비스 링크 추가 (최대 4개)',
     webInputHint:
-      'URL마다 개별 카드(web-1, web-2…)가 생성되어 README에서 클릭 시 해당 사이트로 바로 이동합니다.',
+      'URL만 붙여넣고 추가하세요 (예: linear.app, github.com/owner/repo). GitHub Action 실행 시에도 최신 OG 정보를 자동 수집합니다.',
+    webUrlPlaceholder: 'https://linear.app 또는 github.com/owner/repo',
+    webAddBtn: '추가',
+    webLoadingBadge: 'OG 불러오는 중…',
+    webLoadedBadge: 'OG 자동 파싱됨',
+    webFallbackBadge: 'Action에서 수집',
+    webCustomizeToggle: '제목 · 설명 · 썸네일 직접 수정 (선택)',
+    webOverrideTitle: '제목 (비우면 자동 파싱)',
+    webOverrideDesc: '설명 (비우면 자동 파싱)',
+    webOverrideImage: '썸네일 이미지 URL (비우면 자동 파싱)',
+    webMaxHint: '웹 프로젝트 카드는 최대 4개까지 추가할 수 있습니다.',
     webLayoutLabel: '카드 형태',
     webLayoutCard: '2열 세로형',
     webLayoutWide: '전체 너비 (100%)',
-    webPresetDual: '2열 카드 예시',
-    webPresetWide: '와이드 가로형 예시',
-    webInvalidWarning: '공개 https:// 웹사이트 URL을 입력해 주세요 (예: https://myapp.dev).',
+    webPresetDual: '2열 예시 보기',
+    webPresetWide: '와이드 예시 보기',
+    webInvalidWarning: '올바른 공개 웹사이트 주소를 입력해 주세요 (예: https://linear.app).',
     emptyKitHint: '위에서 카드를 1개 이상 켜면 미리보기와 적용 코드가 생성됩니다.',
   },
 }
