@@ -3,9 +3,14 @@ import type { GitHubStatsSummary } from '@/services/github/fetcher'
 import { GITHUB_HIDE_OPTIONS, type GitHubHideOption } from '@/services/github/schema'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
 import { CARD_MODES, type CardMode } from '@/services/unified/merger'
-import type { WebProjectLayout } from '@/services/web/schema'
+import {
+  extractDisplayDomain,
+  type WebProjectInputItem,
+  type WebProjectLayout,
+} from '@/services/web/schema'
 import type { PlaygroundCopy, PlaygroundLang } from '../i18n'
 import type { GitHubQuickLinks } from '../snippets'
+import type { LiveWebPreviewMeta } from '../webIconPreview'
 import { IosSwitch } from './IosSwitch'
 
 export type ModuleTab = 'header' | 'github' | 'stack' | 'web' | 'media' | 'stores'
@@ -93,10 +98,14 @@ export interface InspectorPanelProps {
   onChangeStackSubtitle: (v: string) => void
 
   // Web Projects (OG Cards)
-  webProjectsInput: string
+  webItems: WebProjectInputItem[]
+  webPreviewMeta: Record<string, LiveWebPreviewMeta>
   webLayout: WebProjectLayout
-  webInvalid: boolean
-  onChangeWebProjectsInput: (v: string) => void
+  webAddError: string | null
+  onAddWebUrls: (raw: string) => boolean
+  onUpdateWebItem: (index: number, patch: Partial<WebProjectInputItem>) => void
+  onRemoveWebItem: (index: number) => void
+  onApplyWebPreset: (preset: 'dual' | 'wide') => void
   onChangeWebLayout: (layout: WebProjectLayout) => void
 
   // Photo / Carousel
@@ -157,7 +166,14 @@ export function InspectorPanel(props: InspectorPanelProps) {
   const { t, lang, activeTab, modules, onSelectTab } = props
   const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
   const [isDraggingMedia, setIsDraggingMedia] = useState(false)
+  const [webUrlDraft, setWebUrlDraft] = useState('')
   const mediaFileInputRef = useRef<HTMLInputElement | null>(null)
+
+  function submitWebUrlDraft() {
+    if (!webUrlDraft.trim()) return
+    const ok = props.onAddWebUrls(webUrlDraft)
+    if (ok) setWebUrlDraft('')
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -544,48 +560,175 @@ export function InspectorPanel(props: InspectorPanelProps) {
               <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.webCardTitle}</h3>
               <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.webCardDesc}</p>
             </div>
+
+            {/* URL-First Quick Add Bar (zero :: syntax!) */}
+            <div>
+              <label
+                htmlFor="web-url-input"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5"
+              >
+                {t.webInputLabel}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="web-url-input"
+                  type="text"
+                  value={webUrlDraft}
+                  onChange={e => setWebUrlDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      submitWebUrlDraft()
+                    }
+                  }}
+                  placeholder={t.webUrlPlaceholder}
+                  disabled={props.webItems.length >= 4}
+                  className="apple-input h-[38px] px-3 font-mono text-[12.5px] flex-1"
+                />
+                <button
+                  type="button"
+                  id="web-url-add-btn"
+                  disabled={props.webItems.length >= 4 || !webUrlDraft.trim()}
+                  onClick={submitWebUrlDraft}
+                  className="btn-primary-pill !h-[38px] !px-4 !text-[12.5px] shrink-0"
+                >
+                  + {t.webAddBtn}
+                </button>
+              </div>
+              {props.webAddError ? (
+                <p className="mt-1.5 text-[11.5px] text-[#b42318]">{props.webAddError}</p>
+              ) : (
+                <p className="mt-1.5 text-[11.5px] text-[#6e6e73]">
+                  {props.webItems.length >= 4 ? t.webMaxHint : t.webInputHint}
+                </p>
+              )}
+            </div>
+
+            {/* Added Web Project Cards List */}
+            {props.webItems.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {props.webItems.map((item, idx) => {
+                  const domain = extractDisplayDomain(item.url)
+                  const liveMeta = props.webPreviewMeta[item.url]
+                  const displayTitle = item.title?.trim() || liveMeta?.title || domain
+                  const previewThumb = item.image || liveMeta?.ogImageUrl || liveMeta?.faviconUrl
+                  const isSampleHost = domain === 'canvas.studio' || domain === 'pulse.metrics.dev'
+
+                  return (
+                    <div
+                      key={`${item.url}-${idx}`}
+                      className="rounded-[12px] border border-black/[0.09] bg-[#fafafc] p-3 flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {previewThumb ? (
+                            <img
+                              src={previewThumb}
+                              alt={domain}
+                              className="w-8 h-8 rounded-[8px] object-cover border border-black/[0.08] shrink-0 bg-white"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-[8px] border border-black/[0.08] bg-white flex items-center justify-center text-[12px] font-semibold text-[#0066cc] shrink-0">
+                              {domain.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-[12.5px] font-semibold text-[#1d1d1f] truncate">
+                              {displayTitle}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6e6e73]">
+                              <span className="font-mono truncate max-w-[165px]">{domain}</span>
+                              {!isSampleHost && liveMeta?.status === 'loading' && (
+                                <span className="text-[#0066cc] font-medium">
+                                  · {t.webLoadingBadge}
+                                </span>
+                              )}
+                              {!isSampleHost && liveMeta?.status === 'loaded' && (
+                                <span className="text-[#0066cc] font-medium">
+                                  · {t.webLoadedBadge}
+                                </span>
+                              )}
+                              {!isSampleHost && liveMeta?.status === 'fallback' && !item.image && (
+                                <span>· {t.webFallbackBadge}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${domain}`}
+                          onClick={() => props.onRemoveWebItem(idx)}
+                          className="text-[#6e6e73] hover:text-[#1d1d1f] text-[15px] leading-none px-1 py-0.5 cursor-pointer bg-transparent border-0 shrink-0"
+                        >
+                          ×
+                        </button>
+                      </div>
+
+                      <details className="border-t border-black/[0.06] pt-2 group">
+                        <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[11.5px] text-[#6e6e73] hover:text-[#1d1d1f]">
+                          <span>{t.webCustomizeToggle}</span>
+                          <span
+                            aria-hidden="true"
+                            className="text-[10px] transition-transform group-open:rotate-180"
+                          >
+                            ▾
+                          </span>
+                        </summary>
+                        <div className="mt-2 flex flex-col gap-2">
+                          <input
+                            type="text"
+                            value={item.title ?? ''}
+                            onChange={e =>
+                              props.onUpdateWebItem(idx, { title: e.target.value || undefined })
+                            }
+                            placeholder={liveMeta?.title || t.webOverrideTitle}
+                            className="apple-input h-[32px] px-2.5 text-[12px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={item.description ?? ''}
+                            onChange={e =>
+                              props.onUpdateWebItem(idx, {
+                                description: e.target.value || undefined,
+                              })
+                            }
+                            placeholder={liveMeta?.description || t.webOverrideDesc}
+                            className="apple-input h-[32px] px-2.5 text-[12px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={item.image ?? ''}
+                            onChange={e =>
+                              props.onUpdateWebItem(idx, { image: e.target.value || undefined })
+                            }
+                            placeholder={liveMeta?.ogImageUrl || t.webOverrideImage}
+                            className="apple-input h-[32px] px-2.5 font-mono text-[11.5px] bg-white"
+                          />
+                        </div>
+                      </details>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  props.onChangeWebProjectsInput(WEB_PRESETS.dual)
-                  props.onChangeWebLayout('card')
-                }}
+                onClick={() => props.onApplyWebPreset('dual')}
                 className="option-chip px-2.5 py-1 !text-[11.5px]"
               >
                 {t.webPresetDual}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  props.onChangeWebProjectsInput(WEB_PRESETS.wide)
-                  props.onChangeWebLayout('wide')
-                }}
+                onClick={() => props.onApplyWebPreset('wide')}
                 className="option-chip px-2.5 py-1 !text-[11.5px]"
               >
                 {t.webPresetWide}
               </button>
             </div>
-            <div>
-              <label
-                htmlFor="web-projects-input"
-                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
-              >
-                {t.webInputLabel}
-              </label>
-              <textarea
-                id="web-projects-input"
-                rows={4}
-                value={props.webProjectsInput}
-                onChange={e => props.onChangeWebProjectsInput(e.target.value)}
-                placeholder="https://linear.app"
-                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
-              />
-              <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.webInputHint}</p>
-              {props.webInvalid && (
-                <p className="mt-1 text-[11.5px] text-[#b42318]">{t.webInvalidWarning}</p>
-              )}
-            </div>
+
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
               <span className="text-[12px] font-semibold text-[#1d1d1f]">{t.webLayoutLabel}</span>
               <div className="apple-segmented">

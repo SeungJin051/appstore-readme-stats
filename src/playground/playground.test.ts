@@ -5,6 +5,12 @@ import { renderWebProjectCard } from '@/card/renderWebProjectCard'
 import { parseMediaItems } from '@/services/media/schema'
 import { buildLocalRepoPath } from './mediaUpload'
 import { generateWorkflowYaml } from './snippets'
+import {
+  fetchLiveWebPreviewMeta,
+  normalizeWebProjectUrl,
+  parseGitHubRepoUrl,
+  serializeWebProjectItems,
+} from './webIconPreview'
 
 const ROOT_DIR = path.resolve(__dirname, '../..')
 
@@ -38,6 +44,71 @@ describe('Apple Bento Studio regression guards', () => {
     expect(idx1).toBeGreaterThan(-1)
     expect(idx2).toBeGreaterThan(idx1)
     expect(idx3).toBeGreaterThan(idx2)
+  })
+
+  it('normalizes pasted web URLs and serializes URL-only items cleanly without :: noise', () => {
+    expect(normalizeWebProjectUrl('linear.app')).toBe('https://linear.app')
+    expect(normalizeWebProjectUrl('http://vercel.com/docs')).toBe('https://vercel.com/docs')
+    expect(normalizeWebProjectUrl('localhost:3000')).toBeNull()
+    expect(parseGitHubRepoUrl('https://github.com/SeungJin051/appstore-readme-stats')).toEqual({
+      owner: 'SeungJin051',
+      repo: 'appstore-readme-stats',
+    })
+    expect(serializeWebProjectItems([{ url: 'https://linear.app' }])).toBe('https://linear.app')
+    expect(
+      serializeWebProjectItems([
+        { url: 'https://linear.app', title: 'Linear', description: 'Issue tracker' },
+      ])
+    ).toBe('https://linear.app :: Linear :: Issue tracker')
+  })
+
+  it('fetches live Web OG preview metadata via GitHub REST API and Microlink with WebP guard', async () => {
+    const mockGhFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          full_name: 'SeungJin051/appstore-readme-stats',
+          description: 'Zero-server Apple Bento README Kit',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch
+
+    const ghMeta = await fetchLiveWebPreviewMeta(
+      'https://github.com/SeungJin051/appstore-readme-stats',
+      mockGhFetch
+    )
+    expect(ghMeta).toEqual({
+      status: 'loaded',
+      title: 'SeungJin051/appstore-readme-stats',
+      description: 'Zero-server Apple Bento README Kit',
+      siteName: 'GitHub',
+      ogImageUrl: 'https://opengraph.githubassets.com/1/SeungJin051/appstore-readme-stats',
+      faviconUrl: 'https://github.com/fluidicon.png',
+    })
+
+    const mockMicrolinkFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          status: 'success',
+          data: {
+            title: 'Linear – Plan and build products',
+            description: 'Purpose-built tool for planning and building products.',
+            publisher: 'Linear',
+            image: { url: 'https://linear.app/og.png' },
+            logo: { url: 'https://linear.app/icon.webp' }, // WebP must be skipped per Guardrail #2
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch
+
+    const webMeta = await fetchLiveWebPreviewMeta('https://linear.app', mockMicrolinkFetch)
+    expect(webMeta).toEqual({
+      status: 'loaded',
+      title: 'Linear – Plan and build products',
+      description: 'Purpose-built tool for planning and building products.',
+      siteName: 'Linear',
+      ogImageUrl: 'https://linear.app/og.png',
+      faviconUrl: undefined,
+    })
   })
 
   it('parses GitHub pasted Markdown and HTML image snippets in media_items', () => {

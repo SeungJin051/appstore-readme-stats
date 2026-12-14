@@ -54,7 +54,12 @@ import {
   type CardLinkTarget,
 } from './snippets'
 import { downloadSvgFile, processLocalImageFile } from './mediaUpload'
-import { useWebFaviconPreview } from './webIconPreview'
+import {
+  normalizeWebProjectUrl,
+  serializeWebProjectItems,
+  useWebFaviconPreview,
+  useWebPreviewMetadata,
+} from './webIconPreview'
 
 const SAMPLE_GITHUB_STATS: GitHubStatsSummary = {
   username: 'alexkim',
@@ -134,8 +139,11 @@ export function App() {
   const [mediaUploadError, setMediaUploadError] = useState<string | null>(null)
 
   // Web Projects (Apple OG Share Cards) fields
-  const [webProjectsInput, setWebProjectsInput] = useState<string>(WEB_PRESETS.dual)
+  const [webItems, setWebItems] = useState<WebProjectInputItem[]>(() =>
+    parseWebProjectItems(WEB_PRESETS.dual)
+  )
   const [webLayout, setWebLayout] = useState<WebProjectLayout>('card')
+  const [webAddError, setWebAddError] = useState<string | null>(null)
 
   // Store & Shared settings
   const [urlInput, setUrlInput] = useState('')
@@ -565,34 +573,37 @@ export function App() {
     )
   }, [includeMedia, resolvedMediaSlides, mediaLayout, mediaInterval, selectedTheme, backdrop])
 
-  const parsedWebState = useMemo<{ items: WebProjectInputItem[]; invalid: boolean }>(() => {
-    if (!webProjectsInput.trim()) return { items: [], invalid: false }
-    try {
-      return { items: parseWebProjectItems(webProjectsInput), invalid: false }
-    } catch {
-      return { items: [], invalid: true }
-    }
-  }, [webProjectsInput])
+  const webProjectsInput = useMemo(() => serializeWebProjectItems(webItems), [webItems])
 
   const webProjectUrls = useMemo(
-    () => (includeWebProjects ? parsedWebState.items.map(item => item.url) : []),
-    [includeWebProjects, parsedWebState.items]
+    () => (includeWebProjects ? webItems.map(item => item.url) : []),
+    [includeWebProjects, webItems]
   )
   const webFavicons = useWebFaviconPreview(webProjectUrls)
+  const webPreviewMeta = useWebPreviewMetadata(webProjectUrls)
 
   const hasCustomWebWithoutImage =
-    includeWebProjects && parsedWebState.items.some(item => !item.image)
+    includeWebProjects &&
+    webItems.some(item => !item.image && webPreviewMeta[item.url]?.status === 'fallback')
 
   const webPreviewCards = useMemo(() => {
-    if (!includeWebProjects || parsedWebState.items.length === 0) return []
-    return parsedWebState.items.map((item, idx) => {
+    if (!includeWebProjects || webItems.length === 0) return []
+    return webItems.map((item, idx) => {
       const domain = extractDisplayDomain(item.url)
+      const liveMeta = webPreviewMeta[item.url]
       let origin: string
       try {
         origin = new URL(item.url).origin
       } catch {
         origin = ''
       }
+      const fallbackDesc =
+        liveMeta?.status === 'loading'
+          ? lang === 'ko'
+            ? 'OG 메타데이터를 불러오는 중…'
+            : 'Fetching live Open Graph metadata…'
+          : 'Live OG title, description, preview image, and favicon are auto-fetched by GitHub Actions.'
+
       return {
         id: `web-${idx + 1}`,
         url: item.url,
@@ -600,12 +611,13 @@ export function App() {
           {
             url: item.url,
             domain,
-            title: item.title || domain,
-            description:
-              item.description ??
-              'Live OG title, description, preview image, and favicon are auto-fetched by GitHub Actions.',
-            ogImageUrl: item.image && /^https:\/\//i.test(item.image) ? item.image : undefined,
-            faviconUrl: origin ? webFavicons[origin] : undefined,
+            siteName: liveMeta?.siteName,
+            title: item.title || liveMeta?.title || domain,
+            description: item.description ?? liveMeta?.description ?? fallbackDesc,
+            ogImageUrl:
+              (item.image && /^https:\/\//i.test(item.image) ? item.image : undefined) ??
+              liveMeta?.ogImageUrl,
+            faviconUrl: liveMeta?.faviconUrl ?? (origin ? webFavicons[origin] : undefined),
             layout: webLayout,
           },
           {
@@ -616,7 +628,16 @@ export function App() {
         ),
       }
     })
-  }, [includeWebProjects, parsedWebState.items, webFavicons, webLayout, selectedTheme, backdrop])
+  }, [
+    includeWebProjects,
+    webItems,
+    webPreviewMeta,
+    webFavicons,
+    webLayout,
+    selectedTheme,
+    backdrop,
+    lang,
+  ])
 
   const showUnifiedCard =
     includeStoreCards &&
@@ -1011,6 +1032,56 @@ export function App() {
     showToast(`${filename} ${lang === 'ko' ? '다운로드됨' : 'downloaded'}`)
   }
 
+  function handleAddWebUrls(raw: string): boolean {
+    const tokens = raw
+      .split(/[\r\n,\s]+/)
+      .map(s => s.trim())
+      .filter(Boolean)
+    const normalized = tokens.map(normalizeWebProjectUrl).filter((u): u is string => Boolean(u))
+
+    if (normalized.length === 0) {
+      setWebAddError(t.webInvalidWarning)
+      return false
+    }
+
+    setWebAddError(null)
+    setWebItems(prev => {
+      const isOnlySamples =
+        prev.length > 0 &&
+        prev.every(item => {
+          const domain = extractDisplayDomain(item.url)
+          return domain === 'canvas.studio' || domain === 'pulse.metrics.dev'
+        })
+      const base = isOnlySamples ? [] : [...prev]
+      const seen = new Set(base.map(item => item.url))
+      for (const url of normalized) {
+        if (base.length >= 4) break
+        if (!seen.has(url)) {
+          seen.add(url)
+          base.push({ url })
+        }
+      }
+      return base
+    })
+    setIncludeWebProjects(true)
+    setActiveTab('web')
+    return true
+  }
+
+  function handleUpdateWebItem(index: number, patch: Partial<WebProjectInputItem>) {
+    setWebItems(prev => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)))
+  }
+
+  function handleRemoveWebItem(index: number) {
+    setWebItems(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function handleApplyWebPreset(preset: 'dual' | 'wide') {
+    setWebAddError(null)
+    setWebItems(parseWebProjectItems(WEB_PRESETS[preset]))
+    setWebLayout(preset === 'wide' ? 'wide' : 'card')
+  }
+
   function handleJumpToSetup() {
     document.getElementById('install')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -1162,10 +1233,14 @@ export function App() {
               onChangeTechStackInput={setTechStackInput}
               onChangeStackTitle={setStackTitle}
               onChangeStackSubtitle={setStackSubtitle}
-              webProjectsInput={webProjectsInput}
+              webItems={webItems}
+              webPreviewMeta={webPreviewMeta}
               webLayout={webLayout}
-              webInvalid={parsedWebState.invalid}
-              onChangeWebProjectsInput={setWebProjectsInput}
+              webAddError={webAddError}
+              onAddWebUrls={handleAddWebUrls}
+              onUpdateWebItem={handleUpdateWebItem}
+              onRemoveWebItem={handleRemoveWebItem}
+              onApplyWebPreset={handleApplyWebPreset}
               onChangeWebLayout={setWebLayout}
               mediaItemsInput={mediaItemsInput}
               mediaLayout={mediaLayout}
