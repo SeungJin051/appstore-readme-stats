@@ -4,6 +4,16 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-14
+
+### Fixed
+
+- **Prevent 2-Column Wrapping on GitHub Profile READMEs**: Switched generated README card widths from fixed `width="430"` / `width="868"` to responsive `width="49%"` / `width="99%"` (with consistent `<p align="left">`) so side-by-side cards stay on one row inside GitHub's ~846px Profile README container as well as narrower viewports.
+
+### Removed
+
+- **Photo & Carousel (`media`) Module**: Removed `media_items`, `media_title`, `media_layout`, `media_interval`, `renderMediaCard`, and the Web Builder photo uploader so users rely on GitHub README's native image embedding while keeping the kit focused on 6 core developer modules (`header`, `github`, `oss`, `stack`, `web`, `stores`).
+
 ## [1.4.1] - 2026-12-14
 
 ### Changed
