@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/logo.svg" width="72" alt="App Store Readme Stats" />
   <h1>App Store Readme Stats</h1>
-  <p>GitHub Actions 기반 무서버 애플 감성 README 키트 — App Store·Google Play 카드, GitHub Stats, 리퀴드 글래스 기술 스택, 웹 프로젝트 OG 공유카드, 사진/캐러셀까지.</p>
+  <p>GitHub Actions 기반 무서버 애플 감성 README 키트 — App Store·Google Play 카드, GitHub Stats, 오픈소스 기여, 리퀴드 글래스 기술 스택, 웹 프로젝트 OG 공유카드까지.</p>
 </div>
 
 <!-- prettier-ignore -->
@@ -38,7 +38,7 @@
   <sub>포트폴리오 Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · 양대 마켓 통합 (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
-외부 호스팅 서버 없이 본인 레포의 GitHub Actions에서 100% **무서버**로 동작하며, 정적 SVG 카드(`header`, `github`, `stack`, `web-1..4`, `media`, `appstore`, `playstore`, `mobile`)를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 서버 `503` 중단, `.p8` 키, Play Console 인증이 전혀 필요 없습니다.
+외부 호스팅 서버 없이 본인 레포의 GitHub Actions에서 100% **무서버**로 동작하며, 정적 SVG 카드(`header`, `github`, `oss`, `stack`, `web-1..4`, `appstore`, `playstore`, `mobile`)를 전용 브랜치(`appstore-stats`)에 자동 커밋합니다. 서버 `503` 중단, `.p8` 키, Play Console 인증이 전혀 필요 없습니다.
 
 ## Apple Bento README 키트
 
@@ -54,16 +54,13 @@
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
-  <br />
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-media-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-media-light.svg" /><img width="868" alt="Apple-style Photo and CSS Carousel Card" src="./assets/demo-media-light.svg" /></picture></a>
 </p>
 
-- **프로필 헤더 (`header-{theme}.svg`, `868×136`)**: 2열 카드(`430px × 2`) 위에 딱 맞는 애플 에디토리얼 배너(선택적 Base64 스쿼클 GitHub 아바타 지원).
+- **프로필 헤더 (`header-{theme}.svg`, `868×136`)**: 2열 Bento 카드 위에 딱 맞는 애플 에디토리얼 배너(선택적 Base64 스쿼클 GitHub 아바타 지원).
 - **무서버 GitHub Stats (`github-{theme}.svg`, `495×195`)**: GitHub GraphQL(+ REST 폴백) 기반 통계 카드 — 외부 서버 중단(`503`)이나 공용 API 한도 걱정 없음.
 - **오픈소스 기여 (`oss-{theme}.svg`, `495×195`)**: 내 레포를 제외하고 내가 PR을 머지한 외부 오픈소스 프로젝트 TOP 4를 Base64 스쿼클 오너 아바타·스타 수·기여 PR 수와 함께 자동 표시(`oss_contributions: 'true'`).
 - **리퀴드 글래스 기술 스택 (`stack-{theme}.svg`, `495×195`)**: 실제 스택 브랜드 컬러 + 인라인 SVG 로고가 들어간 애플 리퀴드 글래스 뱃지(그룹형/플랫형).
 - **웹 프로젝트 OG 공유카드 (`web-1..4-{theme}.svg`)**: 웹사이트 URL만 넣으면 `og:image`, 파비콘, 제목, 설명을 자동 수집해 각각 클릭 이동되는 Apple 링크 프리뷰 카드로 생성 — 세로형 `card`(`495×346`) · 가로형 100% `wide`(`868×248`), OG 이미지 없는 사이트는 컴팩트 타일(`868×148` / `495×226`)로 자동 폴백.
-- **단독 사진 & 순수 CSS 캐러셀 (`media-{theme}.svg`)**: 1장이면 단독 사진 카드(`card` `495×310` 또는 100% `wide` `868×380`), 2~4장이면 사진 아래 설명이 함께 전환되는 순수 CSS 캐러셀.
 
 ## 데모 및 테마
 
@@ -119,8 +116,8 @@ OS와 GitHub 테마 설정을 다르게 쓰는 경우 워크플로에 `themes: '
 <!-- prettier-ignore -->
 ```html
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
 </p>
 ```
 
@@ -193,8 +190,8 @@ ID 확인 방법:
 <!-- prettier-ignore -->
 ```html
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
 </p>
 ```
 
@@ -240,10 +237,6 @@ ID 확인 방법:
 | `stack_subtitle`         | 자동                                 | 기술 스택 카드 우측 서브타이틀                                                                                                    |
 | `web_projects`           | `''`                                 | 웹 프로젝트 URL 1~4줄(`\|` 구분 가능) → 개별 클릭되는 Apple OG 카드(`web-1..4-{theme}.svg`), `url :: 제목 :: 설명 :: 이미지` 지원 |
 | `web_layout`             | `card`                               | 웹 프로젝트 OG 레이아웃: `card`(`495×346` 세로형 2열) 또는 `wide`(`868×248` 가로형 100%, OG 없으면 컴팩트 자동 폴백)              |
-| `media_items`            | `''`                                 | 사진/캐러셀 1~4줄(`url_또는_경로 :: 제목 :: 설명`) → 1장은 단독 사진, 2~4장은 순수 CSS 캐러셀(`media-{theme}.svg`)                |
-| `media_title`            | `''`                                 | 사진/캐러셀 카드 접근성 타이틀                                                                                                    |
-| `media_layout`           | `card`                               | 사진/캐러셀 너비: `card`(`495×310`, 2열) 또는 `wide`(`868×380`, 전체 너비 100%)                                                   |
-| `media_interval`         | `4`                                  | 2~4장 캐러셀 슬라이드 전환 간격(초, `2`–`15`)                                                                                     |
 | `themes`                 | `auto`                               | 생성할 테마 (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`)                        |
 | `title`                  | 자동                                 | 스토어 카드 상단 타이틀 지정                                                                                                      |
 | `hide`                   | `''`                                 | 숨길 스토어 지표: `ratings`, `reviews`, `genre`, `since`                                                                          |
@@ -253,9 +246,9 @@ ID 확인 방법:
 | `token`                  | `${{ github.token }}`                | `contents: write` 권한 토큰 (GitHub GraphQL 통계 조회에도 사용)                                                                   |
 | `fallback_on_error`      | `false`                              | `true`면 조회 실패 시 잡 실패 대신 상태 SVG 생성                                                                                  |
 
-모듈 입력(`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, `web_projects`, `media_items`) 중 최소 1개 이상 넣으면 필요한 카드만 조합해 한 번에 생성합니다.
+모듈 입력(`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, `web_projects`) 중 최소 1개 이상 넣으면 필요한 카드만 조합해 한 번에 생성합니다.
 
-후속 스텝에서 사용할 수 있는 출력(Outputs): `files`(생성된 SVG 경로 목록, 줄바꿈 구분), `generated_cards`(생성된 카드 모듈 목록, 예: `header,github,stack,web,media,appstore`), `app_count`(총 집계 앱 수 — `unified` 모드에서는 중복 제거된 수), `play_app_count`(Google Play 집계 앱 수), `unified_app_count`(`unified`/`both` 모드에서 중복 제거된 크로스플랫폼 앱 수).
+후속 스텝에서 사용할 수 있는 출력(Outputs): `files`(생성된 SVG 경로 목록, 줄바꿈 구분), `generated_cards`(생성된 카드 모듈 목록, 예: `header,github,oss,stack,web,appstore`), `app_count`(총 집계 앱 수 — `unified` 모드에서는 중복 제거된 수), `play_app_count`(Google Play 집계 앱 수), `unified_app_count`(`unified`/`both` 모드에서 중복 제거된 크로스플랫폼 앱 수).
 
 <details>
 <summary>워크플로 예시 더 보기</summary>

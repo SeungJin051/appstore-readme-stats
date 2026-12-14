@@ -157,24 +157,6 @@ export interface PlaygroundCopy {
   stackPresetMobile: string
   stackPresetWeb: string
   stackPresetBackend: string
-  moduleMedia: string
-  mediaCardTitle: string
-  mediaCardDesc: string
-  mediaInputLabel: string
-  mediaInputHint: string
-  mediaLayoutLabel: string
-  mediaLayoutCard: string
-  mediaLayoutWide: string
-  mediaIntervalLabel: string
-  mediaPresetSingle: string
-  mediaPresetCarousel: string
-  mediaInvalidWarning: string
-  mediaDropTitle: string
-  mediaDropSubtitle: string
-  mediaProcessing: string
-  mediaDownloadSvg: string
-  mediaDownloadHint: string
-  mediaUploadRepoLink: string
   moduleWeb: string
   webCardTitle: string
   webCardDesc: string
@@ -397,29 +379,6 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     stackPresetMobile: 'Mobile + Full-Stack',
     stackPresetWeb: 'Frontend / Full-Stack',
     stackPresetBackend: 'Backend / AI',
-    moduleMedia: 'Photo & Media',
-    mediaCardTitle: 'Photo & Carousel',
-    mediaCardDesc:
-      'Drop 1 local photo for a calm standalone card, or 2–4 photos for a pure-CSS README carousel with captions underneath.',
-    mediaInputLabel: 'Or paste image URLs / GitHub pasted markdown (1 per line)',
-    mediaInputHint:
-      'Accepts https:// URLs, GitHub pasted ![image](https://...) markdown, or repo paths like assets/desk.jpg.',
-    mediaLayoutLabel: 'Card Width',
-    mediaLayoutCard: 'Card (2-Col)',
-    mediaLayoutWide: 'Full Width (100%)',
-    mediaIntervalLabel: 'Slide interval (sec)',
-    mediaPresetSingle: 'Single Photo',
-    mediaPresetCarousel: '3-Slide Carousel',
-    mediaInvalidWarning:
-      'Use https:// URLs, GitHub pasted image markdown, or relative .png/.jpg paths (e.g. assets/photo.jpg).',
-    mediaDropTitle: 'Drop photos here or click to browse',
-    mediaDropSubtitle:
-      '1–4 photos (PNG, JPG, WebP) · Compressed locally in your browser (never uploaded)',
-    mediaProcessing: 'Optimizing photo locally…',
-    mediaDownloadSvg: 'Download Standalone SVG',
-    mediaDownloadHint:
-      'Already contains your photos as Base64 — commit directly to your repo with zero URLs or Action needed, or upload photos to assets/ for Action automation.',
-    mediaUploadRepoLink: 'Upload photos to repo ↗',
     moduleWeb: 'Web OG Cards',
     webCardTitle: 'Web Projects (Apple OG Cards)',
     webCardDesc:
@@ -638,29 +597,6 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     stackPresetMobile: '모바일 + 풀스택',
     stackPresetWeb: '프론트 / 풀스택',
     stackPresetBackend: '백엔드 / AI',
-    moduleMedia: '사진 · 캐러셀',
-    mediaCardTitle: '사진 · 캐러셀',
-    mediaCardDesc:
-      '사진 1장은 차분한 단독 카드로, 2~4장을 올리면 설명이 함께 전환되는 순수 CSS 캐러셀 카드로 만들어집니다.',
-    mediaInputLabel: '또는 이미지 URL / GitHub 붙여넣기 문법 직접 입력 (1줄당 1장)',
-    mediaInputHint:
-      'https:// URL, GitHub에서 드래그해 나온 ![image](https://...) 문법, 레포 경로(assets/desk.jpg)를 모두 지원합니다.',
-    mediaLayoutLabel: '카드 너비',
-    mediaLayoutCard: '2열 카드',
-    mediaLayoutWide: '전체 너비 (100%)',
-    mediaIntervalLabel: '슬라이드 전환 간격(초)',
-    mediaPresetSingle: '단독 사진 예시',
-    mediaPresetCarousel: '3장 캐러셀 예시',
-    mediaInvalidWarning:
-      'https:// URL, GitHub 이미지 마크다운, 또는 레포 상대경로(.png/.jpg)를 입력해 주세요.',
-    mediaDropTitle: '내 사진을 여기에 끌어놓거나 클릭해서 선택',
-    mediaDropSubtitle:
-      '최대 4장 (PNG, JPG, WebP) · 브라우저 안에서만 압축되며 서버로 전송되지 않습니다',
-    mediaProcessing: '사진을 최적화하는 중…',
-    mediaDownloadSvg: '완성된 SVG 바로 다운로드',
-    mediaDownloadHint:
-      '사진이 Base64로 포함된 완성 SVG입니다. URL이나 Action 없이 바로 레포에 올려 쓰거나, Action 자동화를 원하면 아래 버튼으로 assets/ 폴더에 사진을 올려두세요.',
-    mediaUploadRepoLink: '레포에 사진 올리기 ↗',
     moduleWeb: '웹 프로젝트',
     webCardTitle: '웹 프로젝트 카드',
     webCardDesc:

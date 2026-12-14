@@ -2,9 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { renderWebProjectCard } from '@/card/renderWebProjectCard'
-import { parseMediaItems } from '@/services/media/schema'
-import { buildLocalRepoPath } from './mediaUpload'
-import { generateWorkflowYaml } from './snippets'
 import {
   fetchLiveWebPreviewMeta,
   normalizeWebProjectUrl,
@@ -111,72 +108,6 @@ describe('Apple Bento Studio regression guards', () => {
     })
   })
 
-  it('parses GitHub pasted Markdown and HTML image snippets in media_items', () => {
-    const slides = parseMediaItems(
-      [
-        '![Desk Setup](https://github.com/user-attachments/assets/abc-123.png)',
-        '<img width="800" alt="Studio" src="https://github.com/user-attachments/assets/def-456.jpg" /> :: Custom Title :: Caption text',
-        'assets/my-photo.jpg :: Local Photo :: Served from repo',
-      ].join('\n')
-    )
-    expect(slides).toHaveLength(3)
-    expect(slides[0]).toEqual({
-      src: 'https://github.com/user-attachments/assets/abc-123.png',
-      title: 'Desk Setup',
-      description: undefined,
-    })
-    expect(slides[1]).toEqual({
-      src: 'https://github.com/user-attachments/assets/def-456.jpg',
-      title: 'Custom Title',
-      description: 'Caption text',
-    })
-    expect(slides[2]).toEqual({
-      src: 'assets/my-photo.jpg',
-      title: 'Local Photo',
-      description: 'Served from repo',
-    })
-  })
-
-  it('automatically adds actions/checkout@v4 when media_items uses local repository paths', () => {
-    const yaml = generateWorkflowYaml({
-      githubUsername: 'octocat',
-      includeStoreCards: false,
-      includeMedia: true,
-      mediaItems: 'assets/desk.jpg :: Workspace :: Late night coding',
-      apps: [],
-      countries: ['us'],
-      themes: ['auto'],
-      hide: [],
-      targetBranch: 'appstore-stats',
-    })
-    expect(yaml).toContain('uses: actions/checkout@v4')
-    expect(yaml).toContain("- 'assets/**'")
-
-    const remoteYaml = generateWorkflowYaml({
-      githubUsername: 'octocat',
-      includeStoreCards: false,
-      includeMedia: true,
-      mediaItems: 'https://example.com/photo.jpg :: Workspace',
-      apps: [],
-      countries: ['us'],
-      themes: ['auto'],
-      hide: [],
-      targetBranch: 'appstore-stats',
-    })
-    expect(remoteYaml).not.toContain('uses: actions/checkout@v4')
-  })
-
-  it('builds safe ASCII repo paths while preserving friendly Unicode titles for dropped photos', () => {
-    expect(buildLocalRepoPath('My_Desk_Setup.PNG', 0)).toEqual({
-      repoPath: 'assets/my-desk-setup.jpg',
-      title: 'My Desk Setup',
-    })
-    expect(buildLocalRepoPath('내 책상 사진.png', 1)).toEqual({
-      repoPath: 'assets/photo-2.jpg',
-      title: '내 책상 사진',
-    })
-  })
-
   it('wraps long Web OG titles/descriptions cleanly and enforces external-icon guardrails', () => {
     const longInput = {
       url: 'https://canvas.studio/docs/spatial-canvas-engine',
@@ -219,8 +150,6 @@ describe('Apple Bento Studio regression guards', () => {
       .readdirSync(assetsDir)
       .filter(name => name.startsWith('demo-') && name.endsWith('.svg'))
 
-    expect(demoSvgs).toContain('demo-media-light.svg')
-    expect(demoSvgs).toContain('demo-media-dark.svg')
     expect(demoSvgs).toContain('demo-web-wide-light.svg')
     expect(demoSvgs).toContain('demo-web-wide-dark.svg')
 

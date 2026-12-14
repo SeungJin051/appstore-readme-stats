@@ -3,7 +3,6 @@ import path from 'node:path'
 import { renderCard } from '@/card/renderCard'
 import { renderErrorCard } from '@/card/renderErrorCard'
 import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
-import { renderMediaCard } from '@/card/renderMediaCard'
 import { renderOssContributionsCard } from '@/card/renderOssContributions'
 import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
 import { renderTechStackCard } from '@/card/renderTechStack'
@@ -16,7 +15,6 @@ import {
 import { fetchGitHubStats, type GitHubStatsSummary } from '@/services/github/fetcher'
 import { fetchIconAsDataUri, inlineTopAppIcons } from '@/services/iconFetcher'
 import { fetchPortfolioSummary } from '@/services/itunes/aggregator'
-import { inlineMediaSlideImages } from '@/services/media/loader'
 import { fetchPlayPortfolioSummary } from '@/services/playstore/fetcher'
 import {
   buildTechStackData,
@@ -430,29 +428,6 @@ function generateTechStackAssets(config: ActionConfig): GeneratedSvgAsset[] {
   }))
 }
 
-async function generateMediaAssets(
-  config: ActionConfig,
-  fetchImpl: typeof fetch
-): Promise<GeneratedSvgAsset[]> {
-  if (config.mediaSlides.length === 0) {
-    return []
-  }
-
-  const slidesWithImages = await inlineMediaSlideImages(config.mediaSlides, { fetchImpl })
-  return config.themes.map(theme => ({
-    filename: `media-${theme}.svg`,
-    content: renderMediaCard(
-      {
-        title: config.mediaTitle,
-        layout: config.mediaLayout,
-        intervalSec: config.mediaInterval,
-        slides: slidesWithImages,
-      },
-      { theme, allowExternalIcons: false }
-    ),
-  }))
-}
-
 async function generateWebProjectAssets(
   config: ActionConfig,
   fetchImpl: typeof fetch
@@ -495,7 +470,6 @@ export async function runCardGeneration(
   const hasGitHub = Boolean(config.githubUsername)
   const hasHeader = hasProfileHeaderInput(config)
   const hasTechStack = Boolean(buildTechStackData(config))
-  const hasMedia = config.mediaSlides.length > 0
   const hasWeb = config.webProjects.length > 0
 
   const wantsUnified = config.cardMode === 'unified' || config.cardMode === 'both'
@@ -550,14 +524,6 @@ export async function runCardGeneration(
     assets.push(...stackAssets)
     if (stackAssets.length > 0) {
       generatedCards.push('stack')
-    }
-  }
-
-  if (hasMedia) {
-    const mediaAssets = await generateMediaAssets(config, fetchImpl)
-    assets.push(...mediaAssets)
-    if (mediaAssets.length > 0) {
-      generatedCards.push('media')
     }
   }
 

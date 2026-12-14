@@ -123,22 +123,6 @@ inputs:
     description: 'Optional right-aligned subtitle for the Tech Stack card (defaults to technology count)'
     required: false
     default: ''
-  media_items:
-    description: 'Photo or CSS Carousel slides (1-4 lines or " | " separated): "url_or_path :: Optional Title :: Description underneath photo"'
-    required: false
-    default: ''
-  media_title:
-    description: 'Optional accessible title for the Photo / Carousel card (media-{theme}.svg)'
-    required: false
-    default: ''
-  media_layout:
-    description: 'Width mode for the Photo / Carousel card: card (495x310, 2-column Bento) or wide (868x380, full 100% width)'
-    required: false
-    default: 'card'
-  media_interval:
-    description: 'Seconds per slide when 2-4 media_items are provided for CSS auto-carousel (2-15, default 4)'
-    required: false
-    default: '4'
   web_projects:
     description: 'Web project URLs (1-4 lines or " | " separated) for Apple-style OG share cards (web-1-{theme}.svg ...): "https://example.com" or "https://example.com :: Title :: Description :: Optional OG image"'
     required: false
@@ -160,7 +144,7 @@ inputs:
     required: false
     default: ''
   output_dir:
-    description: 'Local directory where generated SVG cards (header/github/oss/stack/web-1..4/media/appstore/playstore/mobile) are written'
+    description: 'Local directory where generated SVG cards (header/github/oss/stack/web-1..4/appstore/playstore/mobile) are written'
     required: false
     default: 'dist/appstore-stats'
   target_branch:
@@ -184,7 +168,7 @@ outputs:
   files:
     description: 'Newline-separated list of generated SVG file paths'
   generated_cards:
-    description: 'Comma-separated list of card modules generated in this run (header, github, oss, stack, web, media, appstore, playstore, mobile)'
+    description: 'Comma-separated list of card modules generated in this run (header, github, oss, stack, web, appstore, playstore, mobile)'
   app_count:
     description: 'Total number of unique apps aggregated across enabled stores (deduplicated count in unified mode)'
   play_app_count:

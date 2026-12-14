@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/logo.svg" width="72" alt="App Store Readme Stats" />
   <h1>App Store Readme Stats</h1>
-  <p>Zero-server Apple-styled GitHub README Kit — App Store &amp; Google Play cards, GitHub Stats, Liquid Glass Tech Stack, Web Project OG cards, and Photo/Carousel via GitHub Actions.</p>
+  <p>Zero-server Apple-styled GitHub README Kit — App Store &amp; Google Play cards, GitHub Stats, Open Source Contributions, Liquid Glass Tech Stack, and Web Project OG cards via GitHub Actions.</p>
 </div>
 
 <!-- prettier-ignore -->
@@ -38,7 +38,7 @@
   <sub>Portfolio Dock (<code>artist_id: 281956209</code>): <a href="https://apps.apple.com/us/developer/id281956209">Google</a> · Unified Cross-Platform (<code>card_mode: unified</code>): <a href="https://apps.apple.com/us/app/id6473753684">Claude iOS</a> + <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude">Android</a></sub>
 </p>
 
-Runs 100% **zero-server** inside your own repository's GitHub Actions — committing static SVG cards (`header`, `github`, `stack`, `web-1..4`, `media`, `appstore`, `playstore`, `mobile`) to a dedicated branch (`appstore-stats`). No hosted backend, no `503` downtime, no `.p8` key, no Play Console credentials.
+Runs 100% **zero-server** inside your own repository's GitHub Actions — committing static SVG cards (`header`, `github`, `oss`, `stack`, `web-1..4`, `appstore`, `playstore`, `mobile`) to a dedicated branch (`appstore-stats`). No hosted backend, no `503` downtime, no `.p8` key, no Play Console credentials.
 
 ## Apple Bento README Kit
 
@@ -54,16 +54,13 @@ Built for **all developers** — mix and match Apple-styled modules with or with
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
-  <br />
-  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-media-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-media-light.svg" /><img width="868" alt="Apple-style Photo and CSS Carousel Card" src="./assets/demo-media-light.svg" /></picture></a>
 </p>
 
-- **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial Apple typography aligned cleanly above two `430px` Bento cards, with optional Base64 squircle GitHub avatar.
+- **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial Apple typography aligned cleanly above two 2-column Bento cards, with optional Base64 squircle GitHub avatar.
 - **Zero-Server GitHub Stats (`github-{theme}.svg`, `495×195`)**: GraphQL + REST fallback replacement for hosted stats cards — no Vercel `503` outages or shared rate limits.
 - **Open Source Contributions (`oss-{theme}.svg`, `495×195`)**: Automatically showcases external public repositories where you have merged PRs, with Base64 Apple squircle org avatars, star counts, and merged PR totals (`oss_contributions: 'true'`).
 - **Liquid Glass Tech Stack (`stack-{theme}.svg`, `495×195`)**: Brand-colored inline SVG stack logos inside Apple Liquid Glass pills (grouped rows or flat grid).
 - **Web Project OG Share Cards (`web-1..4-{theme}.svg`)**: Paste website URLs to auto-fetch `og:image`, `apple-touch-icon`, title, and description into individual clickable Apple link preview cards — vertical `card` (`495×346`) or full-width `wide` (`868×248`), with compact auto-fallback (`868×148` / `495×226`) when no OG image exists.
-- **Photo & CSS Carousel (`media-{theme}.svg`)**: 1 photo for a framed standalone card (`card` `495×310` or `wide` `868×380`), or 2–4 photos for a pure-CSS crossfade README carousel with synced captions underneath.
 
 ## Demos & Themes
 
@@ -119,8 +116,8 @@ If your GitHub theme differs from your OS theme, set `themes: 'apple-light,githu
 <!-- prettier-ignore -->
 ```html
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
 </p>
 ```
 
@@ -193,8 +190,8 @@ Replace `YOUR_USERNAME` with your GitHub handle:
 <!-- prettier-ignore -->
 ```html
 <p align="center">
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
-  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="430" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="App Store Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/appstore-auto.svg" /></a>
+  <a href="https://github.com/SeungJin051/appstore-readme-stats"><img width="49%" alt="Google Play Stats" src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/appstore-stats/playstore-auto.svg" /></a>
 </p>
 ```
 
@@ -240,10 +237,6 @@ Optional: add adaptive `<kbd>` store chips directly underneath (or link the card
 | `stack_subtitle`         | Auto                                 | Optional right-aligned subtitle for the Tech Stack card                                                                                |
 | `web_projects`           | `''`                                 | 1–4 website URLs (newline or `\|` separated) for Apple OG share cards (`web-1..4-{theme}.svg`); supports `url :: Title :: Desc :: Img` |
 | `web_layout`             | `card`                               | Web Project OG layout: `card` (`495×346` vertical 2-col) or `wide` (`868×248` full width; compact auto-fallback when no OG image)      |
-| `media_items`            | `''`                                 | 1–4 photo slides (`url_or_path :: Title :: Description`) for standalone photo or CSS auto-carousel (`media-{theme}.svg`)               |
-| `media_title`            | `''`                                 | Accessible title for the Photo / Carousel card                                                                                         |
-| `media_layout`           | `card`                               | Photo / Carousel width: `card` (`495×310`, 2-column Bento) or `wide` (`868×380`, 100% full width)                                      |
-| `media_interval`         | `4`                                  | Seconds per slide for CSS auto-carousel when 2–4 `media_items` are provided (`2`–`15`)                                                 |
 | `themes`                 | `auto`                               | Comma-separated themes (`auto`, `apple-light`, `apple-dark`, `github-dark`, `play-light`, `play-dark`, `transparent`)                  |
 | `title`                  | Auto                                 | Custom store card header title                                                                                                         |
 | `hide`                   | `''`                                 | Store metrics to hide: `ratings`, `reviews`, `genre`, `since`                                                                          |
@@ -253,9 +246,9 @@ Optional: add adaptive `<kbd>` store chips directly underneath (or link the card
 | `token`                  | `${{ github.token }}`                | GitHub token with `contents: write` (also used for GitHub GraphQL stats)                                                               |
 | `fallback_on_error`      | `false`                              | Write a status SVG instead of failing the job on lookup errors                                                                         |
 
-Provide at least one card module input (`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, `web_projects`, or `media_items`).
+Provide at least one card module input (`artist_id` / `apps`, `play_developer` / `play_apps`, `github_username`, `profile_name` / `profile_role` / `profile_bio`, `tech_stack`, or `web_projects`).
 
-Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `generated_cards` (comma-separated module names such as `header,github,stack,web,media,appstore`), `app_count` (total unique apps aggregated — deduplicated count in `unified` mode), `play_app_count` (unique Google Play apps aggregated), and `unified_app_count` (deduplicated cross-platform app count when `unified` / `both` is enabled).
+Outputs exposed to downstream workflow steps: `files` (newline-separated paths of generated SVGs), `generated_cards` (comma-separated module names such as `header,github,oss,stack,web,appstore`), `app_count` (total unique apps aggregated — deduplicated count in `unified` mode), `play_app_count` (unique Google Play apps aggregated), and `unified_app_count` (deduplicated cross-platform app count when `unified` / `both` is enabled).
 
 <details>
 <summary>More workflow examples</summary>
