@@ -38,6 +38,37 @@ function cleanLine(value?: string): string {
   return value.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim()
 }
 
+export function isLocalMediaPath(src: string): boolean {
+  const trimmed = src.trim()
+  return Boolean(trimmed) && !/^https:\/\//i.test(trimmed) && isValidMediaSource(trimmed)
+}
+
+/**
+ * Extracts a clean image URL/path from raw input, including GitHub drag-and-drop
+ * Markdown (`![alt](https://...)`) and HTML (`<img src="https://..." />`) snippets.
+ */
+export function extractMediaSource(raw: string): { src: string; alt?: string } {
+  const trimmed = cleanLine(raw)
+  if (!trimmed) return { src: '' }
+
+  const mdMatch = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)$/.exec(trimmed)
+  if (mdMatch) {
+    const rawAlt = cleanLine(mdMatch[1])
+    const alt = rawAlt && !/^(image|screenshot|img)$/i.test(rawAlt) ? rawAlt : undefined
+    return { src: cleanLine(mdMatch[2]), alt }
+  }
+
+  const htmlMatch = /^<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*\/?>$/i.exec(trimmed)
+  if (htmlMatch) {
+    const altMatch = /\balt=["']([^"']+)["']/i.exec(trimmed)
+    const rawAlt = cleanLine(altMatch?.[1])
+    const alt = rawAlt && !/^(image|screenshot|img)$/i.test(rawAlt) ? rawAlt : undefined
+    return { src: cleanLine(htmlMatch[1]), alt }
+  }
+
+  return { src: trimmed.replace(/^<(.+)>$/, '$1').trim() }
+}
+
 export function isValidMediaSource(src: string): boolean {
   const trimmed = src.trim()
   if (!trimmed || trimmed.length > 500) return false
@@ -74,14 +105,15 @@ export function parseMediaItems(raw?: string): MediaSlideInput[] {
   for (const entry of rawEntries) {
     if (slides.length >= MAX_MEDIA_SLIDES) break
     const parts = entry.split(/\s*::\s*/).map(cleanLine)
-    const src = parts[0] ?? ''
+    const extracted = extractMediaSource(parts[0] ?? '')
+    const src = extracted.src
     if (!src) continue
     if (!isValidMediaSource(src)) {
       throw new z.ZodError([
         {
           code: 'custom',
           path: ['mediaItems'],
-          message: `Invalid media_items source "${src}" (use https:// URL or relative .png/.jpg path inside repo)`,
+          message: `Invalid media_items source "${src}" (use https:// URL, GitHub pasted image, or relative .png/.jpg path inside repo)`,
         },
       ])
     }
@@ -93,6 +125,8 @@ export function parseMediaItems(raw?: string): MediaSlideInput[] {
       description = parts.slice(2).join(' · ').slice(0, 140) || undefined
     } else if (parts.length === 2) {
       description = parts[1] ? parts[1].slice(0, 140) : undefined
+    } else if (extracted.alt) {
+      title = extracted.alt.slice(0, 60)
     }
 
     slides.push({ src, title, description })

@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import type { GitHubStatsSummary } from '@/services/github/fetcher'
 import { GITHUB_HIDE_OPTIONS, type GitHubHideOption } from '@/services/github/schema'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
@@ -104,9 +105,16 @@ export interface InspectorPanelProps {
   mediaInterval: number
   mediaSlideCount: number
   mediaInvalid: boolean
+  localMediaEntries: Array<{ repoPath: string; dataUri: string; byteSize: number }>
+  mediaUploading: boolean
+  mediaUploadError: string | null
+  canDownloadMediaSvg: boolean
   onChangeMediaItemsInput: (v: string) => void
   onChangeMediaLayout: (layout: 'card' | 'wide') => void
   onChangeMediaInterval: (sec: number) => void
+  onUploadMediaFiles: (files: FileList | File[]) => void
+  onRemoveLocalMedia: (repoPath: string) => void
+  onDownloadMediaSvg: () => void
 
   // Store Apps (App Store & Google Play)
   urlInput: string
@@ -148,6 +156,8 @@ export interface InspectorPanelProps {
 export function InspectorPanel(props: InspectorPanelProps) {
   const { t, lang, activeTab, modules, onSelectTab } = props
   const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
+  const [isDraggingMedia, setIsDraggingMedia] = useState(false)
+  const mediaFileInputRef = useRef<HTMLInputElement | null>(null)
 
   return (
     <div className="flex flex-col gap-4">
@@ -608,6 +618,122 @@ export function InspectorPanel(props: InspectorPanelProps) {
               <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.mediaCardTitle}</h3>
               <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.mediaCardDesc}</p>
             </div>
+
+            {/* Drag-and-Drop Local Photo Upload Zone (100% Zero-Server) */}
+            <div
+              role="button"
+              tabIndex={0}
+              id="media-dropzone"
+              onClick={() => mediaFileInputRef.current?.click()}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  mediaFileInputRef.current?.click()
+                }
+              }}
+              onDragOver={e => {
+                e.preventDefault()
+                setIsDraggingMedia(true)
+              }}
+              onDragLeave={() => setIsDraggingMedia(false)}
+              onDrop={e => {
+                e.preventDefault()
+                setIsDraggingMedia(false)
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  props.onUploadMediaFiles(e.dataTransfer.files)
+                }
+              }}
+              className={`rounded-[14px] border border-dashed px-4 py-4 text-center cursor-pointer transition-colors ${
+                isDraggingMedia
+                  ? 'border-[#0071e3] bg-[#0071e3]/[0.06]'
+                  : 'border-black/[0.18] bg-[#fafafc] hover:border-[#0071e3]/60 hover:bg-[#0071e3]/[0.03]'
+              }`}
+            >
+              <input
+                ref={mediaFileInputRef}
+                id="media-file-input"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                className="hidden"
+                onChange={e => {
+                  if (e.target.files && e.target.files.length > 0) {
+                    props.onUploadMediaFiles(e.target.files)
+                    e.target.value = ''
+                  }
+                }}
+              />
+              <div className="text-[13px] font-semibold text-[#1d1d1f]">
+                {props.mediaUploading ? t.mediaProcessing : t.mediaDropTitle}
+              </div>
+              <p className="mt-1 text-[11.5px] text-[#6e6e73] leading-snug">
+                {t.mediaDropSubtitle}
+              </p>
+            </div>
+
+            {props.mediaUploadError && (
+              <p className="text-[11.5px] text-[#b42318]">{props.mediaUploadError}</p>
+            )}
+
+            {props.localMediaEntries.length > 0 && (
+              <div className="rounded-[12px] border border-black/[0.08] bg-[#fafafc] p-3 flex flex-col gap-2.5">
+                <div className="flex flex-wrap gap-2">
+                  {props.localMediaEntries.map(item => (
+                    <div
+                      key={item.repoPath}
+                      className="inline-flex items-center gap-2 rounded-[10px] border border-black/[0.1] bg-white pl-1.5 pr-2 py-1"
+                    >
+                      <img
+                        src={item.dataUri}
+                        alt={item.repoPath}
+                        className="w-7 h-7 rounded-[6px] object-cover shrink-0"
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <div className="font-mono text-[11px] text-[#1d1d1f] truncate max-w-[130px]">
+                          {item.repoPath}
+                        </div>
+                        <div className="text-[10px] text-[#6e6e73]">
+                          {Math.max(1, Math.round(item.byteSize / 1024))} KB
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.repoPath}`}
+                        onClick={() => props.onRemoveLocalMedia(item.repoPath)}
+                        className="ml-0.5 text-[#6e6e73] hover:text-[#1d1d1f] text-[13px] leading-none px-1 cursor-pointer bg-transparent border-0"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {props.canDownloadMediaSvg && (
+                    <button
+                      type="button"
+                      id="download-media-svg"
+                      onClick={props.onDownloadMediaSvg}
+                      className="btn-primary-pill !text-[12px] !px-3.5 !py-1.5"
+                    >
+                      {t.mediaDownloadSvg} ↓
+                    </button>
+                  )}
+                  {props.quickLinks.isReady && (
+                    <a
+                      href={props.quickLinks.uploadAssetsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-secondary-pill !text-[12px] !px-3 !py-1.5"
+                    >
+                      {t.mediaUploadRepoLink}
+                    </a>
+                  )}
+                </div>
+                <p className="text-[11px] text-[#6e6e73] leading-relaxed">{t.mediaDownloadHint}</p>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -633,10 +759,12 @@ export function InspectorPanel(props: InspectorPanelProps) {
               </label>
               <textarea
                 id="media-items-input"
-                rows={4}
+                rows={3}
                 value={props.mediaItemsInput}
                 onChange={e => props.onChangeMediaItemsInput(e.target.value)}
-                placeholder={MEDIA_PRESETS.single}
+                placeholder={
+                  '![Desk](https://github.com/user-attachments/assets/...) :: Title :: Caption'
+                }
                 className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
               />
               <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.mediaInputHint}</p>
