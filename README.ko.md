@@ -52,6 +52,8 @@
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-media-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-media-light.svg" /><img width="868" alt="Apple-style Photo and CSS Carousel Card" src="./assets/demo-media-light.svg" /></picture></a>
 </p>
 
 - **프로필 헤더 (`header-{theme}.svg`, `868×136`)**: 2열 카드(`430px × 2`) 위에 딱 맞는 애플 에디토리얼 배너(선택적 Base64 스쿼클 GitHub 아바타 지원).

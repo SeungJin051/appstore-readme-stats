@@ -1,0 +1,83 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+
+const ROOT_DIR = path.resolve(__dirname, '../..')
+
+describe('Apple Bento Studio regression guards', () => {
+  it('never re-introduces max-width: 495px cap on .svg-stage svg in playground CSS', () => {
+    const css = fs.readFileSync(path.join(ROOT_DIR, 'src/playground/index.css'), 'utf8')
+    const svgStageBlock = css.match(/\.svg-stage\s+svg\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(svgStageBlock).toContain('width: 100%')
+    expect(svgStageBlock).not.toMatch(/max-width\s*:\s*495px/i)
+  })
+
+  it('keeps App.tsx modular by delegating UI sections to dedicated studio components', () => {
+    const appSource = fs.readFileSync(path.join(ROOT_DIR, 'src/playground/App.tsx'), 'utf8')
+    const lineCount = appSource.split('\n').length
+    expect(lineCount).toBeLessThan(1400)
+    expect(appSource).toContain("from './components/StudioHeader'")
+    expect(appSource).toContain("from './components/InspectorPanel'")
+    expect(appSource).toContain("from './components/BentoPreviewCanvas'")
+    expect(appSource).toContain("from './components/SetupSection'")
+    expect(appSource).toContain("from './webIconPreview'")
+  })
+
+  it('wraps long Web OG titles/descriptions cleanly and enforces external-icon guardrails', () => {
+    const longInput = {
+      url: 'https://canvas.studio/docs/spatial-canvas-engine',
+      domain: 'canvas.studio',
+      siteName: 'Canvas Studio',
+      title: 'Canvas Studio — Ultra-Low-Latency Spatial Design Environment for Web Teams',
+      description:
+        'Build interactive prototypes, live design tokens, and production-ready React components in one zero-latency browser canvas without leaving your workflow.',
+      ogImageUrl: 'https://canvas.studio/og.png',
+      faviconUrl: 'https://canvas.studio/apple-touch-icon.png',
+      layout: 'card' as const,
+    }
+
+    // Default README mode must block external https:// images (Guardrail #1)
+    const readmeSvg = renderWebProjectCard(longInput, { theme: 'auto' })
+    expect(readmeSvg).not.toMatch(/<image[^>]+href="https?:\/\//i)
+    expect(readmeSvg).not.toContain('font-weight="500"')
+    expect(readmeSvg).toContain('…')
+
+    // Playground preview mode allows verified https:// favicon & ogImage
+    const previewSvg = renderWebProjectCard(longInput, {
+      theme: 'apple-light',
+      allowExternalIcons: true,
+    })
+    expect(previewSvg).toContain('href="https://canvas.studio/og.png"')
+    expect(previewSvg).toContain('href="https://canvas.studio/apple-touch-icon.png"')
+
+    const wideSvg = renderWebProjectCard(
+      { ...longInput, layout: 'wide' },
+      { theme: 'github-dark', allowExternalIcons: true }
+    )
+    expect(wideSvg).toContain('width="868" height="248"')
+    expect(wideSvg).toContain('…')
+    expect(wideSvg).not.toContain('font-weight="500"')
+  })
+
+  it('keeps all committed demo SVGs compliant with Guardrails #1 & #2 (no external URLs or WebP)', () => {
+    const assetsDir = path.join(ROOT_DIR, 'assets')
+    const demoSvgs = fs
+      .readdirSync(assetsDir)
+      .filter(name => name.startsWith('demo-') && name.endsWith('.svg'))
+
+    expect(demoSvgs).toContain('demo-media-light.svg')
+    expect(demoSvgs).toContain('demo-media-dark.svg')
+    expect(demoSvgs).toContain('demo-web-wide-light.svg')
+    expect(demoSvgs).toContain('demo-web-wide-dark.svg')
+
+    for (const file of demoSvgs) {
+      const content = fs.readFileSync(path.join(assetsDir, file), 'utf8')
+      expect(content, `${file} must not embed external <image href="https://...">`).not.toMatch(
+        /<image[^>]+href="https?:\/\//i
+      )
+      expect(content, `${file} must not contain image/webp`).not.toMatch(/data:image\/webp/i)
+      expect(content, `${file} must not use font-weight="500"`).not.toContain('font-weight="500"')
+    }
+  })
+})

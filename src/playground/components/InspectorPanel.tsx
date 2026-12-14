@@ -1,0 +1,977 @@
+import type { GitHubStatsSummary } from '@/services/github/fetcher'
+import { GITHUB_HIDE_OPTIONS, type GitHubHideOption } from '@/services/github/schema'
+import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
+import { CARD_MODES, type CardMode } from '@/services/unified/merger'
+import type { WebProjectLayout } from '@/services/web/schema'
+import type { PlaygroundCopy, PlaygroundLang } from '../i18n'
+import type { GitHubQuickLinks } from '../snippets'
+import { IosSwitch } from './IosSwitch'
+
+export type ModuleTab = 'header' | 'github' | 'stack' | 'web' | 'media' | 'stores'
+
+export interface ModuleItem {
+  id: ModuleTab
+  label: string
+  tag: string
+  enabled: boolean
+  toggle: () => void
+}
+
+export const POPULAR_COUNTRIES = ['us', 'kr', 'jp', 'gb', 'de', 'ca'] as const
+export const POPULAR_PLAY_LANGS = ['en', 'ko', 'ja', 'de', 'fr', 'es'] as const
+
+export const STACK_PRESETS = {
+  mobile: 'Mobile: Swift, SwiftUI, Kotlin, Flutter | Web: TypeScript, React | Cloud: Docker, AWS',
+  web: 'Frontend: TypeScript, React, Next.js, Tailwind | Backend: Node.js, PostgreSQL | Infra: Docker, Vercel',
+  backend:
+    'Languages: Go, Python, Rust, Java | Frameworks: Spring, FastAPI | Infra: Kubernetes, AWS',
+} as const
+
+export const MEDIA_PRESETS = {
+  single:
+    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Workspace :: Late-night Swift & TypeScript sessions.',
+  carousel: [
+    'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=960&q=80 :: Desk Setup :: Minimal studio setup for iOS and web work.',
+    'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=960&q=80 :: Mobile Craft :: Native interfaces tested on real iPhone hardware.',
+    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=960&q=80 :: Open Source :: Zero-server developer tools built in TypeScript.',
+  ].join('\n'),
+} as const
+
+export const WEB_PRESETS = {
+  dual: [
+    'https://canvas.studio :: Canvas Studio :: Real-time design & prototyping workspace built with WebGPU and TypeScript. :: https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=960&q=80',
+    'https://pulse.metrics.dev :: Pulse Analytics :: Privacy-first web analytics with sub-50ms edge queries and zero cookies. :: https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=960&q=80',
+  ].join('\n'),
+  wide: 'https://canvas.studio :: Canvas Studio — Spatial Design for the Web :: Build interactive prototypes, design tokens, and production React components in one zero-latency browser canvas. :: https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=960&q=80',
+} as const
+
+export interface InspectorPanelProps {
+  t: PlaygroundCopy
+  lang: PlaygroundLang
+  activeTab: ModuleTab
+  modules: ModuleItem[]
+  onSelectTab: (tab: ModuleTab) => void
+
+  // GitHub account & branch
+  githubUsername: string
+  hasInvalidUsername: boolean
+  quickLinks: GitHubQuickLinks
+  targetBranch: string
+  hasInvalidBranch: boolean
+  onChangeGithubUsername: (v: string) => void
+  onChangeTargetBranch: (v: string) => void
+
+  // Profile Header
+  profileName: string
+  profileRole: string
+  profileBio: string
+  profileStatus: string
+  profileAvatar: boolean
+  onChangeProfileName: (v: string) => void
+  onChangeProfileRole: (v: string) => void
+  onChangeProfileBio: (v: string) => void
+  onChangeProfileStatus: (v: string) => void
+  onToggleProfileAvatar: () => void
+
+  // GitHub Stats
+  githubLookupStatus: 'idle' | 'loading' | 'loaded' | 'error'
+  liveGithubStats: GitHubStatsSummary | null
+  githubTitle: string
+  githubIncludePrivate: boolean
+  githubHide: GitHubHideOption[]
+  onChangeGithubTitle: (v: string) => void
+  onToggleGithubIncludePrivate: () => void
+  onToggleGithubHide: (opt: GitHubHideOption) => void
+
+  // Tech Stack
+  techStackInput: string
+  stackTitle: string
+  stackSubtitle: string
+  onChangeTechStackInput: (v: string) => void
+  onChangeStackTitle: (v: string) => void
+  onChangeStackSubtitle: (v: string) => void
+
+  // Web Projects (OG Cards)
+  webProjectsInput: string
+  webLayout: WebProjectLayout
+  webInvalid: boolean
+  onChangeWebProjectsInput: (v: string) => void
+  onChangeWebLayout: (layout: WebProjectLayout) => void
+
+  // Photo / Carousel
+  mediaItemsInput: string
+  mediaLayout: 'card' | 'wide'
+  mediaInterval: number
+  mediaSlideCount: number
+  mediaInvalid: boolean
+  onChangeMediaItemsInput: (v: string) => void
+  onChangeMediaLayout: (layout: 'card' | 'wide') => void
+  onChangeMediaInterval: (sec: number) => void
+
+  // Store Apps (App Store & Google Play)
+  urlInput: string
+  lookupStatus: 'idle' | 'loading' | 'loaded' | 'error'
+  liveLoadedCount: number | null
+  lookupError: string
+  playDetectedParts: string[]
+  unrecognizedUrls: string[]
+  showDualStoreOptions: boolean
+  cardMode: CardMode
+  pairAppsInput: string
+  pairAppsError: string | null
+  showAppStoreSection: boolean
+  displayedCountries: string[]
+  effectiveCountries: string[]
+  customCountryInput: string
+  showPlayStoreSection: boolean
+  effectivePlayCountry: string
+  effectivePlayLang: string
+  showSeparateCards: boolean
+  showDownloads: boolean
+  customTitle: string
+  excludeInput: string
+  hideOptions: HideOption[]
+  onChangeUrlInput: (v: string) => void
+  onChangeCardMode: (mode: CardMode) => void
+  onChangePairAppsInput: (v: string) => void
+  onToggleCountry: (code: string) => void
+  onChangeCustomCountryInput: (v: string) => void
+  onAddCustomCountry: () => void
+  onChangePlayCountry: (code: string) => void
+  onChangePlayLang: (lang: string) => void
+  onToggleShowDownloads: () => void
+  onChangeCustomTitle: (v: string) => void
+  onChangeExcludeInput: (v: string) => void
+  onToggleHideOption: (opt: HideOption) => void
+}
+
+export function InspectorPanel(props: InspectorPanelProps) {
+  const { t, lang, activeTab, modules, onSelectTab } = props
+  const isActiveModuleEnabled = modules.find(m => m.id === activeTab)?.enabled ?? false
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 1. GitHub Handle + Branch Card */}
+      <div className="studio-panel p-5 flex flex-col gap-3">
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label htmlFor="github-username" className="text-[12.5px] font-semibold text-[#1d1d1f]">
+              {t.usernameLabel}
+            </label>
+            {props.quickLinks.isReady && (
+              <a
+                href={props.quickLinks.profileRepoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-[11.5px] text-[#0066cc] no-underline hover:underline truncate max-w-[200px]"
+              >
+                {props.quickLinks.username}/{props.quickLinks.username} ↗
+              </a>
+            )}
+          </div>
+          <input
+            id="github-username"
+            type="text"
+            value={props.githubUsername}
+            onChange={e => props.onChangeGithubUsername(e.target.value)}
+            placeholder={t.usernamePlaceholder}
+            aria-invalid={props.hasInvalidUsername}
+            className="apple-input h-[38px] px-3"
+          />
+          {props.hasInvalidUsername ? (
+            <p className="mt-1 text-[11.5px] text-[#b42318]">{t.invalidUsernameWarning}</p>
+          ) : (
+            <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.usernameHint}</p>
+          )}
+        </div>
+
+        <details className="border-t border-black/[0.07] pt-2.5 group">
+          <summary className="cursor-pointer select-none list-none flex items-center justify-between text-[12px] text-[#6e6e73] hover:text-[#1d1d1f]">
+            <span>
+              {t.advancedBranchToggle}:{' '}
+              <code className="font-mono text-[#1d1d1f]">
+                {props.targetBranch.trim() || 'appstore-stats'}
+              </code>
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-[11px] transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
+          </summary>
+          <div className="mt-2.5">
+            <input
+              id="target-branch"
+              type="text"
+              value={props.targetBranch}
+              onChange={e => props.onChangeTargetBranch(e.target.value)}
+              placeholder="appstore-stats"
+              aria-invalid={props.hasInvalidBranch}
+              className="apple-input h-[36px] px-3 font-mono text-[12.5px]"
+            />
+            <p
+              className={`mt-1 text-[11.5px] ${props.hasInvalidBranch ? 'text-[#b42318]' : 'text-[#6e6e73]'}`}
+            >
+              {props.hasInvalidBranch ? t.invalidBranchWarning : t.branchHint}
+            </p>
+          </div>
+        </details>
+      </div>
+
+      {/* 2. Modules Selector Grid (6 Clean Tiles with iOS Switches) */}
+      <div className="studio-panel p-5 flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[13.5px] font-semibold text-[#1d1d1f]">{t.kitModulesTitle}</h2>
+          <span className="text-[11.5px] text-[#6e6e73]">
+            {modules.filter(m => m.enabled).length} / {modules.length}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {modules.map(mod => {
+            const isFocused = activeTab === mod.id
+            return (
+              <div
+                key={mod.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectTab(mod.id)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelectTab(mod.id)
+                  }
+                }}
+                className={`flex items-center justify-between gap-2 rounded-[12px] border px-3 py-2.5 cursor-pointer transition-all select-none ${
+                  isFocused
+                    ? 'border-[#0071e3] bg-[#0071e3]/[0.06]'
+                    : mod.enabled
+                      ? 'border-black/[0.11] bg-white hover:border-black/[0.22]'
+                      : 'border-black/[0.07] bg-[#fafafc] opacity-75 hover:opacity-100'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-semibold text-[#1d1d1f] truncate">
+                    {mod.label}
+                  </div>
+                  <div className="text-[10.5px] text-[#6e6e73] font-mono">{mod.tag}</div>
+                </div>
+                <IosSwitch
+                  id={`toggle-module-${mod.id}`}
+                  checked={mod.enabled}
+                  label={mod.label}
+                  onToggle={mod.toggle}
+                />
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* 3. Focused Active Module Editor */}
+      <div className="studio-panel p-5 flex flex-col gap-4">
+        {!isActiveModuleEnabled && (
+          <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f5f7] px-3.5 py-2.5 text-[12px] text-[#6e6e73]">
+            <span>
+              {lang === 'ko'
+                ? '이 모듈이 꺼져 있습니다. 켜면 미리보기에 바로 반영됩니다.'
+                : 'This module is turned off. Enable it to include in your Bento kit.'}
+            </span>
+            <button
+              type="button"
+              onClick={() => modules.find(m => m.id === activeTab)?.toggle()}
+              className="btn-primary-pill !px-3 !py-1 !text-[11.5px]"
+            >
+              {lang === 'ko' ? '켜기' : 'Enable'}
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'header' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.profileCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.profileCardDesc}</p>
+            </div>
+            <div className="flex flex-col gap-3">
+              <div>
+                <label
+                  htmlFor="profile-name"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.profileNameLabel}
+                </label>
+                <input
+                  id="profile-name"
+                  type="text"
+                  value={props.profileName}
+                  onChange={e => props.onChangeProfileName(e.target.value)}
+                  placeholder={t.profileNamePlaceholder}
+                  className="apple-input h-[38px] px-3"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="profile-role"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.profileRoleLabel}
+                </label>
+                <input
+                  id="profile-role"
+                  type="text"
+                  value={props.profileRole}
+                  onChange={e => props.onChangeProfileRole(e.target.value)}
+                  placeholder={t.profileRolePlaceholder}
+                  className="apple-input h-[38px] px-3"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="profile-bio"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.profileBioLabel}
+                </label>
+                <input
+                  id="profile-bio"
+                  type="text"
+                  value={props.profileBio}
+                  onChange={e => props.onChangeProfileBio(e.target.value)}
+                  placeholder={t.profileBioPlaceholder}
+                  className="apple-input h-[38px] px-3"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="profile-status"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.profileStatusLabel}{' '}
+                  <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                </label>
+                <input
+                  id="profile-status"
+                  type="text"
+                  value={props.profileStatus}
+                  onChange={e => props.onChangeProfileStatus(e.target.value)}
+                  placeholder={t.profileStatusPlaceholder}
+                  className="apple-input h-[38px] px-3"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.07]">
+                <div>
+                  <div className="text-[12.5px] font-semibold text-[#1d1d1f]">
+                    {t.profileAvatarLabel}
+                  </div>
+                  <div className="text-[11.5px] text-[#6e6e73]">{t.profileAvatarDesc}</div>
+                </div>
+                <IosSwitch
+                  id="profile-avatar-toggle"
+                  checked={props.profileAvatar}
+                  label={t.profileAvatarLabel}
+                  onToggle={props.onToggleProfileAvatar}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'github' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.githubCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.githubCardDesc}</p>
+            </div>
+            <div className="rounded-[10px] bg-[#f5f5f7] px-3 py-2 text-[12px] text-[#6e6e73]">
+              {props.githubLookupStatus === 'loading'
+                ? t.githubLiveLoading
+                : props.githubLookupStatus === 'loaded' && props.liveGithubStats
+                  ? t.githubLiveLoaded(props.liveGithubStats.username)
+                  : t.githubLiveFallback}
+            </div>
+            <div>
+              <label
+                htmlFor="github-card-title"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.githubTitleLabel}{' '}
+                <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+              </label>
+              <input
+                id="github-card-title"
+                type="text"
+                value={props.githubTitle}
+                onChange={e => props.onChangeGithubTitle(e.target.value)}
+                placeholder={t.githubTitlePlaceholder}
+                className="apple-input h-[38px] px-3"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.07]">
+              <div>
+                <div className="text-[12.5px] font-semibold text-[#1d1d1f]">
+                  {t.githubPrivateLabel}
+                </div>
+                <div className="text-[11.5px] text-[#6e6e73]">{t.githubPrivateDesc}</div>
+              </div>
+              <IosSwitch
+                id="github-include-private"
+                checked={props.githubIncludePrivate}
+                label={t.githubPrivateLabel}
+                onToggle={props.onToggleGithubIncludePrivate}
+              />
+            </div>
+            <div className="pt-2 border-t border-black/[0.07]">
+              <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-2">
+                {t.githubHideLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {GITHUB_HIDE_OPTIONS.map(opt => {
+                  const active = props.githubHide.includes(opt)
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => props.onToggleGithubHide(opt)}
+                      className={`option-chip px-3 py-1 ${active ? 'option-chip-selected' : ''}`}
+                    >
+                      {opt}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'stack' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.stackCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.stackCardDesc}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => props.onChangeTechStackInput(STACK_PRESETS.mobile)}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.stackPresetMobile}
+              </button>
+              <button
+                type="button"
+                onClick={() => props.onChangeTechStackInput(STACK_PRESETS.web)}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.stackPresetWeb}
+              </button>
+              <button
+                type="button"
+                onClick={() => props.onChangeTechStackInput(STACK_PRESETS.backend)}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.stackPresetBackend}
+              </button>
+            </div>
+            <div>
+              <label
+                htmlFor="tech-stack-input"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.stackInputLabel}
+              </label>
+              <textarea
+                id="tech-stack-input"
+                rows={3}
+                value={props.techStackInput}
+                onChange={e => props.onChangeTechStackInput(e.target.value)}
+                placeholder={STACK_PRESETS.mobile}
+                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
+              />
+              <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.stackInputHint}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="stack-title"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.stackTitleLabel}
+                </label>
+                <input
+                  id="stack-title"
+                  type="text"
+                  value={props.stackTitle}
+                  onChange={e => props.onChangeStackTitle(e.target.value)}
+                  placeholder={t.stackTitlePlaceholder}
+                  className="apple-input h-[36px] px-3"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="stack-subtitle"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.stackSubtitleLabel}
+                </label>
+                <input
+                  id="stack-subtitle"
+                  type="text"
+                  value={props.stackSubtitle}
+                  onChange={e => props.onChangeStackSubtitle(e.target.value)}
+                  placeholder={t.stackSubtitlePlaceholder}
+                  className="apple-input h-[36px] px-3"
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'web' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.webCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.webCardDesc}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  props.onChangeWebProjectsInput(WEB_PRESETS.dual)
+                  props.onChangeWebLayout('card')
+                }}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.webPresetDual}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  props.onChangeWebProjectsInput(WEB_PRESETS.wide)
+                  props.onChangeWebLayout('wide')
+                }}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.webPresetWide}
+              </button>
+            </div>
+            <div>
+              <label
+                htmlFor="web-projects-input"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.webInputLabel}
+              </label>
+              <textarea
+                id="web-projects-input"
+                rows={4}
+                value={props.webProjectsInput}
+                onChange={e => props.onChangeWebProjectsInput(e.target.value)}
+                placeholder="https://linear.app"
+                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
+              />
+              <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.webInputHint}</p>
+              {props.webInvalid && (
+                <p className="mt-1 text-[11.5px] text-[#b42318]">{t.webInvalidWarning}</p>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
+              <span className="text-[12px] font-semibold text-[#1d1d1f]">{t.webLayoutLabel}</span>
+              <div className="apple-segmented">
+                <button
+                  type="button"
+                  id="web-layout-card"
+                  aria-pressed={props.webLayout === 'card'}
+                  onClick={() => props.onChangeWebLayout('card')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.webLayout === 'card' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.webLayoutCard}
+                </button>
+                <button
+                  type="button"
+                  id="web-layout-wide"
+                  aria-pressed={props.webLayout === 'wide'}
+                  onClick={() => props.onChangeWebLayout('wide')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.webLayout === 'wide' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.webLayoutWide}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'media' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.mediaCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.mediaCardDesc}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => props.onChangeMediaItemsInput(MEDIA_PRESETS.single)}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.mediaPresetSingle}
+              </button>
+              <button
+                type="button"
+                onClick={() => props.onChangeMediaItemsInput(MEDIA_PRESETS.carousel)}
+                className="option-chip px-2.5 py-1 !text-[11.5px]"
+              >
+                {t.mediaPresetCarousel}
+              </button>
+            </div>
+            <div>
+              <label
+                htmlFor="media-items-input"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.mediaInputLabel}
+              </label>
+              <textarea
+                id="media-items-input"
+                rows={4}
+                value={props.mediaItemsInput}
+                onChange={e => props.onChangeMediaItemsInput(e.target.value)}
+                placeholder={MEDIA_PRESETS.single}
+                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
+              />
+              <p className="mt-1 text-[11.5px] text-[#6e6e73]">{t.mediaInputHint}</p>
+              {props.mediaInvalid && (
+                <p className="mt-1 text-[11.5px] text-[#b42318]">{t.mediaInvalidWarning}</p>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.07]">
+              <span className="text-[12px] font-semibold text-[#1d1d1f]">{t.mediaLayoutLabel}</span>
+              <div className="apple-segmented">
+                <button
+                  type="button"
+                  id="media-layout-card"
+                  aria-pressed={props.mediaLayout === 'card'}
+                  onClick={() => props.onChangeMediaLayout('card')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.mediaLayout === 'card' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.mediaLayoutCard}
+                </button>
+                <button
+                  type="button"
+                  id="media-layout-wide"
+                  aria-pressed={props.mediaLayout === 'wide'}
+                  onClick={() => props.onChangeMediaLayout('wide')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.mediaLayout === 'wide' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.mediaLayoutWide}
+                </button>
+              </div>
+            </div>
+            {props.mediaSlideCount > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="media-interval"
+                  className="text-[12px] font-semibold text-[#1d1d1f]"
+                >
+                  {t.mediaIntervalLabel}
+                </label>
+                <input
+                  id="media-interval"
+                  type="number"
+                  min={2}
+                  max={15}
+                  value={props.mediaInterval}
+                  onChange={e => {
+                    const val = Number(e.target.value)
+                    if (Number.isFinite(val)) {
+                      props.onChangeMediaInterval(Math.max(2, Math.min(15, Math.round(val))))
+                    }
+                  }}
+                  className="apple-input !w-[68px] h-[34px] px-2 text-center font-mono text-[12.5px]"
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {activeTab === 'stores' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.urlsLabel}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.urlsDesc}</p>
+            </div>
+            <div>
+              <textarea
+                id="appstore-urls"
+                rows={3}
+                value={props.urlInput}
+                onChange={e => props.onChangeUrlInput(e.target.value)}
+                placeholder={
+                  'https://apps.apple.com/us/app/claude-by-anthropic/id6473753684\nhttps://play.google.com/store/apps/details?id=com.anthropic.claude'
+                }
+                className="apple-input px-3 py-2 font-mono text-[12px] resize-y"
+              />
+              <div className="mt-1.5 text-[11.5px] space-y-0.5">
+                {props.lookupStatus === 'loading' && (
+                  <span className="block text-[#6e6e73]">{t.fetchingLive}</span>
+                )}
+                {props.lookupStatus === 'loaded' && props.liveLoadedCount !== null && (
+                  <span className="block text-[#0066cc] font-semibold">
+                    {t.liveLoaded(props.liveLoadedCount)}
+                  </span>
+                )}
+                {props.lookupStatus === 'error' && (
+                  <span className="block text-[#b42318]">{props.lookupError}</span>
+                )}
+                {props.playDetectedParts.length > 0 && (
+                  <span className="block text-[#0066cc] font-semibold">
+                    {t.playDetected(props.playDetectedParts)}
+                  </span>
+                )}
+                {props.unrecognizedUrls.length > 0 && (
+                  <span className="block text-[#6e6e73]">
+                    {t.ignoredLabel} {props.unrecognizedUrls.slice(0, 3).join(', ')}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {props.showDualStoreOptions && (
+              <div className="pt-2.5 border-t border-black/[0.07] space-y-2.5">
+                <span className="block text-[12px] font-semibold text-[#1d1d1f]">
+                  {t.cardModeLabel}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CARD_MODES.map(mode => {
+                    const selected = props.cardMode === mode
+                    const label =
+                      mode === 'separate'
+                        ? t.cardModeSeparate
+                        : mode === 'unified'
+                          ? t.cardModeUnified
+                          : t.cardModeBoth
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        id={`card-mode-${mode}`}
+                        aria-pressed={selected}
+                        onClick={() => props.onChangeCardMode(mode)}
+                        className={`option-chip px-3 py-1 ${selected ? 'option-chip-selected' : ''}`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {props.cardMode !== 'separate' && (
+                  <div>
+                    <label
+                      htmlFor="pair-apps"
+                      className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                    >
+                      {t.pairAppsLabel}{' '}
+                      <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                    </label>
+                    <input
+                      id="pair-apps"
+                      type="text"
+                      value={props.pairAppsInput}
+                      onChange={e => props.onChangePairAppsInput(e.target.value)}
+                      placeholder={t.pairAppsPlaceholder}
+                      className="apple-input h-[36px] px-3 font-mono text-[12px]"
+                    />
+                    {props.pairAppsError && (
+                      <p className="mt-1 text-[11.5px] text-[#b42318]">
+                        {t.invalidPairAppsWarning}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {props.showAppStoreSection && (
+              <div className="pt-2.5 border-t border-black/[0.07]">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                    {t.storefrontsLabel}
+                  </span>
+                  <span className="text-[11px] text-[#6e6e73]">
+                    {t.storefrontsLimit(props.effectiveCountries.length)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {props.displayedCountries.map(code => {
+                    const selected = props.effectiveCountries.includes(code)
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        id={`country-${code}`}
+                        aria-pressed={selected}
+                        onClick={() => props.onToggleCountry(code)}
+                        className={`option-chip h-[30px] px-3 uppercase ${selected ? 'option-chip-selected' : ''}`}
+                      >
+                        {code}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <input
+                    id="custom-country"
+                    type="text"
+                    maxLength={2}
+                    value={props.customCountryInput}
+                    onChange={e =>
+                      props.onChangeCustomCountryInput(e.target.value.replace(/[^a-z]/gi, ''))
+                    }
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        props.onAddCustomCountry()
+                      }
+                    }}
+                    placeholder="ISO (FR)"
+                    aria-label={t.customCountryAria}
+                    className="apple-input !w-[86px] h-[32px] px-2.5 font-mono text-[12px] uppercase"
+                  />
+                  <button
+                    type="button"
+                    id="add-custom-country"
+                    disabled={
+                      props.effectiveCountries.length >= 5 ||
+                      !/^[a-z]{2}$/i.test(props.customCountryInput.trim())
+                    }
+                    onClick={props.onAddCustomCountry}
+                    className="btn-secondary-pill !h-[32px] !px-3 !text-[12px]"
+                  >
+                    + {t.addCountryBtn}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {props.showPlayStoreSection && (
+              <div className="pt-2.5 border-t border-black/[0.07] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12px] font-semibold text-[#1d1d1f]">
+                    {t.playRegionLabel}
+                  </span>
+                  <select
+                    id="play-lang"
+                    value={props.effectivePlayLang}
+                    onChange={e => props.onChangePlayLang(e.target.value)}
+                    aria-label={t.playLangLabel}
+                    className="h-[28px] rounded-[8px] border border-black/[0.14] bg-[#fafafc] px-2 font-mono text-[11.5px] uppercase text-[#1d1d1f]"
+                  >
+                    {Array.from(new Set([...POPULAR_PLAY_LANGS, props.effectivePlayLang])).map(
+                      code => (
+                        <option key={code} value={code}>
+                          hl: {code}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from(new Set([...POPULAR_COUNTRIES, props.effectivePlayCountry])).map(
+                    code => {
+                      const selected = props.effectivePlayCountry === code
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          id={`play-country-${code}`}
+                          aria-pressed={selected}
+                          onClick={() => props.onChangePlayCountry(code)}
+                          className={`option-chip h-[30px] px-3 uppercase ${selected ? 'option-chip-selected' : ''}`}
+                        >
+                          {code}
+                        </button>
+                      )
+                    }
+                  )}
+                </div>
+                {props.showSeparateCards && (
+                  <div className="flex items-center justify-between gap-3 pt-1.5">
+                    <span className="text-[12px] font-medium text-[#1d1d1f]">
+                      {t.showDownloadsTitle}
+                    </span>
+                    <IosSwitch
+                      id="show-downloads-toggle"
+                      checked={props.showDownloads}
+                      label={t.showDownloadsTitle}
+                      onToggle={props.onToggleShowDownloads}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-2.5 border-t border-black/[0.07] space-y-2.5">
+              <div>
+                <label
+                  htmlFor="custom-title"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.customTitleLabel}{' '}
+                  <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                </label>
+                <input
+                  id="custom-title"
+                  type="text"
+                  maxLength={80}
+                  value={props.customTitle}
+                  onChange={e => props.onChangeCustomTitle(e.target.value)}
+                  placeholder={t.customTitlePlaceholder}
+                  className="apple-input h-[36px] px-3"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="exclude-apps"
+                  className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+                >
+                  {t.excludeLabel}{' '}
+                  <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+                </label>
+                <input
+                  id="exclude-apps"
+                  type="text"
+                  value={props.excludeInput}
+                  onChange={e => props.onChangeExcludeInput(e.target.value)}
+                  placeholder={t.excludePlaceholder}
+                  className="apple-input h-[36px] px-3 font-mono text-[12px]"
+                />
+              </div>
+              <div>
+                <span className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5">
+                  {t.hideFieldsLabel}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {HIDE_OPTIONS.map(opt => {
+                    const active = props.hideOptions.includes(opt)
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        id={`hide-${opt}`}
+                        aria-pressed={active}
+                        onClick={() => props.onToggleHideOption(opt)}
+                        className={`option-chip px-3 py-1 ${active ? 'option-chip-selected' : ''}`}
+                      >
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
