@@ -450,6 +450,7 @@ describe('playground snippet generators', () => {
     }
 
     const sideBySide = generateSideBySideSnippet(kitOpts, 'auto')
+    expect(sideBySide).toContain('<p align="left">')
     const rows = sideBySide.split('<br />')
     expect(rows).toHaveLength(5)
     expect(rows[0]).toContain('header-auto.svg')
@@ -463,6 +464,7 @@ describe('playground snippet generators', () => {
     expect(rows[4]).toContain('web-2-auto.svg')
 
     const picture = generateReadmePictureSnippet(kitOpts)
+    expect(picture).toContain('<p align="left">')
     const pictureRows = picture.split('<br />')
     expect(pictureRows).toHaveLength(5)
     expect(pictureRows[2]).toContain('appstore-apple-light.svg')

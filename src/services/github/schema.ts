@@ -23,6 +23,7 @@ export interface RawGitHubInput {
   githubHide?: string | string[]
   ossContributions?: string | boolean
   ossTitle?: string
+  ossInclude?: string | string[]
   ossExclude?: string | string[]
   ossSort?: string
 }
@@ -79,6 +80,7 @@ export const GitHubInputSchema = z.object({
     .refine(v => v.length <= 80, { message: 'oss_title must be 80 characters or fewer' })
     .optional()
     .transform(v => (v === '' ? undefined : v)),
+  ossInclude: z.array(z.string().min(1).max(100)).max(20),
   ossExclude: z.array(z.string().min(1).max(100)).max(20),
   ossSort: z.enum(OSS_SORT_OPTIONS),
 })
@@ -101,6 +103,7 @@ function coerceBoolean(value: string | boolean | undefined, field: string): bool
 
 export function parseGitHubInput(raw: RawGitHubInput): GitHubInput {
   const githubHide = dedupePreserveOrder(splitCommaList(raw.githubHide).map(h => h.toLowerCase()))
+  const ossInclude = dedupePreserveOrder(splitCommaList(raw.ossInclude).map(e => e.toLowerCase()))
   const ossExclude = dedupePreserveOrder(splitCommaList(raw.ossExclude).map(e => e.toLowerCase()))
   const rawOssSort = (raw.ossSort ?? 'stars').trim().toLowerCase() || 'stars'
   return GitHubInputSchema.parse({
@@ -110,6 +113,7 @@ export function parseGitHubInput(raw: RawGitHubInput): GitHubInput {
     githubHide,
     ossContributions: coerceBoolean(raw.ossContributions, 'ossContributions'),
     ossTitle: raw.ossTitle,
+    ossInclude,
     ossExclude,
     ossSort: rawOssSort,
   })

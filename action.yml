@@ -99,6 +99,10 @@ inputs:
     description: 'Optional custom header title for the Open Source Contributions card (defaults to Open Source)'
     required: false
     default: ''
+  oss_include:
+    description: 'Optional comma-separated external repo names or owners to keep on oss-{theme}.svg (e.g. facebook/react, vercel/next.js). When set, only matching repos are shown'
+    required: false
+    default: ''
   oss_exclude:
     description: 'Optional comma-separated external repo names or owners to exclude from oss-{theme}.svg (e.g. org/repo, noisy-org)'
     required: false
