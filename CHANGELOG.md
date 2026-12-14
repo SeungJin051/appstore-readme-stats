@@ -4,6 +4,24 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-14
+
+### Added
+
+- **Apple Bento README Kit (Zero-Server Multi-Card Suite)**:
+  - **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial banner with display name, role, bio, optional location note, and optional Base64-inlined GitHub avatar squircle.
+  - **Zero-Server GitHub Stats (`github-{theme}.svg`, `495×195`)**: GraphQL + REST fallback stats (Stars, Commits, PRs, Issues, Top Languages) with `github_include_private` and `github_hide` options — zero hosted backend or 503 downtime.
+  - **Open Source Contributions (`oss-{theme}.svg`, `495×195`)**: Showcases external public repositories with merged PRs, squircle owner avatars, stars, language indicators, `oss_sort` (`stars` | `prs`), `oss_include` allowlist (with interactive repo picker in Web Builder), and `oss_exclude` filtering.
+  - **Tech Stack (`stack-{theme}.svg`, `495×195`)**: Brand-colored Apple Liquid Glass badges with 49 curated inline vector tech icons (flat or grouped Tech Specs layout).
+  - **Web Project OG Share Cards (`web-1..4-{theme}.svg`)**: iMessage / Safari Rich Link cards in 2-column vertical (`495×346`, compact `495×226` fallback) and full-width (`868×248`, compact `868×148` fallback) layouts with URL-first quick-add and automatic OG metadata/favicon scraping.
+  - **Photo & Pure-CSS Carousel (`media-{theme}.svg`)**: Standalone photo or 2–4 slide pure-CSS `@keyframes` carousel with captions, local drag-and-drop zero-server compression + standalone SVG download, and automatic Full Width (`100%`) aspect-ratio height preservation via PNG/JPEG byte-header dimension extraction.
+- **Redesigned Split-Pane Apple Bento Studio Web Builder**: Sticky true-scale live Bento canvas, height-aligned row packing (`packBentoRows`), left-aligned odd grid rows, bilingual EN/KO UX, and synchronized Workflow YAML & README snippets.
+
+### Changed
+
+- Defaulted Web Builder dual-store mode to `Unified (1 Card)` and simplified the UI selector to `Unified` / `Separate` (keeping Action-level `card_mode: 'both'` backward compatibility).
+- Improved Open Source card title visual-width truncation (`…`) with SVG `<clipPath>` guards so long `owner/repo` names never overflow tiles.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added
