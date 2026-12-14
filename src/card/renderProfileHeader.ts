@@ -40,7 +40,6 @@ export function renderProfileHeaderCard(
   const role = data.role?.trim() || ''
   const bio = data.bio?.trim() || ''
   const rightMeta = data.status?.trim() || ''
-  const handleText = data.handle ? `@${data.handle.replace(/^@/, '')}` : ''
 
   const hasAvatar = Boolean(
     options.showAvatar && (data.avatarDataUri || (options.allowExternalIcons && data.avatarUrl))
@@ -48,15 +47,10 @@ export function renderProfileHeaderCard(
   const avatarSize = 68
   const contentX = hasAvatar ? 120 : 34
 
-  // Right-aligned 2-line Apple metadata (mirrors Spotlight's version + storefront right column)
-  const rightTopText = handleText ? truncateByVisualWidth(handleText, 22) : ''
+  // Optional right-aligned subtle location / note (avoids repeating GitHub sidebar @handle)
   const rightSubText = rightMeta ? truncateByVisualWidth(rightMeta, 26) : ''
-  const hasRightTop = Boolean(rightTopText)
   const hasRightSub = Boolean(rightSubText)
-  const rightBlockWidth = Math.max(
-    hasRightTop ? Math.ceil(measureVisualWidth(rightTopText) * 12.5) : 0,
-    hasRightSub ? Math.ceil(measureVisualWidth(rightSubText) * 11) : 0
-  )
+  const rightBlockWidth = hasRightSub ? Math.ceil(measureVisualWidth(rightSubText) * 11) : 0
 
   const rightReserve = rightBlockWidth > 0 ? rightBlockWidth + 56 : 34
   const eyebrowMaxUnits = Math.max(18, Math.floor((HEADER_WIDTH - contentX - rightReserve) / 10.5))
@@ -106,15 +100,9 @@ export function renderProfileHeaderCard(
     : ''
 
   const rightX = HEADER_WIDTH - 34
-  const rightTopY = hasRightSub ? 46 : 52
-  const rightSubY = hasRightTop ? 65 : 52
-
-  const rightTopSvg = hasRightTop
-    ? `<text class="as-accent" x="${rightX}" y="${rightTopY}" text-anchor="end" fill="${escapeXml(theme.accent)}" font-family="${FONT_TEXT}" font-size="13" font-weight="600" letter-spacing="-0.15">${escapeXml(rightTopText)}</text>`
-    : ''
-
+  const rightTopSvg = ''
   const rightSubSvg = hasRightSub
-    ? `<text class="as-muted" x="${rightX}" y="${rightSubY}" text-anchor="end" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="11.5" font-weight="400" letter-spacing="-0.08">${escapeXml(rightSubText)}</text>`
+    ? `<text class="as-muted" x="${rightX}" y="${roleY}" text-anchor="end" fill="${escapeXml(theme.textMuted)}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.08">${escapeXml(rightSubText)}</text>`
     : ''
 
   const ariaLabel = `${displayName}${role ? ` — ${role}` : ''}`

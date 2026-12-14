@@ -145,7 +145,9 @@ export function renderPortfolioDockCard(
   const rightMetaRaw = rightMetaParts.join(' · ')
   const rightMeta = escapeXml(rightMetaRaw)
 
-  const displayOwner = title ?? summary.developerName
+  const customTitle = title?.trim()
+  const eyebrowLabel = customTitle ? storeLabel : store === 'unified' ? storeLabel : 'Shipped Apps'
+  const displayOwner = customTitle || (store === 'unified' ? 'Mobile Apps' : storeLabel)
   const headerBudget = Math.max(9.5, 22 - measureVisualWidth(rightMetaRaw) * 0.68)
   const displayName = escapeXml(truncateByVisualWidth(displayOwner, headerBudget))
 
@@ -224,9 +226,7 @@ export function renderPortfolioDockCard(
       : truncateByVisualWidth(summary.platforms.slice(0, 3).join(' · '), 12)
   const ecosystemSvg = `<text class="as-muted" x="471" y="158" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${escapeXml(ecosystemLabel)}</text>`
 
-  const ariaLabel = escapeXml(
-    `${displayOwner} ${storeLabel} portfolio — ${summary.totalApps} shipped apps`
-  )
+  const ariaLabel = escapeXml(`${displayOwner} portfolio — ${summary.totalApps} shipped apps`)
 
   return [
     `<svg width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaLabel}">`,
@@ -234,7 +234,7 @@ export function renderPortfolioDockCard(
     isAuto ? buildAutoThemeStyle(theme, darkTheme) : '',
     `<defs>${buildProductShadowDef()}${buildSquircleClipDef(iconSize)}</defs>`,
     renderCardShell(theme),
-    `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${storeLabel}</text>`,
+    `<text class="as-muted" x="24" y="24" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="11" font-weight="400" letter-spacing="-0.08">${escapeXml(eyebrowLabel)}</text>`,
     `<text class="as-title" x="24" y="46" fill="${theme.title}" font-family="${FONT_DISPLAY}" font-size="19" font-weight="600" letter-spacing="-0.37">${displayName}</text>`,
     `<text class="as-muted" x="471" y="45" text-anchor="end" fill="${theme.textMuted}" font-family="${FONT_TEXT}" font-size="12" font-weight="400" letter-spacing="-0.12">${rightMeta}</text>`,
     `<line class="as-line" x1="24" y1="59" x2="471" y2="59" stroke="${theme.border}" stroke-width="1"/>`,

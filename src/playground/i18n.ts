@@ -361,7 +361,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     githubLiveFallback:
       'Showing sample stats — enter your GitHub Username to preview live repos, stars, and top languages (commits & PRs populate via GraphQL inside GitHub Actions).',
     githubTitleLabel: 'Custom Card Title',
-    githubTitlePlaceholder: 'Auto (GitHub Name)',
+    githubTitlePlaceholder: 'GitHub',
     githubPrivateLabel: 'Include Private Contributions',
     githubPrivateDesc:
       'Includes restricted private contribution counts when your workflow token has access.',
@@ -603,7 +603,7 @@ export const PLAYGROUND_COPY: Record<PlaygroundLang, PlaygroundCopy> = {
     githubLiveFallback:
       '샘플 지표 표시 중 — GitHub 아이디를 입력하면 실제 Stars·Repos·주요 언어가 반영됩니다 (Commits·PR은 Actions 실행 시 GraphQL로 자동 수집).',
     githubTitleLabel: '카드 제목',
-    githubTitlePlaceholder: '자동 (GitHub 이름)',
+    githubTitlePlaceholder: 'GitHub',
     githubPrivateLabel: '비공개(Private) 기여 포함',
     githubPrivateDesc: '워크플로 토큰 권한이 있을 때 비공개 기여 횟수를 함께 집계합니다.',
     githubHideLabel: '숨길 항목',
