@@ -4,6 +4,19 @@ All notable changes to `appstore-readme-stats` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-14
+
+### Changed
+
+- **Widget-First Card Headers (No Repeated User Names / Handles)**:
+  - Removed redundant `@handle` from Profile Header (`header-{theme}.svg`) so the GitHub profile sidebar handle is not repeated.
+  - Updated GitHub Stats (`github-{theme}.svg`) default header to `Activity` / `GitHub` (`Since YYYY`) instead of repeating the user's name and `@handle`.
+  - Updated App Store, Google Play, and Unified store cards to default to clean widget titles (`App Store`, `Google Play`, `Mobile Apps`, and `Store · Category` subtitle on Single App Spotlight) while preserving custom `title` overrides.
+
+### Added
+
+- **Full Store URL Pairing (`pair_apps`) & Visual Pair Builder**: `parseAppPairs` now accepts full App Store (`https://apps.apple.com/.../id...`) and Google Play (`https://play.google.com/store/apps/details?id=...`) URLs directly (in either order), and the Web Builder replaces raw `id=pkg` input with a 2-field URL pair builder with app autocomplete and removable pair chips.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added
