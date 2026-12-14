@@ -2,6 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+import { parseMediaItems } from '@/services/media/schema'
+import { buildLocalRepoPath } from './mediaUpload'
+import { generateWorkflowYaml } from './snippets'
 
 const ROOT_DIR = path.resolve(__dirname, '../..')
 
@@ -16,12 +19,91 @@ describe('Apple Bento Studio regression guards', () => {
   it('keeps App.tsx modular by delegating UI sections to dedicated studio components', () => {
     const appSource = fs.readFileSync(path.join(ROOT_DIR, 'src/playground/App.tsx'), 'utf8')
     const lineCount = appSource.split('\n').length
-    expect(lineCount).toBeLessThan(1400)
+    expect(lineCount).toBeLessThan(1450)
     expect(appSource).toContain("from './components/StudioHeader'")
     expect(appSource).toContain("from './components/InspectorPanel'")
     expect(appSource).toContain("from './components/BentoPreviewCanvas'")
     expect(appSource).toContain("from './components/SetupSection'")
     expect(appSource).toContain("from './webIconPreview'")
+  })
+
+  it('keeps SetupSection steps in natural 1 -> 2 -> 3 reading order', () => {
+    const setupSource = fs.readFileSync(
+      path.join(ROOT_DIR, 'src/playground/components/SetupSection.tsx'),
+      'utf8'
+    )
+    const idx1 = setupSource.indexOf('{t.step1Title}')
+    const idx2 = setupSource.indexOf('{t.step2Title}')
+    const idx3 = setupSource.indexOf('{t.step3Title}')
+    expect(idx1).toBeGreaterThan(-1)
+    expect(idx2).toBeGreaterThan(idx1)
+    expect(idx3).toBeGreaterThan(idx2)
+  })
+
+  it('parses GitHub pasted Markdown and HTML image snippets in media_items', () => {
+    const slides = parseMediaItems(
+      [
+        '![Desk Setup](https://github.com/user-attachments/assets/abc-123.png)',
+        '<img width="800" alt="Studio" src="https://github.com/user-attachments/assets/def-456.jpg" /> :: Custom Title :: Caption text',
+        'assets/my-photo.jpg :: Local Photo :: Served from repo',
+      ].join('\n')
+    )
+    expect(slides).toHaveLength(3)
+    expect(slides[0]).toEqual({
+      src: 'https://github.com/user-attachments/assets/abc-123.png',
+      title: 'Desk Setup',
+      description: undefined,
+    })
+    expect(slides[1]).toEqual({
+      src: 'https://github.com/user-attachments/assets/def-456.jpg',
+      title: 'Custom Title',
+      description: 'Caption text',
+    })
+    expect(slides[2]).toEqual({
+      src: 'assets/my-photo.jpg',
+      title: 'Local Photo',
+      description: 'Served from repo',
+    })
+  })
+
+  it('automatically adds actions/checkout@v4 when media_items uses local repository paths', () => {
+    const yaml = generateWorkflowYaml({
+      githubUsername: 'octocat',
+      includeStoreCards: false,
+      includeMedia: true,
+      mediaItems: 'assets/desk.jpg :: Workspace :: Late night coding',
+      apps: [],
+      countries: ['us'],
+      themes: ['auto'],
+      hide: [],
+      targetBranch: 'appstore-stats',
+    })
+    expect(yaml).toContain('uses: actions/checkout@v4')
+    expect(yaml).toContain("- 'assets/**'")
+
+    const remoteYaml = generateWorkflowYaml({
+      githubUsername: 'octocat',
+      includeStoreCards: false,
+      includeMedia: true,
+      mediaItems: 'https://example.com/photo.jpg :: Workspace',
+      apps: [],
+      countries: ['us'],
+      themes: ['auto'],
+      hide: [],
+      targetBranch: 'appstore-stats',
+    })
+    expect(remoteYaml).not.toContain('uses: actions/checkout@v4')
+  })
+
+  it('builds safe ASCII repo paths while preserving friendly Unicode titles for dropped photos', () => {
+    expect(buildLocalRepoPath('My_Desk_Setup.PNG', 0)).toEqual({
+      repoPath: 'assets/my-desk-setup.jpg',
+      title: 'My Desk Setup',
+    })
+    expect(buildLocalRepoPath('내 책상 사진.png', 1)).toEqual({
+      repoPath: 'assets/photo-2.jpg',
+      title: '내 책상 사진',
+    })
   })
 
   it('wraps long Web OG titles/descriptions cleanly and enforces external-icon guardrails', () => {

@@ -1,5 +1,6 @@
 import type { GitHubHideOption } from '@/services/github/schema'
 import type { HideOption } from '@/services/itunes/schema'
+import { isLocalMediaPath, parseMediaItems } from '@/services/media/schema'
 import {
   isNumericPlayDeveloperId,
   isValidPlayPackageId,
@@ -420,6 +421,7 @@ export interface GitHubQuickLinks {
   actionsTabUrl: string
   editReadmeUrl: string
   permissionsUrl: string
+  uploadAssetsUrl: string
 }
 
 const MAX_PREFILL_URL_ENCODED_LEN = 4000
@@ -447,6 +449,7 @@ export function buildGitHubQuickLinks(
     actionsTabUrl: `${repoBase}/actions`,
     editReadmeUrl: `${repoBase}/edit/main/README.md`,
     permissionsUrl: `${repoBase}/settings/actions`,
+    uploadAssetsUrl: `${repoBase}/upload/main`,
   }
 }
 
@@ -516,6 +519,17 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     ? resolveActiveStores(options)
     : { appStore: false, playStore: false }
   const effectiveCardMode = resolveEffectiveCardMode(options, active)
+
+  let parsedMediaSlides: ReturnType<typeof parseMediaItems> = []
+  if (kit.media) {
+    try {
+      parsedMediaSlides = parseMediaItems(options.mediaItems)
+    } catch {
+      parsedMediaSlides = []
+    }
+  }
+  const hasLocalMediaPaths = parsedMediaSlides.some(slide => isLocalMediaPath(slide.src))
+
   const lines: string[] = [
     kit.hasAnyKitModule ? 'name: Update Profile README Stats' : 'name: Update App Store Stats',
     '',
@@ -524,6 +538,7 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     '    paths:',
     "      - '.github/workflows/*.yml'",
     "      - '.github/workflows/*.yaml'",
+    ...(hasLocalMediaPaths ? ["      - 'assets/**'"] : []),
     '  schedule:',
     "    - cron: '17 0 * * *'",
     '  workflow_dispatch:',
@@ -535,6 +550,7 @@ export function generateWorkflowYaml(options: SnippetOptions): string {
     '  update-card:',
     '    runs-on: ubuntu-latest',
     '    steps:',
+    ...(hasLocalMediaPaths ? ['      - uses: actions/checkout@v4'] : []),
     `      - uses: ${ACTION_REF}`,
     '        with:',
   ]
