@@ -52,6 +52,8 @@ Built for **all developers** — mix and match Apple-styled modules with or with
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
+  <br />
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-media-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-media-light.svg" /><img width="868" alt="Apple-style Photo and CSS Carousel Card" src="./assets/demo-media-light.svg" /></picture></a>
 </p>
 
 - **Profile Header (`header-{theme}.svg`, `868×136`)**: Editorial Apple typography aligned cleanly above two `430px` Bento cards, with optional Base64 squircle GitHub avatar.
