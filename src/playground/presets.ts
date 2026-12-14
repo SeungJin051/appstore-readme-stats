@@ -550,3 +550,52 @@ export function buildPlayStorePreviewSummary(params: {
     apps: [],
   }
 }
+
+export const SAMPLE_OSS_CONTRIBUTIONS = {
+  username: 'alexkim',
+  totalRepos: 12,
+  totalMergedPRs: 28,
+  source: 'graphql' as const,
+  repos: [
+    {
+      nameWithOwner: 'facebook/react',
+      owner: 'facebook',
+      name: 'react',
+      stars: 234000,
+      mergedPRs: 3,
+      language: 'JavaScript',
+      languageColor: '#f1e05a',
+      ownerAvatarUrl: 'https://avatars.githubusercontent.com/u/69631?s=96&v=4',
+    },
+    {
+      nameWithOwner: 'vercel/next.js',
+      owner: 'vercel',
+      name: 'next.js',
+      stars: 131000,
+      mergedPRs: 5,
+      language: 'TypeScript',
+      languageColor: '#3178c6',
+      ownerAvatarUrl: 'https://github.com/vercel.png?size=96',
+    },
+    {
+      nameWithOwner: 'tailwindlabs/tailwindcss',
+      owner: 'tailwindlabs',
+      name: 'tailwindcss',
+      stars: 86500,
+      mergedPRs: 4,
+      language: 'Rust',
+      languageColor: '#dea584',
+      ownerAvatarUrl: 'https://github.com/tailwindlabs.png?size=96',
+    },
+    {
+      nameWithOwner: 'vitejs/vite',
+      owner: 'vitejs',
+      name: 'vite',
+      stars: 72100,
+      mergedPRs: 7,
+      language: 'TypeScript',
+      languageColor: '#3178c6',
+      ownerAvatarUrl: 'https://github.com/vitejs.png?size=96',
+    },
+  ],
+}

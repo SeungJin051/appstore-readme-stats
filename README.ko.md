@@ -49,6 +49,8 @@
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-header-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-header-light.svg" /><img width="868" alt="Apple Editorial Profile Header" src="./assets/demo-header-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-github-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-github-light.svg" /><img width="430" alt="Zero-Server GitHub Stats" src="./assets/demo-github-light.svg" /></picture></a>
+  <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-oss-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-oss-light.svg" /><img width="430" alt="Open Source Contributions Card" src="./assets/demo-oss-light.svg" /></picture></a>
+  <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-stack-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-stack-light.svg" /><img width="430" alt="Liquid Glass Tech Stack" src="./assets/demo-stack-light.svg" /></picture></a>
   <br />
   <a href="https://seungjin051.github.io/appstore-readme-stats/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/demo-web-wide-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/demo-web-wide-light.svg" /><img width="868" alt="Apple-style Web Project OG Share Card" src="./assets/demo-web-wide-light.svg" /></picture></a>
@@ -58,6 +60,7 @@
 
 - **프로필 헤더 (`header-{theme}.svg`, `868×136`)**: 2열 카드(`430px × 2`) 위에 딱 맞는 애플 에디토리얼 배너(선택적 Base64 스쿼클 GitHub 아바타 지원).
 - **무서버 GitHub Stats (`github-{theme}.svg`, `495×195`)**: GitHub GraphQL(+ REST 폴백) 기반 통계 카드 — 외부 서버 중단(`503`)이나 공용 API 한도 걱정 없음.
+- **오픈소스 기여 (`oss-{theme}.svg`, `495×195`)**: 내 레포를 제외하고 내가 PR을 머지한 외부 오픈소스 프로젝트 TOP 4를 Base64 스쿼클 오너 아바타·스타 수·기여 PR 수와 함께 자동 표시(`oss_contributions: 'true'`).
 - **리퀴드 글래스 기술 스택 (`stack-{theme}.svg`, `495×195`)**: 실제 스택 브랜드 컬러 + 인라인 SVG 로고가 들어간 애플 리퀴드 글래스 뱃지(그룹형/플랫형).
 - **웹 프로젝트 OG 공유카드 (`web-1..4-{theme}.svg`)**: 웹사이트 URL만 넣으면 `og:image`, 파비콘, 제목, 설명을 자동 수집해 각각 클릭 이동되는 Apple 링크 프리뷰 카드로 생성 — 세로형 `card`(`495×346`) · 가로형 100% `wide`(`868×248`), OG 이미지 없는 사이트는 컴팩트 타일(`868×148` / `495×226`)로 자동 폴백.
 - **단독 사진 & 순수 CSS 캐러셀 (`media-{theme}.svg`)**: 1장이면 단독 사진 카드(`card` `495×310` 또는 100% `wide` `868×380`), 2~4장이면 사진 아래 설명이 함께 전환되는 순수 CSS 캐러셀.

@@ -4,9 +4,15 @@ import { renderCard } from '@/card/renderCard'
 import { renderErrorCard } from '@/card/renderErrorCard'
 import { renderGitHubStatsCard } from '@/card/renderGitHubStats'
 import { renderMediaCard } from '@/card/renderMediaCard'
+import { renderOssContributionsCard } from '@/card/renderOssContributions'
 import { renderProfileHeaderCard } from '@/card/renderProfileHeader'
 import { renderTechStackCard } from '@/card/renderTechStack'
 import { renderWebProjectCard } from '@/card/renderWebProjectCard'
+import {
+  fetchOssContributions,
+  inlineOssRepoAvatars,
+  type OssContributionsSummary,
+} from '@/services/github/contributions'
 import { fetchGitHubStats, type GitHubStatsSummary } from '@/services/github/fetcher'
 import { fetchIconAsDataUri, inlineTopAppIcons } from '@/services/iconFetcher'
 import { fetchPortfolioSummary } from '@/services/itunes/aggregator'
@@ -41,6 +47,7 @@ export interface RunGenerationResult {
   playStoreSummary?: PortfolioSummary
   unifiedSummary?: PortfolioSummary
   githubStats?: GitHubStatsSummary
+  ossContributions?: OssContributionsSummary
   generatedCards: string[]
   writtenPaths: string[]
   assets: GeneratedSvgAsset[]
@@ -57,6 +64,12 @@ interface StoreGenerationOutcome {
 
 interface GitHubGenerationOutcome {
   stats?: GitHubStatsSummary
+  assets: GeneratedSvgAsset[]
+  usedFallback: boolean
+}
+
+interface OssGenerationOutcome {
+  summary?: OssContributionsSummary
   assets: GeneratedSvgAsset[]
   usedFallback: boolean
 }
@@ -315,6 +328,56 @@ async function generateGitHubStatsAssets(
   }
 }
 
+async function generateOssContributionsAssets(
+  config: ActionConfig,
+  fetchImpl: typeof fetch,
+  logger: Pick<Console, 'info' | 'warn' | 'error'>
+): Promise<OssGenerationOutcome> {
+  const username = config.githubUsername
+  if (!username || !config.ossContributions) {
+    return { assets: [], usedFallback: false }
+  }
+
+  try {
+    const rawSummary = await fetchOssContributions(username, {
+      token: config.token || undefined,
+      exclude: config.ossExclude,
+      sort: config.ossSort,
+      fetchImpl,
+    })
+    const summary = await inlineOssRepoAvatars(rawSummary, { fetchImpl })
+
+    const assets = config.themes.map(theme => ({
+      filename: `oss-${theme}.svg`,
+      content: renderOssContributionsCard(summary, {
+        theme,
+        title: config.ossTitle,
+        allowExternalIcons: false,
+      }),
+    }))
+
+    return { summary, assets, usedFallback: false }
+  } catch (error) {
+    if (!config.fallbackOnError) {
+      throw error
+    }
+    const message =
+      error instanceof Error ? error.message : 'Unable to fetch open-source contributions.'
+    logger.warn(`[appstore-readme-stats] Falling back to OSS contributions status card: ${message}`)
+    const assets = config.themes.map(theme => ({
+      filename: `oss-${theme}.svg`,
+      content: renderErrorCard({
+        label: 'Contributions',
+        theme,
+        title: 'Open Source Unavailable',
+        message,
+        hint: 'Verify github_username and GitHub API availability.',
+      }),
+    }))
+    return { assets, usedFallback: true }
+  }
+}
+
 async function generateProfileHeaderAssets(
   config: ActionConfig,
   githubStats: GitHubStatsSummary | undefined,
@@ -450,6 +513,7 @@ export async function runCardGeneration(
   let playStoreOutcome: StoreGenerationOutcome | undefined
   let unifiedSummary: PortfolioSummary | undefined
   let githubStats: GitHubStatsSummary | undefined
+  let ossContributions: OssContributionsSummary | undefined
   let usedFallback = false
 
   if (hasGitHub) {
@@ -459,6 +523,16 @@ export async function runCardGeneration(
     usedFallback = usedFallback || githubOutcome.usedFallback
     if (githubOutcome.assets.length > 0) {
       generatedCards.push('github')
+    }
+
+    if (config.ossContributions) {
+      const ossOutcome = await generateOssContributionsAssets(config, fetchImpl, logger)
+      ossContributions = ossOutcome.summary
+      assets.push(...ossOutcome.assets)
+      usedFallback = usedFallback || ossOutcome.usedFallback
+      if (ossOutcome.assets.length > 0) {
+        generatedCards.push('oss')
+      }
     }
   }
 
@@ -606,6 +680,7 @@ export async function runCardGeneration(
     playStoreSummary,
     unifiedSummary,
     githubStats,
+    ossContributions,
     generatedCards,
     writtenPaths,
     assets,

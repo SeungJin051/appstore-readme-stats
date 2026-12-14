@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react'
+import type { OssContributionsSummary } from '@/services/github/contributions'
 import type { GitHubStatsSummary } from '@/services/github/fetcher'
-import { GITHUB_HIDE_OPTIONS, type GitHubHideOption } from '@/services/github/schema'
+import {
+  GITHUB_HIDE_OPTIONS,
+  type GitHubHideOption,
+  type OssSortOption,
+} from '@/services/github/schema'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
 import { CARD_MODES, type CardMode } from '@/services/unified/merger'
 import {
@@ -13,7 +18,7 @@ import type { GitHubQuickLinks } from '../snippets'
 import type { LiveWebPreviewMeta } from '../webIconPreview'
 import { IosSwitch } from './IosSwitch'
 
-export type ModuleTab = 'header' | 'github' | 'stack' | 'web' | 'media' | 'stores'
+export type ModuleTab = 'header' | 'github' | 'oss' | 'stack' | 'web' | 'media' | 'stores'
 
 export interface ModuleItem {
   id: ModuleTab
@@ -88,6 +93,16 @@ export interface InspectorPanelProps {
   onChangeGithubTitle: (v: string) => void
   onToggleGithubIncludePrivate: () => void
   onToggleGithubHide: (opt: GitHubHideOption) => void
+
+  // Open Source Contributions
+  ossLookupStatus: 'idle' | 'loading' | 'loaded' | 'error'
+  liveOssSummary: OssContributionsSummary | null
+  ossTitle: string
+  ossExclude: string
+  ossSort: OssSortOption
+  onChangeOssTitle: (v: string) => void
+  onChangeOssExclude: (v: string) => void
+  onChangeOssSort: (sort: OssSortOption) => void
 
   // Tech Stack
   techStackInput: string
@@ -467,6 +482,83 @@ export function InspectorPanel(props: InspectorPanelProps) {
                   )
                 })}
               </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'oss' && (
+          <>
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[#1d1d1f]">{t.ossCardTitle}</h3>
+              <p className="mt-0.5 text-[12.5px] text-[#6e6e73]">{t.ossCardDesc}</p>
+            </div>
+            <div className="rounded-[10px] bg-[#f5f5f7] px-3 py-2 text-[12px] text-[#6e6e73]">
+              {props.ossLookupStatus === 'loading'
+                ? t.ossLiveLoading
+                : props.ossLookupStatus === 'loaded' && props.liveOssSummary
+                  ? t.ossLiveLoaded(
+                      props.liveOssSummary.totalRepos,
+                      props.liveOssSummary.totalMergedPRs
+                    )
+                  : t.ossLiveFallback}
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[12px] font-semibold text-[#1d1d1f]">{t.ossSortLabel}</span>
+              <div className="apple-segmented">
+                <button
+                  type="button"
+                  id="oss-sort-stars"
+                  aria-pressed={props.ossSort === 'stars'}
+                  onClick={() => props.onChangeOssSort('stars')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.ossSort === 'stars' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.ossSortStars}
+                </button>
+                <button
+                  type="button"
+                  id="oss-sort-prs"
+                  aria-pressed={props.ossSort === 'prs'}
+                  onClick={() => props.onChangeOssSort('prs')}
+                  className={`apple-segmented-btn !text-[11.5px] !px-2.5 !py-1 ${props.ossSort === 'prs' ? 'apple-segmented-btn-active' : ''}`}
+                >
+                  {t.ossSortPrs}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="oss-card-title"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.ossTitleLabel}{' '}
+                <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+              </label>
+              <input
+                id="oss-card-title"
+                type="text"
+                maxLength={80}
+                value={props.ossTitle}
+                onChange={e => props.onChangeOssTitle(e.target.value)}
+                placeholder={t.ossTitlePlaceholder}
+                className="apple-input h-[38px] px-3"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="oss-exclude"
+                className="block text-[12px] font-semibold text-[#1d1d1f] mb-1"
+              >
+                {t.ossExcludeLabel}{' '}
+                <span className="font-normal text-[#6e6e73]">{t.optionalTag}</span>
+              </label>
+              <input
+                id="oss-exclude"
+                type="text"
+                value={props.ossExclude}
+                onChange={e => props.onChangeOssExclude(e.target.value)}
+                placeholder={t.ossExcludePlaceholder}
+                className="apple-input h-[36px] px-3 font-mono text-[12px]"
+              />
             </div>
           </>
         )}
