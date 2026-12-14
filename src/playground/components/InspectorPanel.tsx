@@ -7,7 +7,7 @@ import {
   type OssSortOption,
 } from '@/services/github/schema'
 import { HIDE_OPTIONS, type HideOption } from '@/services/itunes/schema'
-import { CARD_MODES, type CardMode } from '@/services/unified/merger'
+import type { CardMode } from '@/services/unified/merger'
 import {
   extractDisplayDomain,
   type WebProjectInputItem,
@@ -1178,14 +1178,9 @@ export function InspectorPanel(props: InspectorPanelProps) {
                   {t.cardModeLabel}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {CARD_MODES.map(mode => {
+                  {(['unified', 'separate'] as const).map(mode => {
                     const selected = props.cardMode === mode
-                    const label =
-                      mode === 'separate'
-                        ? t.cardModeSeparate
-                        : mode === 'unified'
-                          ? t.cardModeUnified
-                          : t.cardModeBoth
+                    const label = mode === 'unified' ? t.cardModeUnified : t.cardModeSeparate
                     return (
                       <button
                         key={mode}

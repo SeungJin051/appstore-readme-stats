@@ -167,7 +167,7 @@ export function App() {
   const [manualPlayCountry, setManualPlayCountry] = useState<string | null>(null)
   const [manualPlayLang, setManualPlayLang] = useState<string | null>(null)
   const [showDownloads, setShowDownloads] = useState(false)
-  const [cardMode, setCardMode] = useState<CardMode>('separate')
+  const [cardMode, setCardMode] = useState<CardMode>('unified')
   const [pairAppsInput, setPairAppsInput] = useState('')
   const [simulateColdStart, setSimulateColdStart] = useState(false)
   const [activePresetId, setActivePresetId] = useState<string>('unified-claude')
@@ -1131,7 +1131,9 @@ export function App() {
 
   function handleSelectSamplePreset(preset: SamplePreset) {
     setActivePresetId(preset.id)
-    if (preset.sampleCardMode) setCardMode(preset.sampleCardMode)
+    if (preset.sampleCardMode) {
+      setCardMode(preset.sampleCardMode === 'both' ? 'unified' : preset.sampleCardMode)
+    }
   }
 
   function showToast(msg: string) {
