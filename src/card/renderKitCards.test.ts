@@ -1,6 +1,7 @@
 import { XMLValidator } from 'fast-xml-parser'
 import { describe, expect, it } from 'vitest'
 import type { GitHubStatsSummary } from '@/services/github/fetcher'
+import { extractImageDimensions } from '@/services/media/loader'
 import { parseMediaInput, parseMediaItems } from '@/services/media/schema'
 import { buildTechStackData } from '@/services/profile/schema'
 import { THEME_NAMES } from '@/themes'
@@ -212,5 +213,76 @@ describe('Apple Bento Kit SVG renderers', () => {
 
     // Rejects path traversal in media_items
     expect(() => parseMediaItems('../secret.png :: bad')).toThrow()
+  })
+
+  it('preserves photo natural aspect ratio height in Full Width (wide) layout and extracts PNG/JPEG dimensions', () => {
+    // Minimal valid PNG header (1600x900)
+    const pngBytes = new Uint8Array(24)
+    pngBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+    const pngView = new DataView(pngBytes.buffer)
+    pngView.setUint32(16, 1600, false)
+    pngView.setUint32(20, 900, false)
+    expect(extractImageDimensions(pngBytes)).toEqual({ width: 1600, height: 900 })
+
+    // Minimal valid JPEG SOI + SOF0 marker (1200x1600 portrait)
+    const jpegBytes = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x06, 0x40, 0x04, 0xb0, 0x01, 0x00, 0x00, 0x00,
+    ])
+    expect(extractImageDimensions(jpegBytes)).toEqual({ width: 1200, height: 1600 })
+
+    // 16:9 photo in Full Width (photoW = 836 -> photoH = 470, cardH = 32 + 470 + 58 = 560)
+    const wide16x9 = renderMediaCard(
+      {
+        layout: 'wide',
+        intervalSec: 4,
+        slides: [
+          {
+            src: 'https://example.com/16x9.jpg',
+            imageDataUri: SAMPLE_PNG_DATA_URI,
+            imageWidth: 1920,
+            imageHeight: 1080,
+            title: '16:9 Shot',
+          },
+        ],
+      },
+      { theme: 'auto' }
+    )
+    assertValidKitSvg(wide16x9, '0 0 868 560')
+
+    // 1:1 square photo without caption (photoW = 836 -> photoH = 836, cardH = 32 + 836 = 868)
+    const wideSquare = renderMediaCard(
+      {
+        layout: 'wide',
+        intervalSec: 4,
+        slides: [
+          {
+            src: 'https://example.com/square.jpg',
+            imageDataUri: SAMPLE_PNG_DATA_URI,
+            imageWidth: 1000,
+            imageHeight: 1000,
+          },
+        ],
+      },
+      { theme: 'apple-light' }
+    )
+    assertValidKitSvg(wideSquare, '0 0 868 868')
+
+    // Card (2-Col) layout keeps fixed 495x310 Bento footprint even when dimensions are known
+    const cardSized = renderMediaCard(
+      {
+        layout: 'card',
+        intervalSec: 4,
+        slides: [
+          {
+            src: 'https://example.com/square.jpg',
+            imageDataUri: SAMPLE_PNG_DATA_URI,
+            imageWidth: 1000,
+            imageHeight: 1000,
+          },
+        ],
+      },
+      { theme: 'auto' }
+    )
+    assertValidKitSvg(cardSized, '0 0 495 310')
   })
 })

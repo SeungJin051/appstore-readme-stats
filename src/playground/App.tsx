@@ -39,7 +39,6 @@ import { getThemeAppearance, type ThemeName } from '@/themes'
 import { BentoPreviewCanvas, type BackdropMode } from './components/BentoPreviewCanvas'
 import {
   InspectorPanel,
-  MEDIA_PRESETS,
   POPULAR_COUNTRIES,
   STACK_PRESETS,
   WEB_PRESETS,
@@ -69,7 +68,7 @@ import {
   resolveAppLinkEntries,
   type CardLinkTarget,
 } from './snippets'
-import { downloadSvgFile, processLocalImageFile } from './mediaUpload'
+import { downloadSvgFile, processLocalImageFile, useMediaImageDimensions } from './mediaUpload'
 import {
   normalizeWebProjectUrl,
   serializeWebProjectItems,
@@ -136,12 +135,12 @@ export function App() {
   const [stackTitle, setStackTitle] = useState('')
   const [stackSubtitle, setStackSubtitle] = useState('')
 
-  // Photo / Carousel fields (calm single photo by default)
-  const [mediaItemsInput, setMediaItemsInput] = useState<string>(MEDIA_PRESETS.single)
+  // Photo / Carousel fields (start empty with no dummy photo prefilled)
+  const [mediaItemsInput, setMediaItemsInput] = useState<string>('')
   const [mediaLayout, setMediaLayout] = useState<'card' | 'wide'>('wide')
   const [mediaInterval, setMediaInterval] = useState<number>(4)
   const [localMediaMap, setLocalMediaMap] = useState<
-    Record<string, { dataUri: string; byteSize: number }>
+    Record<string, { dataUri: string; byteSize: number; width: number; height: number }>
   >({})
   const [mediaUploading, setMediaUploading] = useState(false)
   const [mediaUploadError, setMediaUploadError] = useState<string | null>(null)
@@ -648,22 +647,29 @@ export function App() {
     }
   }, [mediaItemsInput])
 
+  const mediaUrls = useMemo(
+    () => (includeMedia ? parsedMediaState.slides.map(s => s.src) : []),
+    [includeMedia, parsedMediaState.slides]
+  )
+  const remoteMediaDims = useMediaImageDimensions(mediaUrls)
+
   const resolvedMediaSlides = useMemo(
     () =>
-      parsedMediaState.slides.map(slide => ({
-        ...slide,
-        imageDataUri: localMediaMap[slide.src]?.dataUri,
-      })),
-    [parsedMediaState.slides, localMediaMap]
+      parsedMediaState.slides.map(slide => {
+        const local = localMediaMap[slide.src]
+        const dims = local ?? remoteMediaDims[slide.src]
+        return {
+          ...slide,
+          imageDataUri: local?.dataUri,
+          imageWidth: dims?.width,
+          imageHeight: dims?.height,
+        }
+      }),
+    [parsedMediaState.slides, localMediaMap, remoteMediaDims]
   )
 
   const localMediaEntries = useMemo(
-    () =>
-      Object.entries(localMediaMap).map(([repoPath, entry]) => ({
-        repoPath,
-        dataUri: entry.dataUri,
-        byteSize: entry.byteSize,
-      })),
+    () => Object.entries(localMediaMap).map(([repoPath, entry]) => ({ repoPath, ...entry })),
     [localMediaMap]
   )
 
@@ -1151,18 +1157,11 @@ export function App() {
     setMediaUploading(true)
     setMediaUploadError(null)
     try {
-      const nextEntries: Record<string, { dataUri: string; byteSize: number }> = {
-        ...localMediaMap,
-      }
-      const existingLines =
-        Object.keys(localMediaMap).length === 0 &&
-        (mediaItemsInput.trim() === MEDIA_PRESETS.single.trim() ||
-          mediaItemsInput.trim() === MEDIA_PRESETS.carousel.trim())
-          ? []
-          : mediaItemsInput
-              .split(/\r?\n/)
-              .map(line => line.trim())
-              .filter(Boolean)
+      const nextEntries = { ...localMediaMap }
+      const existingLines = mediaItemsInput
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
 
       const newLines = [...existingLines]
 
@@ -1178,8 +1177,10 @@ export function App() {
         nextEntries[uniquePath] = {
           dataUri: processed.dataUri,
           byteSize: processed.byteSize,
+          width: processed.width,
+          height: processed.height,
         }
-        newLines.push(`${uniquePath} :: ${processed.title} :: `)
+        newLines.push(uniquePath)
       }
 
       setLocalMediaMap(nextEntries)

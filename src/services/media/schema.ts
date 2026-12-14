@@ -16,6 +16,8 @@ export interface MediaSlideInput {
 
 export interface MediaSlide extends MediaSlideInput {
   imageDataUri?: string
+  imageWidth?: number
+  imageHeight?: number
 }
 
 export interface MediaCardData {

@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from 'react'
+
 export interface ProcessedLocalMedia {
   /** Safe relative repo path used in media_items (e.g. "assets/desk-setup.jpg") */
   repoPath: string
@@ -7,10 +9,14 @@ export interface ProcessedLocalMedia {
   dataUri: string
   /** Encoded byte length for lightweight SVG feedback */
   byteSize: number
+  /** Resized pixel width preserving original aspect ratio */
+  width: number
+  /** Resized pixel height preserving original aspect ratio */
+  height: number
 }
 
-const MAX_WIDE_DIM = { width: 860, height: 480 }
-const MAX_CARD_DIM = { width: 560, height: 380 }
+const MAX_WIDE_DIM = { width: 860, height: 1120 }
+const MAX_CARD_DIM = { width: 560, height: 560 }
 
 export function buildLocalRepoPath(
   filename: string,
@@ -46,7 +52,7 @@ function loadImageElement(objectUrl: string): Promise<HTMLImageElement> {
 
 /**
  * Processes a user-dropped image 100% locally inside the browser (zero server upload):
- * resizes to fit the Apple Media card frame and encodes as Safari-safe Base64 JPEG.
+ * resizes while preserving original aspect ratio and encodes as Safari-safe Base64 JPEG.
  */
 export async function processLocalImageFile(
   file: File,
@@ -82,10 +88,74 @@ export async function processLocalImageFile(
     const byteSize = Math.floor((base64Part.length * 3) / 4)
     const { repoPath, title } = buildLocalRepoPath(file.name, index)
 
-    return { repoPath, title, dataUri, byteSize }
+    return { repoPath, title, dataUri, byteSize, width: targetW, height: targetH }
   } finally {
     URL.revokeObjectURL(objectUrl)
   }
+}
+
+/**
+ * Probes natural pixel dimensions of remote https:// photo URLs in the browser (no CORS required)
+ * so Full Width (100%) media cards match the photo's original aspect ratio live in preview.
+ */
+export function useMediaImageDimensions(
+  urls: string[]
+): Record<string, { width: number; height: number }> {
+  const [dimsMap, setDimsMap] = useState<Record<string, { width: number; height: number }>>({})
+
+  const remoteUrls = useMemo(() => {
+    const unique: string[] = []
+    const seen = new Set<string>()
+    for (const url of urls) {
+      if (!/^https:\/\//i.test(url)) continue
+      if (!seen.has(url)) {
+        seen.add(url)
+        unique.push(url)
+      }
+    }
+    return unique
+  }, [urls])
+
+  const urlsKey = remoteUrls.join('\n')
+
+  useEffect(() => {
+    if (!urlsKey) return
+    let cancelled = false
+    const cleanups: Array<() => void> = []
+
+    for (const url of urlsKey.split('\n')) {
+      const img = new Image()
+      img.referrerPolicy = 'no-referrer'
+      img.onload = () => {
+        if (cancelled) return
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          setDimsMap(prev => {
+            const existing = prev[url]
+            if (
+              existing &&
+              existing.width === img.naturalWidth &&
+              existing.height === img.naturalHeight
+            ) {
+              return prev
+            }
+            return { ...prev, [url]: { width: img.naturalWidth, height: img.naturalHeight } }
+          })
+        }
+      }
+      img.src = url
+      cleanups.push(() => {
+        img.onload = null
+        img.onerror = null
+      })
+    }
+
+    return () => {
+      cancelled = true
+      for (const cleanup of cleanups) cleanup()
+    }
+  }, [urlsKey])
+
+  return dimsMap
 }
 
 export function downloadSvgFile(svgMarkup: string, filename: string): void {

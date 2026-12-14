@@ -1058,22 +1058,6 @@ export function InspectorPanel(props: InspectorPanelProps) {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => props.onChangeMediaItemsInput(MEDIA_PRESETS.single)}
-                className="option-chip px-2.5 py-1 !text-[11.5px]"
-              >
-                {t.mediaPresetSingle}
-              </button>
-              <button
-                type="button"
-                onClick={() => props.onChangeMediaItemsInput(MEDIA_PRESETS.carousel)}
-                className="option-chip px-2.5 py-1 !text-[11.5px]"
-              >
-                {t.mediaPresetCarousel}
-              </button>
-            </div>
             <div>
               <label
                 htmlFor="media-items-input"
