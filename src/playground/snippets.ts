@@ -804,6 +804,64 @@ interface BentoCardDescriptor {
   width?: number
 }
 
+/**
+ * Packs Bento cards into clean 2-column rows grouped by card height:
+ * - 195px compact cards (`github`, `oss`, `stack`, store cards) never share a row with
+ *   346px vertical Web OG cards or 310px vertical Media cards (eliminating awkward empty gaps).
+ * - Paired `[App Store, Google Play]` cards always stay side-by-side on the same row.
+ * - Within the 195px group, full 2-column rows appear before any single leftover card so
+ *   centered single cards sit symmetrically at the bottom of the compact block.
+ */
+export function packBentoRows<T>(groups: {
+  devCompact: T[]
+  storePair?: [T, T]
+  storeSingles?: T[]
+  webCards?: T[]
+  mediaCards?: T[]
+}): T[][] {
+  const rows: T[][] = []
+
+  const compactFullRows: T[][] = []
+  const compactLeftovers: T[] = []
+
+  const chunkInto = (items: T[], targetFull: T[][], targetRemainder: T[]) => {
+    for (let i = 0; i < items.length; i += 2) {
+      if (i + 1 < items.length) {
+        targetFull.push([items[i]!, items[i + 1]!])
+      } else {
+        targetRemainder.push(items[i]!)
+      }
+    }
+  }
+
+  const singles = groups.storeSingles ?? []
+  if (groups.storePair) {
+    chunkInto([...groups.devCompact, ...singles], compactFullRows, compactLeftovers)
+    compactFullRows.push([groups.storePair[0], groups.storePair[1]])
+  } else {
+    chunkInto([...groups.devCompact, ...singles], compactFullRows, compactLeftovers)
+  }
+
+  rows.push(...compactFullRows)
+  for (const leftover of compactLeftovers) {
+    rows.push([leftover])
+  }
+
+  if (groups.webCards && groups.webCards.length > 0) {
+    for (let i = 0; i < groups.webCards.length; i += 2) {
+      rows.push(groups.webCards.slice(i, i + 2))
+    }
+  }
+
+  if (groups.mediaCards && groups.mediaCards.length > 0) {
+    for (let i = 0; i < groups.mediaCards.length; i += 2) {
+      rows.push(groups.mediaCards.slice(i, i + 2))
+    }
+  }
+
+  return rows
+}
+
 function buildKitCardDescriptors(
   options: SnippetOptions,
   kit: ResolvedKitModules,
@@ -811,7 +869,7 @@ function buildKitCardDescriptors(
   effectiveCardMode: CardMode
 ): {
   header?: BentoCardDescriptor
-  gridCards: BentoCardDescriptor[]
+  gridRows: BentoCardDescriptor[][]
   wideCards: BentoCardDescriptor[]
 } {
   const user = sanitizeUsername(options.githubUsername)
@@ -827,24 +885,27 @@ function buildKitCardDescriptors(
       }
     : undefined
 
-  const gridCards: BentoCardDescriptor[] = []
+  const devCompact: BentoCardDescriptor[] = []
+  const webCards: BentoCardDescriptor[] = []
+  const mediaCards: BentoCardDescriptor[] = []
   const wideCards: BentoCardDescriptor[] = []
+
   if (kit.github) {
-    gridCards.push({
+    devCompact.push({
       prefix: 'github',
       altText: stripControlChars(options.githubTitle ?? '') || 'GitHub Stats',
       linkUrl: profileUrl,
     })
   }
   if (kit.oss) {
-    gridCards.push({
+    devCompact.push({
       prefix: 'oss',
       altText: stripControlChars(options.ossTitle ?? '') || 'Open Source Contributions',
       linkUrl: profileUrl,
     })
   }
   if (kit.stack) {
-    gridCards.push({
+    devCompact.push({
       prefix: 'stack',
       altText: stripControlChars(options.stackTitle ?? '') || 'Tech Stack',
       linkUrl: REPO_URL,
@@ -861,7 +922,7 @@ function buildKitCardDescriptors(
     if (isWide) {
       wideCards.push(mediaCard)
     } else {
-      gridCards.push(mediaCard)
+      mediaCards.push(mediaCard)
     }
   }
   if (kit.webItems.length > 0) {
@@ -876,32 +937,30 @@ function buildKitCardDescriptors(
       if (isWideWeb) {
         wideCards.push(card)
       } else {
-        gridCards.push(card)
+        webCards.push(card)
       }
     })
   }
+
+  let storePair: [BentoCardDescriptor, BentoCardDescriptor] | undefined
+  const storeSingles: BentoCardDescriptor[] = []
+
   if (active.appStore && active.playStore) {
     if (effectiveCardMode === 'unified') {
-      gridCards.push({
+      storeSingles.push({
         prefix: 'mobile',
         altText: getDefaultAltText(options, 'unified'),
         linkUrl: resolveCardLinkUrl(options, 'appstore'),
       })
-    } else if (effectiveCardMode === 'both') {
-      gridCards.push(
-        {
-          prefix: 'appstore',
-          altText: getDefaultAltText(options, 'appstore'),
-          linkUrl: resolveCardLinkUrl(options, 'appstore'),
-        },
-        {
-          prefix: 'playstore',
-          altText: getDefaultAltText(options, 'playstore'),
-          linkUrl: resolveCardLinkUrl(options, 'playstore'),
-        }
-      )
     } else {
-      gridCards.push(
+      if (effectiveCardMode === 'both') {
+        storeSingles.push({
+          prefix: 'mobile',
+          altText: getDefaultAltText(options, 'unified'),
+          linkUrl: resolveCardLinkUrl(options, 'appstore'),
+        })
+      }
+      storePair = [
         {
           prefix: 'appstore',
           altText: getDefaultAltText(options, 'appstore'),
@@ -911,24 +970,32 @@ function buildKitCardDescriptors(
           prefix: 'playstore',
           altText: getDefaultAltText(options, 'playstore'),
           linkUrl: resolveCardLinkUrl(options, 'playstore'),
-        }
-      )
+        },
+      ]
     }
   } else if (active.appStore) {
-    gridCards.push({
+    storeSingles.push({
       prefix: 'appstore',
       altText: getDefaultAltText(options, 'appstore'),
       linkUrl: resolveCardLinkUrl(options, 'appstore'),
     })
   } else if (active.playStore) {
-    gridCards.push({
+    storeSingles.push({
       prefix: 'playstore',
       altText: getDefaultAltText(options, 'playstore'),
       linkUrl: resolveCardLinkUrl(options, 'playstore'),
     })
   }
 
-  return { header, gridCards, wideCards }
+  const gridRows = packBentoRows({
+    devCompact,
+    storePair,
+    storeSingles,
+    webCards,
+    mediaCards,
+  })
+
+  return { header, gridRows, wideCards }
 }
 
 function buildDescriptorPictureLines(
@@ -1006,12 +1073,13 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
     ) ?? 'apple-light'
 
   if (kit.hasAnyKitModule) {
-    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+    const { header, gridRows, wideCards } = buildKitCardDescriptors(
       options,
       kit,
       active,
       effectiveCardMode
     )
+    const totalGridCards = gridRows.reduce((sum, row) => sum + row.length, 0)
     const chipLines =
       options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
     const lines: string[] = ['<p align="center">']
@@ -1021,23 +1089,25 @@ export function generateReadmePictureSnippet(options: SnippetOptions): string {
           line => `  ${line}`
         )
       )
-      if (gridCards.length > 0 || wideCards.length > 0) {
+      if (gridRows.length > 0 || wideCards.length > 0) {
         lines.push('  <br />')
       }
     }
-    const cardWidth = gridCards.length > 1 || header || wideCards.length > 0 ? 430 : undefined
-    gridCards.forEach((card, idx) => {
-      if (idx > 0 && idx % 2 === 0) {
+    const cardWidth = totalGridCards > 1 || header || wideCards.length > 0 ? 430 : undefined
+    gridRows.forEach((row, rowIdx) => {
+      if (rowIdx > 0) {
         lines.push('  <br />')
       }
-      lines.push(
-        ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, cardWidth).map(
-          line => `  ${line}`
+      for (const card of row) {
+        lines.push(
+          ...buildDescriptorPictureLines(baseUrl, card, lightTheme, darkTheme, cardWidth).map(
+            line => `  ${line}`
+          )
         )
-      )
+      }
     })
     wideCards.forEach((card, idx) => {
-      if (gridCards.length > 0 || idx > 0) {
+      if (gridRows.length > 0 || idx > 0) {
         lines.push('  <br />')
       }
       lines.push(
@@ -1113,7 +1183,7 @@ export function generateReadmeMarkdownSnippet(
   const baseUrl = `https://raw.githubusercontent.com/${user}/${user}/${branchPath}`
 
   if (kit.hasAnyKitModule) {
-    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+    const { header, gridRows, wideCards } = buildKitCardDescriptors(
       options,
       kit,
       active,
@@ -1121,8 +1191,14 @@ export function generateReadmeMarkdownSnippet(
     )
     const chipLines =
       options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
-    if (!header && wideCards.length === 0 && gridCards.length === 1 && chipLines.length === 0) {
-      const only = gridCards[0]!
+    if (
+      !header &&
+      wideCards.length === 0 &&
+      gridRows.length === 1 &&
+      gridRows[0]!.length === 1 &&
+      chipLines.length === 0
+    ) {
+      const only = gridRows[0]![0]!
       const url = `${baseUrl}/${only.prefix}-${selectedTheme}.svg`
       return `[![${escapeMarkdownLabel(only.altText)}](${url})](${only.linkUrl})`
     }
@@ -1171,28 +1247,31 @@ export function generateSideBySideSnippet(
     options.includeAppLinks && kit.includeStore ? buildAppLinkChipsLines(options, '  ') : []
 
   if (kit.hasAnyKitModule) {
-    const { header, gridCards, wideCards } = buildKitCardDescriptors(
+    const { header, gridRows, wideCards } = buildKitCardDescriptors(
       options,
       kit,
       active,
       effectiveCardMode
     )
+    const totalGridCards = gridRows.reduce((sum, row) => sum + row.length, 0)
     const lines: string[] = ['<p align="center">']
     if (header) {
       lines.push(`  ${buildDescriptorImgLine(baseUrl, header, selectedTheme, 868)}`)
-      if (gridCards.length > 0 || wideCards.length > 0) {
+      if (gridRows.length > 0 || wideCards.length > 0) {
         lines.push('  <br />')
       }
     }
-    const cardWidth = gridCards.length > 1 || header || wideCards.length > 0 ? 430 : undefined
-    gridCards.forEach((card, idx) => {
-      if (idx > 0 && idx % 2 === 0) {
+    const cardWidth = totalGridCards > 1 || header || wideCards.length > 0 ? 430 : undefined
+    gridRows.forEach((row, rowIdx) => {
+      if (rowIdx > 0) {
         lines.push('  <br />')
       }
-      lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, cardWidth)}`)
+      for (const card of row) {
+        lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, cardWidth)}`)
+      }
     })
     wideCards.forEach((card, idx) => {
-      if (gridCards.length > 0 || idx > 0) {
+      if (gridRows.length > 0 || idx > 0) {
         lines.push('  <br />')
       }
       lines.push(`  ${buildDescriptorImgLine(baseUrl, card, selectedTheme, 868)}`)
