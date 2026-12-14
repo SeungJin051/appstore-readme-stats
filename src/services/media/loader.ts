@@ -12,7 +12,82 @@ export interface LoadMediaOptions {
   timeoutMs?: number
 }
 
-function loadLocalImageDataUri(relativePath: string, cwd: string): string | undefined {
+interface LoadedImageAsset {
+  dataUri: string
+  width?: number
+  height?: number
+}
+
+/**
+ * Extracts natural pixel dimensions directly from raw PNG or JPEG bytes without external libraries.
+ */
+export function extractImageDimensions(
+  bytes: Uint8Array
+): { width: number; height: number } | undefined {
+  // PNG: 8-byte signature followed by IHDR chunk (width at bytes 16..19, height at 20..23)
+  if (
+    bytes.length >= 24 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const width = view.getUint32(16, false)
+    const height = view.getUint32(20, false)
+    return width > 0 && height > 0 ? { width, height } : undefined
+  }
+
+  // JPEG: SOI (0xFF 0xD8) followed by marker segments until SOF
+  if (bytes.length >= 11 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 2
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) break
+      while (offset < bytes.length && bytes[offset] === 0xff) {
+        offset += 1
+      }
+      if (offset >= bytes.length) break
+      const marker = bytes[offset]!
+      offset += 1
+
+      if (
+        marker === 0xd8 ||
+        marker === 0xd9 ||
+        (marker >= 0xd0 && marker <= 0xd7) ||
+        marker === 0x01
+      ) {
+        continue
+      }
+      if (marker === 0xda) break
+
+      if (offset + 2 > bytes.length) break
+      const segLen = view.getUint16(offset, false)
+      if (segLen < 2 || offset + segLen > bytes.length) break
+
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf)
+      if (isSof && segLen >= 7) {
+        const height = view.getUint16(offset + 3, false)
+        const width = view.getUint16(offset + 5, false)
+        return width > 0 && height > 0 ? { width, height } : undefined
+      }
+
+      offset += segLen
+    }
+  }
+
+  return undefined
+}
+
+function loadLocalImageAsset(relativePath: string, cwd: string): LoadedImageAsset | undefined {
   try {
     const resolved = path.resolve(cwd, relativePath)
     const rel = path.relative(cwd, resolved)
@@ -28,17 +103,22 @@ function loadLocalImageDataUri(relativePath: string, cwd: string): string | unde
     if (!mime) {
       return undefined
     }
-    return `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`
+    const dims = extractImageDimensions(bytes)
+    return {
+      dataUri: `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`,
+      width: dims?.width,
+      height: dims?.height,
+    }
   } catch {
     return undefined
   }
 }
 
-async function fetchRemoteImageDataUri(
+async function fetchRemoteImageAsset(
   url: string,
   fetchImpl: typeof fetch,
   timeoutMs: number
-): Promise<string | undefined> {
+): Promise<LoadedImageAsset | undefined> {
   try {
     const parsed = new URL(url)
     if (parsed.protocol !== 'https:') return undefined
@@ -72,7 +152,12 @@ async function fetchRemoteImageDataUri(
     const mime = detectSupportedImageMime(bytes, headerType)
     if (!mime) return undefined
 
-    return `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`
+    const dims = extractImageDimensions(bytes)
+    return {
+      dataUri: `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`,
+      width: dims?.width,
+      height: dims?.height,
+    }
   } catch {
     return undefined
   }
@@ -94,18 +179,20 @@ export async function inlineMediaSlideImages(
   const settled = await Promise.allSettled(
     targets.map(slide => {
       if (/^https:\/\//i.test(slide.src)) {
-        return fetchRemoteImageDataUri(slide.src, fetchImpl, timeoutMs)
+        return fetchRemoteImageAsset(slide.src, fetchImpl, timeoutMs)
       }
-      return Promise.resolve(loadLocalImageDataUri(slide.src, cwd))
+      return Promise.resolve(loadLocalImageAsset(slide.src, cwd))
     })
   )
 
   return targets.map((slide, index) => {
     const result = settled[index]
-    const imageDataUri = result?.status === 'fulfilled' ? result.value : undefined
+    const asset = result?.status === 'fulfilled' ? result.value : undefined
     return {
       ...slide,
-      imageDataUri,
+      imageDataUri: asset?.dataUri,
+      imageWidth: asset?.width,
+      imageHeight: asset?.height,
     }
   })
 }

@@ -15,6 +15,8 @@ export const MEDIA_CARD_WIDTH = CARD_WIDTH // 495 (2-column bento slot)
 export const MEDIA_CARD_HEIGHT = 310
 export const MEDIA_WIDE_WIDTH = HEADER_WIDTH // 868 (100% full width matching Profile Header)
 export const MEDIA_WIDE_HEIGHT = 380
+export const MEDIA_WIDE_MIN_PHOTO_HEIGHT = 180
+export const MEDIA_WIDE_MAX_PHOTO_HEIGHT = 1120
 
 export interface RenderMediaCardOptions {
   theme?: ThemeName | string
@@ -179,13 +181,33 @@ export function renderMediaCard(data: MediaCardData, options: RenderMediaCardOpt
   const hasAnyCaption = slides.some(s => Boolean(s.title?.trim() || s.description?.trim()))
 
   const cardW = isWide ? MEDIA_WIDE_WIDTH : MEDIA_CARD_WIDTH
-  const cardH = isWide ? MEDIA_WIDE_HEIGHT : MEDIA_CARD_HEIGHT
   const pad = isWide ? 16 : 14
   const photoX = pad
   const photoY = pad
   const photoW = cardW - pad * 2
   const captionAreaH = hasAnyCaption || isCarousel ? 58 : 0
-  const photoH = cardH - pad * 2 - captionAreaH
+
+  const primarySizedSlide = slides.find(
+    s =>
+      typeof s.imageWidth === 'number' &&
+      s.imageWidth > 0 &&
+      typeof s.imageHeight === 'number' &&
+      s.imageHeight > 0
+  )
+
+  let photoH: number
+  let cardH: number
+  if (isWide && primarySizedSlide) {
+    const naturalH = Math.round(
+      photoW * (primarySizedSlide.imageHeight! / primarySizedSlide.imageWidth!)
+    )
+    photoH = Math.min(MEDIA_WIDE_MAX_PHOTO_HEIGHT, Math.max(MEDIA_WIDE_MIN_PHOTO_HEIGHT, naturalH))
+    cardH = pad * 2 + photoH + captionAreaH
+  } else {
+    cardH = isWide ? MEDIA_WIDE_HEIGHT : MEDIA_CARD_HEIGHT
+    photoH = cardH - pad * 2 - captionAreaH
+  }
+
   const photoRadius = 12
   const captionTopY = photoY + photoH + 10
   const captionX = pad + 6
