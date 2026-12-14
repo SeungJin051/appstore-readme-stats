@@ -12,7 +12,7 @@ export interface BentoPreviewCanvasProps {
   selectedTheme: ThemeName
   backdrop: BackdropMode
   headerPreviewSvg: string | null
-  bentoGridCards: Array<{ id: string; svg: string }>
+  bentoGridRows: Array<Array<{ id: string; svg: string }>>
   wideStageCards: Array<{ id: string; svg: string }>
   hasAnyActiveModule: boolean
   isSingleNarrowCard: boolean
@@ -36,7 +36,7 @@ export function BentoPreviewCanvas({
   selectedTheme,
   backdrop,
   headerPreviewSvg,
-  bentoGridCards,
+  bentoGridRows,
   wideStageCards,
   hasAnyActiveModule,
   isSingleNarrowCard,
@@ -126,23 +126,40 @@ export function BentoPreviewCanvas({
             />
           )}
 
-          {bentoGridCards.length > 0 && (
-            <div
-              className={
-                isSingleNarrowCard
-                  ? 'w-full max-w-[495px]'
-                  : 'w-full max-w-[868px] grid grid-cols-1 md:grid-cols-2 gap-3 items-start'
-              }
-            >
-              {bentoGridCards.map(card => (
+          {bentoGridRows.map(row => {
+            const rowKey = row.map(card => card.id).join('+')
+            if (row.length === 1) {
+              const card = row[0]!
+              return (
                 <div
-                  key={card.id}
-                  className="svg-stage w-full"
-                  dangerouslySetInnerHTML={{ __html: card.svg }}
-                />
-              ))}
-            </div>
-          )}
+                  key={rowKey}
+                  className={
+                    isSingleNarrowCard ? 'w-full max-w-[495px]' : 'w-full md:max-w-[428px]'
+                  }
+                >
+                  <div
+                    className="svg-stage w-full"
+                    dangerouslySetInnerHTML={{ __html: card.svg }}
+                  />
+                </div>
+              )
+            }
+
+            return (
+              <div
+                key={rowKey}
+                className="w-full max-w-[868px] grid grid-cols-1 md:grid-cols-2 gap-3 items-start"
+              >
+                {row.map(card => (
+                  <div
+                    key={card.id}
+                    className="svg-stage w-full"
+                    dangerouslySetInnerHTML={{ __html: card.svg }}
+                  />
+                ))}
+              </div>
+            )
+          })}
 
           {wideStageCards.map(card => (
             <div

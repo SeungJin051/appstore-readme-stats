@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ThemeName } from '@/themes'
 import {
   ACTION_REF,
   buildGitHubQuickLinks,
@@ -7,6 +8,7 @@ import {
   generateSideBySideSnippet,
   generateWorkflowYaml,
   isValidGitHubUsername,
+  packBentoRows,
   REPO_URL,
 } from './snippets'
 
@@ -404,5 +406,69 @@ describe('playground snippet generators', () => {
     )
     expect(bothSideBySide).toContain('appstore-auto.svg')
     expect(bothSideBySide).toContain('playstore-auto.svg')
+  })
+
+  it('packs Bento rows strictly by card height and keeps store pairs side-by-side', () => {
+    // Odd compact cards (3) + dual store pair + 2 vertical Web OG cards (346px)
+    // must keep 195px and 346px cards on separate rows and never split App Store / Google Play
+    expect(
+      packBentoRows({
+        devCompact: ['github', 'oss', 'stack'],
+        storePair: ['appstore', 'playstore'],
+        webCards: ['web-1', 'web-2'],
+      })
+    ).toEqual([['github', 'oss'], ['appstore', 'playstore'], ['stack'], ['web-1', 'web-2']])
+
+    // 3 dev compact cards + 1 single store card pairs cleanly into 2 balanced rows
+    expect(
+      packBentoRows({
+        devCompact: ['github', 'oss', 'stack'],
+        storeSingles: ['mobile'],
+        webCards: ['web-1'],
+        mediaCards: ['media'],
+      })
+    ).toEqual([['github', 'oss'], ['stack', 'mobile'], ['web-1'], ['media']])
+
+    const kitOpts = {
+      githubUsername: 'SeungJin051',
+      includeHeader: true,
+      includeGitHubStats: true,
+      includeOssContributions: true,
+      includeTechStack: true,
+      techStack: 'Swift, TypeScript',
+      includeWebProjects: true,
+      webProjects: 'https://canvas.studio\nhttps://pulse.metrics.dev',
+      webLayout: 'card' as const,
+      includeStoreCards: true,
+      apps: ['6473753684'],
+      playApps: ['com.anthropic.claude'],
+      countries: ['us'],
+      cardMode: 'separate' as const,
+      themes: ['apple-light', 'github-dark'] as ThemeName[],
+      hide: [],
+      targetBranch: 'appstore-stats',
+    }
+
+    const sideBySide = generateSideBySideSnippet(kitOpts, 'auto')
+    const rows = sideBySide.split('<br />')
+    expect(rows).toHaveLength(5)
+    expect(rows[0]).toContain('header-auto.svg')
+    expect(rows[1]).toContain('github-auto.svg')
+    expect(rows[1]).toContain('oss-auto.svg')
+    expect(rows[2]).toContain('appstore-auto.svg')
+    expect(rows[2]).toContain('playstore-auto.svg')
+    expect(rows[3]).toContain('stack-auto.svg')
+    expect(rows[3]).not.toContain('web-1-auto.svg')
+    expect(rows[4]).toContain('web-1-auto.svg')
+    expect(rows[4]).toContain('web-2-auto.svg')
+
+    const picture = generateReadmePictureSnippet(kitOpts)
+    const pictureRows = picture.split('<br />')
+    expect(pictureRows).toHaveLength(5)
+    expect(pictureRows[2]).toContain('appstore-apple-light.svg')
+    expect(pictureRows[2]).toContain('playstore-apple-light.svg')
+    expect(pictureRows[3]).toContain('stack-apple-light.svg')
+    expect(pictureRows[4]).toContain('web-1-apple-light.svg')
+    expect(pictureRows[4]).toContain('web-2-apple-light.svg')
   })
 })

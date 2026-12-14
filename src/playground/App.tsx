@@ -63,6 +63,7 @@ import {
   generateSideBySideSnippet,
   generateWorkflowYaml,
   isValidGitHubUsername,
+  packBentoRows,
   REPO_URL,
   resolveAppLinkEntries,
   type CardLinkTarget,
@@ -755,23 +756,46 @@ export function App() {
   const isWideMediaGallery = mediaLayout === 'wide'
   const isWideWebCards = webLayout === 'wide'
 
-  const bentoGridCards = useMemo(() => {
-    const cards: Array<{ id: string; svg: string }> = []
-    if (githubPreviewSvg) cards.push({ id: 'github', svg: githubPreviewSvg })
-    if (ossPreviewSvg) cards.push({ id: 'oss', svg: ossPreviewSvg })
-    if (techStackPreviewSvg) cards.push({ id: 'stack', svg: techStackPreviewSvg })
-    if (mediaPreviewSvg && !isWideMediaGallery) cards.push({ id: 'media', svg: mediaPreviewSvg })
-    if (!isWideWebCards) {
-      for (const wc of webPreviewCards) cards.push({ id: wc.id, svg: wc.svg })
+  const bentoGridRows = useMemo(() => {
+    type StageCard = { id: string; svg: string }
+    const devCompact: StageCard[] = []
+    if (githubPreviewSvg) devCompact.push({ id: 'github', svg: githubPreviewSvg })
+    if (ossPreviewSvg) devCompact.push({ id: 'oss', svg: ossPreviewSvg })
+    if (techStackPreviewSvg) devCompact.push({ id: 'stack', svg: techStackPreviewSvg })
+
+    let storePair: [StageCard, StageCard] | undefined
+    const storeSingles: StageCard[] = []
+    if (showUnifiedCard && unifiedPreviewSvg) {
+      storeSingles.push({ id: 'unified', svg: unifiedPreviewSvg })
     }
-    if (showUnifiedCard && unifiedPreviewSvg) cards.push({ id: 'unified', svg: unifiedPreviewSvg })
-    if (showSeparateCards && appStorePreviewSvg) {
-      cards.push({ id: 'appstore', svg: appStorePreviewSvg })
+    if (showSeparateCards && appStorePreviewSvg && playStorePreviewSvg) {
+      storePair = [
+        { id: 'appstore', svg: appStorePreviewSvg },
+        { id: 'playstore', svg: playStorePreviewSvg },
+      ]
+    } else {
+      if (showSeparateCards && appStorePreviewSvg) {
+        storeSingles.push({ id: 'appstore', svg: appStorePreviewSvg })
+      }
+      if (showSeparateCards && playStorePreviewSvg) {
+        storeSingles.push({ id: 'playstore', svg: playStorePreviewSvg })
+      }
     }
-    if (showSeparateCards && playStorePreviewSvg) {
-      cards.push({ id: 'playstore', svg: playStorePreviewSvg })
-    }
-    return cards
+
+    const webCards: StageCard[] = !isWideWebCards
+      ? webPreviewCards.map(wc => ({ id: wc.id, svg: wc.svg }))
+      : []
+
+    const mediaCards: StageCard[] =
+      mediaPreviewSvg && !isWideMediaGallery ? [{ id: 'media', svg: mediaPreviewSvg }] : []
+
+    return packBentoRows({
+      devCompact,
+      storePair,
+      storeSingles,
+      webCards,
+      mediaCards,
+    })
   }, [
     githubPreviewSvg,
     ossPreviewSvg,
@@ -799,9 +823,12 @@ export function App() {
   }, [mediaPreviewSvg, isWideMediaGallery, isWideWebCards, webPreviewCards])
 
   const hasAnyActiveModule =
-    Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridCards.length > 0
+    Boolean(headerPreviewSvg) || wideStageCards.length > 0 || bentoGridRows.length > 0
   const isSingleNarrowCard =
-    !headerPreviewSvg && wideStageCards.length === 0 && bentoGridCards.length === 1
+    !headerPreviewSvg &&
+    wideStageCards.length === 0 &&
+    bentoGridRows.length === 1 &&
+    bentoGridRows[0]!.length === 1
 
   const workflowThemes = useMemo<ThemeName[]>(() => {
     if (readmeTab === 'picture') {
@@ -1433,7 +1460,7 @@ export function App() {
               selectedTheme={selectedTheme}
               backdrop={backdrop}
               headerPreviewSvg={headerPreviewSvg}
-              bentoGridCards={bentoGridCards}
+              bentoGridRows={bentoGridRows}
               wideStageCards={wideStageCards}
               hasAnyActiveModule={hasAnyActiveModule}
               isSingleNarrowCard={isSingleNarrowCard}
