@@ -1283,84 +1283,32 @@ export function App() {
     document.getElementById('install')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const makeModule = (
+    id: ModuleTab,
+    label: string,
+    tag: string,
+    enabled: boolean,
+    setter: (updater: (v: boolean) => boolean) => void
+  ): ModuleItem => ({
+    id,
+    label,
+    tag,
+    enabled,
+    toggle: () =>
+      setter(v => {
+        if (!v) setActiveTab(id)
+        return !v
+      }),
+  })
+
   const modules: ModuleItem[] = [
-    {
-      id: 'header',
-      label: t.moduleHeader,
-      tag: '868×136',
-      enabled: includeHeader,
-      toggle: () =>
-        setIncludeHeader(v => {
-          if (!v) setActiveTab('header')
-          return !v
-        }),
-    },
-    {
-      id: 'github',
-      label: t.moduleGitHub,
-      tag: 'GraphQL',
-      enabled: includeGitHubStats,
-      toggle: () =>
-        setIncludeGitHubStats(v => {
-          if (!v) setActiveTab('github')
-          return !v
-        }),
-    },
-    {
-      id: 'oss',
-      label: t.moduleOss,
-      tag: 'PRs',
-      enabled: includeOssContributions,
-      toggle: () =>
-        setIncludeOssContributions(v => {
-          if (!v) setActiveTab('oss')
-          return !v
-        }),
-    },
-    {
-      id: 'stack',
-      label: t.moduleStack,
-      tag: 'Glass',
-      enabled: includeTechStack,
-      toggle: () =>
-        setIncludeTechStack(v => {
-          if (!v) setActiveTab('stack')
-          return !v
-        }),
-    },
-    {
-      id: 'web',
-      label: t.moduleWeb,
-      tag: 'OG Card',
-      enabled: includeWebProjects,
-      toggle: () =>
-        setIncludeWebProjects(v => {
-          if (!v) setActiveTab('web')
-          return !v
-        }),
-    },
-    {
-      id: 'media',
-      label: t.moduleMedia,
-      tag: 'Photo/CSS',
-      enabled: includeMedia,
-      toggle: () =>
-        setIncludeMedia(v => {
-          if (!v) setActiveTab('media')
-          return !v
-        }),
-    },
-    {
-      id: 'stores',
-      label: t.moduleStores,
-      tag: 'iOS/Play',
-      enabled: includeStoreCards,
-      toggle: () =>
-        setIncludeStoreCards(v => {
-          if (!v) setActiveTab('stores')
-          return !v
-        }),
-    },
+    makeModule('header', t.moduleHeader, '868×136', includeHeader, setIncludeHeader),
+    makeModule('github', t.moduleGitHub, 'GraphQL', includeGitHubStats, setIncludeGitHubStats),
+    makeModule('oss', t.moduleOss, 'PRs', includeOssContributions, setIncludeOssContributions),
+    makeModule('stack', t.moduleStack, 'Glass', includeTechStack, setIncludeTechStack),
+    makeModule('web', t.moduleWeb, 'OG Card', includeWebProjects, setIncludeWebProjects),
+    makeModule('media', t.moduleMedia, 'Photo/CSS', includeMedia, setIncludeMedia),
+    makeModule('stores', t.moduleStores, 'iOS/Play', includeStoreCards, setIncludeStoreCards),
   ]
 
   return (
@@ -1488,6 +1436,14 @@ export function App() {
               cardMode={cardMode}
               pairAppsInput={pairAppsInput}
               pairAppsError={parsedPairAppsState.error}
+              appStorePairOptions={(appStorePreviewSummary?.apps ?? []).map(a => ({
+                id: String(a.trackId),
+                name: a.trackName,
+              }))}
+              playStorePairOptions={(playStorePreviewSummary?.apps ?? []).map(a => ({
+                id: String(a.trackId),
+                name: a.trackName,
+              }))}
               showAppStoreSection={showAppStoreSection}
               displayedCountries={displayedCountries}
               effectiveCountries={effectiveCountries}

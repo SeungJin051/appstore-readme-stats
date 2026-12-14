@@ -19,15 +19,131 @@ export interface AppPair {
   playAppId: string
 }
 
-function splitPairEntries(raw?: string | string[]): string[] {
-  if (!raw) return []
-  const items = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/)
-  return items.map(s => String(s).trim()).filter(Boolean)
+/**
+ * Extracts a numeric App Store trackId from a full App Store URL (`https://apps.apple.com/.../id6473753684`),
+ * `id6473753684` token, or bare numeric ID (`6473753684`). Rejects developer URLs (`/developer/...`).
+ */
+export function extractPairAppStoreId(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^<(.+)>$/, '$1')
+    .trim()
+  if (!cleaned) return null
+  if (APPLE_NUMERIC_ID_REGEX.test(cleaned)) return cleaned
+
+  const bareIdMatch = /^id([1-9]\d{0,14})$/i.exec(cleaned)
+  if (bareIdMatch) return bareIdMatch[1]!
+
+  if (/^https?:\/\//i.test(cleaned) || /(?:apps|itunes)\.apple\.com/i.test(cleaned)) {
+    try {
+      const normalized = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`
+      const parsed = new URL(normalized)
+      const host = parsed.hostname.toLowerCase()
+      if (host !== 'apps.apple.com' && host !== 'itunes.apple.com') return null
+      if (/\/developer\//i.test(parsed.pathname)) return null
+      const idMatch = /\/id([1-9]\d{0,14})(?:\/|$)/i.exec(parsed.pathname)
+      if (idMatch) return idMatch[1]!
+    } catch {
+      return null
+    }
+  }
+
+  return null
 }
 
 /**
- * Parses comma/whitespace-separated `pair_apps` entries (`6473753684=com.anthropic.claude`
- * or `com.anthropic.claude=6473753684`) with strict Zod validation.
+ * Extracts a valid Google Play package ID from a full Play Store URL
+ * (`https://play.google.com/store/apps/details?id=com.anthropic.claude`) or bare package name.
+ */
+export function extractPairPlayPackageId(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^<(.+)>$/, '$1')
+    .trim()
+  if (!cleaned) return null
+  if (isValidPlayPackageId(cleaned)) return cleaned
+
+  if (/^https?:\/\//i.test(cleaned) || /play\.google\.com/i.test(cleaned)) {
+    try {
+      const normalized = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`
+      const parsed = new URL(normalized)
+      if (parsed.hostname.toLowerCase() !== 'play.google.com') return null
+      if (!/\/store\/apps\/details/i.test(parsed.pathname)) return null
+      const idParam = parsed.searchParams.get('id')?.trim()
+      if (idParam && isValidPlayPackageId(idParam)) return idParam
+    } catch {
+      return null
+    }
+  }
+
+  return null
+}
+
+function tryResolvePairSides(left: string, right: string): AppPair | null {
+  const leftApple = extractPairAppStoreId(left)
+  const rightPlay = extractPairPlayPackageId(right)
+  if (leftApple && rightPlay) {
+    return { appStoreId: leftApple, playAppId: rightPlay }
+  }
+  const leftPlay = extractPairPlayPackageId(left)
+  const rightApple = extractPairAppStoreId(right)
+  if (leftPlay && rightApple) {
+    return { appStoreId: rightApple, playAppId: leftPlay }
+  }
+  return null
+}
+
+function tryParseSinglePairEntry(entry: string): AppPair | null {
+  // 1. Try splitting on explicit `↔`, `->`, `::`, or `=` (handles Play URLs containing `?id=...`)
+  const explicitSep = /\s*(?:↔|<->|->|::)\s*/.exec(entry)
+  if (explicitSep && explicitSep.index > 0) {
+    const left = entry.slice(0, explicitSep.index).trim()
+    const right = entry.slice(explicitSep.index + explicitSep[0].length).trim()
+    const resolved = tryResolvePairSides(left, right)
+    if (resolved) return resolved
+  }
+
+  for (let i = 1; i < entry.length - 1; i++) {
+    if (entry[i] !== '=') continue
+    const left = entry.slice(0, i).trim()
+    const right = entry.slice(i + 1).trim()
+    const resolved = tryResolvePairSides(left, right)
+    if (resolved) return resolved
+  }
+
+  // 2. Two whitespace-separated store URLs or IDs (e.g. `https://apps.apple.com/.../id123 https://play.google.com/...`)
+  const wsParts = entry.split(/\s+/).filter(Boolean)
+  if (wsParts.length === 2) {
+    return tryResolvePairSides(wsParts[0]!, wsParts[1]!)
+  }
+
+  return null
+}
+
+function splitPairEntries(raw?: string | string[]): string[] {
+  if (!raw) return []
+  const chunks = Array.isArray(raw) ? raw : String(raw).split(/[\r\n,]+/)
+  const entries: string[] = []
+  for (const chunk of chunks) {
+    const trimmed = String(chunk).trim()
+    if (!trimmed) continue
+    // If a single line/comma chunk holds multiple space-separated `a=b` tokens (e.g. `111=com.a 222=com.b`), expand them
+    if (!tryParseSinglePairEntry(trimmed)) {
+      const wsParts = trimmed.split(/\s+/).filter(Boolean)
+      if (wsParts.length > 1 && wsParts.every(part => part.includes('='))) {
+        entries.push(...wsParts)
+        continue
+      }
+    }
+    entries.push(trimmed)
+  }
+  return entries
+}
+
+/**
+ * Parses comma/newline/whitespace-separated `pair_apps` entries.
+ * Accepts bare IDs (`6473753684=com.anthropic.claude`) as well as full App Store & Google Play URLs
+ * in either order (with `=`, `↔`, or space separator).
  */
 export function parseAppPairs(raw?: string | string[]): AppPair[] {
   const entries = splitPairEntries(raw)
@@ -46,42 +162,21 @@ export function parseAppPairs(raw?: string | string[]): AppPair[] {
   const usedPlay = new Set<string>()
 
   for (const entry of entries) {
-    const eqIndex = entry.indexOf('=')
-    if (eqIndex <= 0 || eqIndex === entry.length - 1 || entry.indexOf('=', eqIndex + 1) !== -1) {
+    const resolved = tryParseSinglePairEntry(entry)
+    if (!resolved) {
       throw new z.ZodError([
         {
           code: 'custom',
           path: ['pairApps'],
-          message: `Invalid pair_apps entry "${entry}" (expected "appStoreId=playPackageId", e.g. 6473753684=com.anthropic.claude)`,
+          message: `Invalid pair_apps entry "${entry}" (pair one App Store URL/ID with one Google Play URL/package name)`,
         },
       ])
     }
 
-    const left = entry.slice(0, eqIndex).trim()
-    const right = entry.slice(eqIndex + 1).trim()
-
-    let appStoreId: string
-    let playAppId: string
-    if (APPLE_NUMERIC_ID_REGEX.test(left) && isValidPlayPackageId(right)) {
-      appStoreId = left
-      playAppId = right
-    } else if (isValidPlayPackageId(left) && APPLE_NUMERIC_ID_REGEX.test(right)) {
-      appStoreId = right
-      playAppId = left
-    } else {
-      throw new z.ZodError([
-        {
-          code: 'custom',
-          path: ['pairApps'],
-          message: `Invalid pair_apps entry "${entry}" (must pair one numeric App Store ID with one valid Google Play package name)`,
-        },
-      ])
-    }
-
-    if (!usedApple.has(appStoreId) && !usedPlay.has(playAppId)) {
-      usedApple.add(appStoreId)
-      usedPlay.add(playAppId)
-      pairs.push({ appStoreId, playAppId })
+    if (!usedApple.has(resolved.appStoreId) && !usedPlay.has(resolved.playAppId)) {
+      usedApple.add(resolved.appStoreId)
+      usedPlay.add(resolved.playAppId)
+      pairs.push(resolved)
     }
   }
 
