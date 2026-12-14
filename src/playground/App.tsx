@@ -38,7 +38,7 @@ import {
   type ModuleTab,
 } from './components/InspectorPanel'
 import { SetupSection, type ReadmeTab } from './components/SetupSection'
-import { StudioHeader, type KitPresetMode } from './components/StudioHeader'
+import { StudioHeader } from './components/StudioHeader'
 import { PLAYGROUND_COPY, type PlaygroundLang } from './i18n'
 import { lookupPortfolioInBrowser } from './liveLookup'
 import { buildPlayStorePreviewSummary, SAMPLE_PRESETS, type SamplePreset } from './presets'
@@ -883,42 +883,6 @@ export function App() {
     setGithubHide(prev => (prev.includes(opt) ? prev.filter(item => item !== opt) : [...prev, opt]))
   }
 
-  function applyKitPreset(mode: KitPresetMode) {
-    if (mode === 'all-dev') {
-      setIncludeHeader(true)
-      setIncludeGitHubStats(true)
-      setIncludeTechStack(true)
-      setIncludeWebProjects(true)
-      setIncludeMedia(false)
-      setIncludeStoreCards(false)
-      setTechStackInput(STACK_PRESETS.web)
-      setActiveTab('web')
-      return
-    }
-    if (mode === 'mobile-kit') {
-      setIncludeHeader(true)
-      setIncludeGitHubStats(true)
-      setIncludeTechStack(true)
-      setIncludeWebProjects(false)
-      setIncludeMedia(false)
-      setIncludeStoreCards(true)
-      setActivePresetId('unified-claude')
-      setCardMode('separate')
-      setTechStackInput(STACK_PRESETS.mobile)
-      setActiveTab('header')
-      return
-    }
-    setIncludeHeader(false)
-    setIncludeGitHubStats(false)
-    setIncludeTechStack(false)
-    setIncludeWebProjects(false)
-    setIncludeMedia(false)
-    setIncludeStoreCards(true)
-    setActivePresetId('portfolio-dock')
-    setCardMode('separate')
-    setActiveTab('stores')
-  }
-
   function toggleCountry(code: string) {
     const normalized = code.toLowerCase()
     if (effectiveCountries.includes(normalized)) {
@@ -1051,24 +1015,6 @@ export function App() {
     document.getElementById('install')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const activeKitPreset: KitPresetMode | null =
-    includeHeader &&
-    includeGitHubStats &&
-    includeTechStack &&
-    includeStoreCards &&
-    !includeWebProjects
-      ? 'mobile-kit'
-      : includeHeader && includeGitHubStats && includeTechStack && !includeStoreCards
-        ? 'all-dev'
-        : !includeHeader &&
-            !includeGitHubStats &&
-            !includeTechStack &&
-            !includeWebProjects &&
-            !includeMedia &&
-            includeStoreCards
-          ? 'store-only'
-          : null
-
   const modules: ModuleItem[] = [
     {
       id: 'header',
@@ -1143,14 +1089,12 @@ export function App() {
       <StudioHeader
         t={t}
         lang={lang}
-        activeKitPreset={activeKitPreset}
-        onSelectKitPreset={applyKitPreset}
         onToggleLang={() => setLang(prev => (prev === 'en' ? 'ko' : 'en'))}
         onJumpToSetup={handleJumpToSetup}
       />
 
       <main id="studio" className="flex-1">
-        {/* Compact Studio Header + Mobile Kit Preset Switcher */}
+        {/* Compact Studio Header */}
         <section className="mx-auto max-w-[1360px] px-4 sm:px-6 pt-6 pb-4">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div>
@@ -1158,31 +1102,6 @@ export function App() {
                 {t.heroTitle}
               </h1>
               <p className="mt-1 text-[14.5px] text-[#6e6e73] max-w-[700px]">{t.heroLead}</p>
-            </div>
-            <div className="flex md:hidden">
-              <div className="apple-segmented" role="group">
-                <button
-                  type="button"
-                  onClick={() => applyKitPreset('mobile-kit')}
-                  className={`apple-segmented-btn ${activeKitPreset === 'mobile-kit' ? 'apple-segmented-btn-active' : ''}`}
-                >
-                  {t.kitPresetMobileKit}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyKitPreset('all-dev')}
-                  className={`apple-segmented-btn ${activeKitPreset === 'all-dev' ? 'apple-segmented-btn-active' : ''}`}
-                >
-                  {t.kitPresetAllDev}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyKitPreset('store-only')}
-                  className={`apple-segmented-btn ${activeKitPreset === 'store-only' ? 'apple-segmented-btn-active' : ''}`}
-                >
-                  {t.kitPresetStoreOnly}
-                </button>
-              </div>
             </div>
             <div className="hidden md:flex items-center gap-2 shrink-0">
               <button

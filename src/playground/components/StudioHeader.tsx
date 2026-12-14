@@ -1,25 +1,14 @@
 import type { PlaygroundCopy, PlaygroundLang } from '../i18n'
 import { REPO_URL } from '../snippets'
 
-export type KitPresetMode = 'mobile-kit' | 'all-dev' | 'store-only'
-
 export interface StudioHeaderProps {
   t: PlaygroundCopy
   lang: PlaygroundLang
-  activeKitPreset: KitPresetMode | null
-  onSelectKitPreset: (mode: KitPresetMode) => void
   onToggleLang: () => void
   onJumpToSetup: () => void
 }
 
-export function StudioHeader({
-  t,
-  lang,
-  activeKitPreset,
-  onSelectKitPreset,
-  onToggleLang,
-  onJumpToSetup,
-}: StudioHeaderProps) {
+export function StudioHeader({ t, lang, onToggleLang, onJumpToSetup }: StudioHeaderProps) {
   return (
     <header className="studio-nav sticky top-0 z-30">
       <div className="mx-auto max-w-[1360px] h-full px-4 sm:px-6 flex items-center justify-between gap-3">
@@ -51,39 +40,6 @@ export function StudioHeader({
             appstore-readme-stats
           </span>
         </a>
-
-        {/* Center Kit Mode Segmented Switcher */}
-        <div className="hidden md:flex items-center">
-          <div className="apple-segmented" role="group" aria-label="Kit presets">
-            <button
-              type="button"
-              id="kit-preset-mobile"
-              aria-pressed={activeKitPreset === 'mobile-kit'}
-              onClick={() => onSelectKitPreset('mobile-kit')}
-              className={`apple-segmented-btn ${activeKitPreset === 'mobile-kit' ? 'apple-segmented-btn-active' : ''}`}
-            >
-              {t.kitPresetMobileKit}
-            </button>
-            <button
-              type="button"
-              id="kit-preset-all-dev"
-              aria-pressed={activeKitPreset === 'all-dev'}
-              onClick={() => onSelectKitPreset('all-dev')}
-              className={`apple-segmented-btn ${activeKitPreset === 'all-dev' ? 'apple-segmented-btn-active' : ''}`}
-            >
-              {t.kitPresetAllDev}
-            </button>
-            <button
-              type="button"
-              id="kit-preset-store-only"
-              aria-pressed={activeKitPreset === 'store-only'}
-              onClick={() => onSelectKitPreset('store-only')}
-              className={`apple-segmented-btn ${activeKitPreset === 'store-only' ? 'apple-segmented-btn-active' : ''}`}
-            >
-              {t.kitPresetStoreOnly}
-            </button>
-          </div>
-        </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
